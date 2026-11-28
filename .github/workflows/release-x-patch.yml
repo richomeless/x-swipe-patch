@@ -46,10 +46,10 @@ jobs:
               "signature_download_url": "",
               "version": v,
           }
-          json.dump(data, open("patches-bundle.json", "w"), indent=2)
+          json.dump(data, open("patches-bundle.json", "w"), indent=2); json.dump(data, open("patches-bundle-pre.json", "w"), indent=2)
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add patches-bundle.json
+          git add patches-bundle.json patches-bundle-pre.json
           git commit -m "Update patches-bundle.json for $VERSION"
           git push origin HEAD:main
