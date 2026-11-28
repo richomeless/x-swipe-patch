@@ -15,10 +15,10 @@ group = "app.template"
 patches {
     // TODO: Update this section with your project details.
     about {
-        name = "UserXYZ Patches"
-        description = "Patches for apps I like"
-        source = "git@github.com:UserXYZ/morphe-patches.git"
-        author = "Awesome dev"
+        name = "X Swipe Patches"
+        description = "Swipe gestures for the X video viewer"
+        source = "git@github.com:richomeless/x-swipe-patch.git"
+        author = "richomeless"
         contact = "na"
         website = "na"
         license = "GPLv3"
