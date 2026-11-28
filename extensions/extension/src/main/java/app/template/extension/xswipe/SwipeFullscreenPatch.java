@@ -7,9 +7,13 @@ import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.SurfaceView;
 import android.view.TextureView;
+import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
 import android.view.Window;
 
 import java.lang.ref.WeakReference;
@@ -19,9 +23,10 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 
 /**
- * One-finger vertical swipe in the X video viewer:
+ * One-finger vertical swipe in the X video viewer (the video follows the finger):
  *   portrait  + swipe up   -> same action as the fullscreen button (enter landscape)
  *   landscape + swipe down -> same action as the fullscreen button (back to portrait)
+ *   portrait  + swipe down -> video slides down and the viewer closes (back to timeline)
  *
  * Called from bytecode injected by SwipeFullscreenPatch.kt. Never throws into the app.
  */
@@ -95,14 +100,19 @@ public final class SwipeFullscreenPatch {
         }
     }
 
+    private static final int NONE = 0, ENTER = 1, EXIT = 2, DISMISS = 3;
+
     private static final class Interceptor implements InvocationHandler {
         private final WeakReference<Activity> activity;
         private final Window.Callback original;
 
         private float downX, downY;
         private boolean tracking;
-        private boolean consumed;
-        private boolean viewerChecked, viewerOk;
+        private boolean dragging;
+        private int mode = NONE;
+        private View target;
+        private float height;
+        private VelocityTracker vt;
 
         Interceptor(Activity a, Window.Callback original) {
             this.activity = new WeakReference<>(a);
@@ -115,9 +125,8 @@ public final class SwipeFullscreenPatch {
                     && args[0] instanceof MotionEvent) {
                 try {
                     if (onTouch((MotionEvent) args[0])) return Boolean.TRUE;
-                } catch (Throwable ignored) {
-                    tracking = false;
-                    consumed = false;
+                } catch (Throwable t) {
+                    abort();
                 }
             }
             try {
@@ -127,93 +136,177 @@ public final class SwipeFullscreenPatch {
             }
         }
 
+        private void abort() {
+            try { if (target != null) target.setTranslationY(0f); } catch (Throwable ignored) { }
+            cleanup();
+        }
+
+        private void cleanup() {
+            tracking = false;
+            dragging = false;
+            mode = NONE;
+            target = null;
+            if (vt != null) { vt.recycle(); vt = null; }
+        }
+
         private boolean onTouch(MotionEvent e) {
             Activity a = activity.get();
             if (a == null) return false;
 
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    tracking = false;
-                    consumed = false;
-                    viewerChecked = false;
+                    cleanup();
                     if (handlerRef == null || handlerRef.get() == null || fullscreenEvent == null) {
                         return false;
                     }
                     downX = e.getX();
                     downY = e.getY();
                     tracking = true;
+                    vt = VelocityTracker.obtain();
+                    vt.addMovement(e);
                     return false;
 
                 case MotionEvent.ACTION_POINTER_DOWN:
-                    if (!consumed) tracking = false;
-                    return consumed;
+                    if (dragging) return true;
+                    cleanup();
+                    return false;
 
                 case MotionEvent.ACTION_MOVE: {
-                    if (consumed) return true;
+                    if (vt != null) vt.addMovement(e);
+                    if (dragging) {
+                        applyDrag(e.getY() - downY);
+                        return true;
+                    }
                     if (!tracking || e.getPointerCount() != 1) return false;
 
                     View decor = a.getWindow().getDecorView();
                     float dy = e.getY() - downY;
                     float dx = e.getX() - downX;
                     int slop = ViewConfiguration.get(a).getScaledTouchSlop();
-                    float need = Math.max(slop * 4f, decor.getHeight() * 0.10f);
-
-                    if (Math.abs(dy) < need || Math.abs(dy) < Math.abs(dx) * 2f) return false;
+                    if (Math.abs(dy) < slop * 2f || Math.abs(dy) < Math.abs(dx) * 1.5f) return false;
 
                     boolean landscape = a.getResources().getConfiguration().orientation
                             == Configuration.ORIENTATION_LANDSCAPE;
-                    boolean wanted = (dy < 0 && !landscape) || (dy > 0 && landscape);
-                    if (!wanted) { tracking = false; return false; }
+                    int m;
+                    if (!landscape) m = dy < 0 ? ENTER : DISMISS;
+                    else m = dy > 0 ? EXIT : NONE;
+                    if (m == NONE) { cleanup(); return false; }
 
-                    if (!viewerChecked) {
-                        viewerChecked = true;
-                        viewerOk = viewerVisible(decor);
-                    }
-                    if (!viewerOk) { tracking = false; return false; }
+                    View surface = findViewerSurface(decor);
+                    if (surface == null) { cleanup(); return false; }
 
+                    mode = m;
+                    target = animationTarget(surface);
+                    height = Math.max(1f, decor.getHeight());
                     tracking = false;
-                    consumed = true;
+                    dragging = true;
+                    target.animate().cancel();
+
                     // Stop whatever was scrolling/dragging underneath.
                     MotionEvent cancel = MotionEvent.obtain(e);
                     cancel.setAction(MotionEvent.ACTION_CANCEL);
                     try { original.dispatchTouchEvent(cancel); } finally { cancel.recycle(); }
-                    toggleFullscreen();
+
+                    applyDrag(dy);
                     return true;
                 }
 
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
-                    boolean was = consumed;
-                    tracking = false;
-                    consumed = false;
-                    return was;
+                    if (!dragging) { cleanup(); return false; }
+                    boolean canceled = e.getActionMasked() == MotionEvent.ACTION_CANCEL;
+                    float vy = 0f;
+                    if (vt != null) {
+                        vt.addMovement(e);
+                        vt.computeCurrentVelocity(1000);
+                        vy = vt.getYVelocity();
+                    }
+                    finishDrag(a, e.getY() - downY, vy, canceled);
+                    cleanup();
+                    return true;
                 }
                 default:
-                    return consumed;
+                    return dragging;
             }
         }
+
+        /** Video follows the finger: damped for fullscreen enter/exit, 1:1 for dismiss. */
+        private void applyDrag(float dy) {
+            if (target == null) return;
+            float ty;
+            if (mode == ENTER) ty = -Math.min(Math.max(-dy, 0f) * 0.4f, height * 0.12f);
+            else if (mode == EXIT) ty = Math.min(Math.max(dy, 0f) * 0.4f, height * 0.12f);
+            else ty = Math.min(Math.max(dy, 0f), height);
+            target.setTranslationY(ty);
+        }
+
+        private void finishDrag(final Activity a, float dy, float vy, boolean canceled) {
+            final View v = target;
+            if (v == null) return;
+            final boolean passed;
+            if (mode == ENTER) passed = !canceled && (-dy >= height * 0.10f || -vy >= 1200f);
+            else if (mode == EXIT) passed = !canceled && (dy >= height * 0.10f || vy >= 1200f);
+            else passed = !canceled && (dy >= height * 0.18f || vy >= 1500f);
+
+            if (mode == DISMISS && passed) {
+                v.animate().translationY(height).setDuration(180)
+                        .setInterpolator(new AccelerateInterpolator())
+                        .withEndAction(new Runnable() {
+                            @Override public void run() {
+                                try { a.onBackPressed(); } catch (Throwable ignored) { }
+                                // If the view is still alive afterwards (viewer did not close), restore it.
+                                v.postDelayed(new Runnable() {
+                                    @Override public void run() { v.setTranslationY(0f); }
+                                }, 600);
+                            }
+                        }).start();
+                return;
+            }
+
+            if (passed) toggleFullscreen();
+            v.animate().translationY(0f).setDuration(passed ? 300 : 200)
+                    .setInterpolator(new DecelerateInterpolator()).start();
+        }
+    }
+
+    /**
+     * The view to move: the top-most ancestor of the video surface that is still below the
+     * Compose root, so the parent does not clip it while it slides.
+     */
+    private static View animationTarget(View surface) {
+        View best = surface;
+        ViewParent p = surface.getParent();
+        while (p instanceof View) {
+            View pv = (View) p;
+            if (pv.getClass().getName().contains("AndroidComposeView")) break;
+            best = pv;
+            p = pv.getParent();
+            if (p instanceof View && ((View) p).getParent() == null) break; // reached decor
+        }
+        return best;
     }
 
     /**
      * The viewer shows the video on a surface that fills the screen width (portrait)
      * or fills width/height (landscape). Inline feed videos are narrower than that.
      */
-    private static boolean viewerVisible(View decor) {
+    private static View findViewerSurface(View decor) {
         int[] budget = {4000};
         return findSurface(decor, decor.getWidth(), decor.getHeight(), budget);
     }
 
-    private static boolean findSurface(View v, int dw, int dh, int[] budget) {
-        if (v == null || budget[0]-- <= 0 || v.getVisibility() != View.VISIBLE) return false;
+    private static View findSurface(View v, int dw, int dh, int[] budget) {
+        if (v == null || budget[0]-- <= 0 || v.getVisibility() != View.VISIBLE) return null;
         if ((v instanceof SurfaceView || v instanceof TextureView) && v.isShown()) {
-            if (v.getWidth() >= dw * 0.98f || v.getHeight() >= dh * 0.98f) return true;
+            if (v.getWidth() >= dw * 0.98f || v.getHeight() >= dh * 0.98f) return v;
         }
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) {
-                if (findSurface(g.getChildAt(i), dw, dh, budget)) return true;
+                View r = findSurface(g.getChildAt(i), dw, dh, budget);
+                if (r != null) return r;
             }
         }
-        return false;
+        return null;
     }
 }
