@@ -3,7 +3,11 @@ package app.template.extension.xswipe;
 import android.app.Activity;
 import android.app.Application;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.PixelCopy;
 import android.view.MotionEvent;
 import android.view.SurfaceView;
 import android.view.TextureView;
@@ -11,12 +15,15 @@ import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewGroupOverlay;
 import android.view.ViewParent;
+import android.widget.ImageView;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.Window;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -26,7 +33,8 @@ import java.lang.reflect.Proxy;
  * One-finger vertical swipe in the X video viewer (the video follows the finger):
  *   portrait  + swipe up   -> same action as the fullscreen button (enter landscape)
  *   landscape + swipe down -> same action as the fullscreen button (back to portrait)
- *   portrait  + swipe down -> video slides down and the viewer closes (back to timeline)
+ *   portrait  + swipe down -> a frozen frame of the video is thrown down and the viewer closes,
+ *                            revealing the timeline behind it
  *
  * Called from bytecode injected by SwipeFullscreenPatch.kt. Never throws into the app.
  */
@@ -101,6 +109,41 @@ public final class SwipeFullscreenPatch {
     }
 
     private static final int NONE = 0, ENTER = 1, EXIT = 2, DISMISS = 3;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    /** Remembers and restores clipChildren of the surface's ancestors so a moving video is not clipped. */
+    private static final class ClipState {
+        final ArrayList<ViewGroup> groups = new ArrayList<>();
+        final ArrayList<Boolean> old = new ArrayList<>();
+
+        ClipState(View v) {
+            ViewParent p = v.getParent();
+            while (p instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) p;
+                groups.add(g);
+                old.add(g.getClipChildren());
+                g.setClipChildren(false);
+                if (g.getClass().getName().contains("AndroidComposeView")) break;
+                p = g.getParent();
+            }
+        }
+
+        void restore() {
+            for (int i = 0; i < groups.size(); i++) {
+                try { groups.get(i).setClipChildren(old.get(i)); } catch (Throwable ignored) { }
+            }
+        }
+    }
+
+    /** State of one swipe-down-to-close gesture. */
+    private static final class Dismiss {
+        Activity activity;
+        View surface;
+        ClipState clip;
+        ImageView frame;
+        boolean committing, committed, released, failed;
+        float ty, height;
+    }
 
     private static final class Interceptor implements InvocationHandler {
         private final WeakReference<Activity> activity;
@@ -111,6 +154,8 @@ public final class SwipeFullscreenPatch {
         private boolean dragging;
         private int mode = NONE;
         private View target;
+        private ClipState clip;
+        private Dismiss dis;
         private float height;
         private VelocityTracker vt;
 
@@ -137,7 +182,10 @@ public final class SwipeFullscreenPatch {
         }
 
         private void abort() {
-            try { if (target != null) target.setTranslationY(0f); } catch (Throwable ignored) { }
+            try {
+                if (target != null) { target.setTranslationY(0f); target.setScaleX(1f); target.setScaleY(1f); }
+                if (clip != null) clip.restore();
+            } catch (Throwable ignored) { }
             cleanup();
         }
 
@@ -146,6 +194,8 @@ public final class SwipeFullscreenPatch {
             dragging = false;
             mode = NONE;
             target = null;
+            clip = null;
+            dis = null;
             if (vt != null) { vt.recycle(); vt = null; }
         }
 
@@ -196,11 +246,19 @@ public final class SwipeFullscreenPatch {
                     if (surface == null) { cleanup(); return false; }
 
                     mode = m;
-                    target = animationTarget(surface);
+                    target = surface;               // only the video moves
                     height = Math.max(1f, decor.getHeight());
                     tracking = false;
                     dragging = true;
                     target.animate().cancel();
+                    clip = new ClipState(target);   // keep parents from clipping the moving video
+                    if (mode == DISMISS) {
+                        dis = new Dismiss();
+                        dis.activity = a;
+                        dis.surface = target;
+                        dis.clip = clip;
+                        dis.height = height;
+                    }
 
                     // Stop whatever was scrolling/dragging underneath.
                     MotionEvent cancel = MotionEvent.obtain(e);
@@ -230,60 +288,156 @@ public final class SwipeFullscreenPatch {
             }
         }
 
-        /** Video follows the finger: damped for fullscreen enter/exit, 1:1 for dismiss. */
         private void applyDrag(float dy) {
             if (target == null) return;
-            float ty;
-            if (mode == ENTER) ty = -Math.min(Math.max(-dy, 0f) * 0.4f, height * 0.12f);
-            else if (mode == EXIT) ty = Math.min(Math.max(dy, 0f) * 0.4f, height * 0.12f);
-            else ty = Math.min(Math.max(dy, 0f), height);
-            target.setTranslationY(ty);
+            if (mode == ENTER) {
+                // Video rises slightly and zooms in a little, following the finger.
+                float up = Math.max(-dy, 0f);
+                target.setTranslationY(-Math.min(up * 0.4f, height * 0.12f));
+                float scale = 1f + 0.06f * Math.min(1f, up / (height * 0.25f));
+                target.setScaleX(scale);
+                target.setScaleY(scale);
+            } else if (mode == EXIT) {
+                target.setTranslationY(Math.min(Math.max(dy, 0f) * 0.4f, height * 0.12f));
+            } else if (dis != null) {
+                float ty = Math.min(Math.max(dy, 0f), height);
+                dis.ty = ty;
+                if (dis.committed) {
+                    if (dis.frame != null) dis.frame.setTranslationY(ty);
+                } else {
+                    target.setTranslationY(ty);
+                    if (!dis.committing && !dis.failed && ty >= height * 0.06f) startCommit(dis);
+                }
+            }
         }
 
-        private void finishDrag(final Activity a, float dy, float vy, boolean canceled) {
+        private void finishDrag(Activity a, float dy, float vy, boolean canceled) {
             final View v = target;
             if (v == null) return;
-            final boolean passed;
-            if (mode == ENTER) passed = !canceled && (-dy >= height * 0.10f || -vy >= 1200f);
-            else if (mode == EXIT) passed = !canceled && (dy >= height * 0.10f || vy >= 1200f);
-            else passed = !canceled && (dy >= height * 0.18f || vy >= 1500f);
 
-            if (mode == DISMISS && passed) {
-                v.animate().translationY(height).setDuration(180)
-                        .setInterpolator(new AccelerateInterpolator())
-                        .withEndAction(new Runnable() {
-                            @Override public void run() {
-                                try { a.onBackPressed(); } catch (Throwable ignored) { }
-                                // If the view is still alive afterwards (viewer did not close), restore it.
-                                v.postDelayed(new Runnable() {
-                                    @Override public void run() { v.setTranslationY(0f); }
-                                }, 600);
-                            }
-                        }).start();
+            if (mode == DISMISS) {
+                Dismiss d = dis;
+                if (d == null) return;
+                if (d.committed) { throwOut(d); return; }
+                if (d.committing) { d.released = true; return; }
+                boolean fling = !canceled && vy >= 1500f;
+                if (fling && !d.failed) { d.released = true; startCommit(d); return; }
+                if (d.failed && (fling || dy >= height * 0.18f)) { slideOffAndClose(d); return; }
+                springBack(v, d.clip);
                 return;
             }
 
+            boolean passed;
+            if (mode == ENTER) passed = !canceled && (-dy >= height * 0.10f || -vy >= 1200f);
+            else passed = !canceled && (dy >= height * 0.10f || vy >= 1200f);
+
             if (passed) toggleFullscreen();
-            v.animate().translationY(0f).setDuration(passed ? 300 : 200)
-                    .setInterpolator(new DecelerateInterpolator()).start();
+            springBack(v, clip, passed ? 300 : 200);
         }
     }
 
-    /**
-     * The view to move: the top-most ancestor of the video surface that is still below the
-     * Compose root, so the parent does not clip it while it slides.
-     */
-    private static View animationTarget(View surface) {
-        View best = surface;
-        ViewParent p = surface.getParent();
-        while (p instanceof View) {
-            View pv = (View) p;
-            if (pv.getClass().getName().contains("AndroidComposeView")) break;
-            best = pv;
-            p = pv.getParent();
-            if (p instanceof View && ((View) p).getParent() == null) break; // reached decor
+    private static void springBack(View v, ClipState clip) { springBack(v, clip, 200); }
+
+    private static void springBack(final View v, final ClipState clip, int ms) {
+        v.animate().translationY(0f).scaleX(1f).scaleY(1f).setDuration(ms)
+                .setInterpolator(new DecelerateInterpolator())
+                .withEndAction(new Runnable() {
+                    @Override public void run() { if (clip != null) clip.restore(); }
+                }).start();
+    }
+
+    /** Fallback when no frame could be captured: slide the real video off and press back. */
+    private static void slideOffAndClose(final Dismiss d) {
+        final View v = d.surface;
+        v.animate().translationY(d.height).setDuration(180)
+                .setInterpolator(new AccelerateInterpolator())
+                .withEndAction(new Runnable() {
+                    @Override public void run() {
+                        try { d.activity.onBackPressed(); } catch (Throwable ignored) { }
+                        v.postDelayed(new Runnable() {
+                            @Override public void run() {
+                                v.setTranslationY(0f);
+                                if (d.clip != null) d.clip.restore();
+                            }
+                        }, 600);
+                    }
+                }).start();
+    }
+
+    /** Copies the current video frame so it can keep moving after the viewer is closed. */
+    private static void startCommit(final Dismiss d) {
+        d.committing = true;
+        try {
+            final View s = d.surface;
+            final int w = s.getWidth(), h = s.getHeight();
+            if (w <= 0 || h <= 0) { fail(d); return; }
+            int[] loc = new int[2];
+            s.getLocationInWindow(loc);
+            final int left = loc[0];
+            final int top = loc[1] - Math.round(s.getTranslationY());
+            final Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+
+            if (s instanceof TextureView) {
+                ((TextureView) s).getBitmap(bmp);
+                onCaptured(d, bmp, left, top);
+            } else if (s instanceof SurfaceView) {
+                PixelCopy.request((SurfaceView) s, bmp, new PixelCopy.OnPixelCopyFinishedListener() {
+                    @Override public void onPixelCopyFinished(int result) {
+                        if (result == PixelCopy.SUCCESS) onCaptured(d, bmp, left, top);
+                        else fail(d);
+                    }
+                }, MAIN);
+            } else {
+                fail(d);
+            }
+        } catch (Throwable t) {
+            fail(d);
         }
-        return best;
+    }
+
+    private static void fail(Dismiss d) {
+        d.committing = false;
+        d.failed = true;
+        if (d.released) slideOffAndClose(d);
+    }
+
+    private static void onCaptured(Dismiss d, Bitmap bmp, int left, int top) {
+        try {
+            Activity a = d.activity;
+            ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
+            ImageView iv = new ImageView(a);
+            iv.setImageBitmap(bmp);
+            iv.setScaleType(ImageView.ScaleType.FIT_XY);
+            ViewGroupOverlay overlay = decor.getOverlay();
+            overlay.add(iv);
+            iv.layout(left, top, left + bmp.getWidth(), top + bmp.getHeight());
+            iv.setTranslationY(d.ty);
+            d.frame = iv;
+
+            d.surface.setTranslationY(0f);          // the real view goes away with the viewer
+            if (d.clip != null) d.clip.restore();
+            d.committing = false;
+            d.committed = true;
+
+            a.onBackPressed();                      // close the viewer: timeline appears behind the frame
+            if (d.released) throwOut(d);
+        } catch (Throwable t) {
+            fail(d);
+        }
+    }
+
+    private static void throwOut(final Dismiss d) {
+        final ImageView iv = d.frame;
+        if (iv == null) return;
+        iv.animate().translationY(d.height).setDuration(200)
+                .setInterpolator(new AccelerateInterpolator())
+                .withEndAction(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            ((ViewGroup) d.activity.getWindow().getDecorView()).getOverlay().remove(iv);
+                        } catch (Throwable ignored) { }
+                    }
+                }).start();
     }
 
     /**
