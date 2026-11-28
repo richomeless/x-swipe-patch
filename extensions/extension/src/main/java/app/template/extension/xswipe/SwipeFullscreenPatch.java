@@ -5,7 +5,6 @@ import android.app.Application;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.Configuration;
-import android.media.AudioManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.graphics.Bitmap;
@@ -138,45 +137,6 @@ public final class SwipeFullscreenPatch {
         }
     }
 
-    // ------------------------------------------------------------------ audio fade
-
-    /** Fades the media volume while the video is thrown away; always restored afterwards. */
-    private static final class Fader {
-        private static AudioManager am;
-        private static int orig = -1;
-
-        static void begin(Context c) {
-            try {
-                if (orig >= 0) return;
-                am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-                orig = am.getStreamVolume(AudioManager.STREAM_MUSIC);
-            } catch (Throwable t) {
-                orig = -1;
-            }
-        }
-
-        static void set(float fade) {
-            try {
-                if (orig < 0 || am == null) return;
-                float f = Math.max(0f, Math.min(1f, fade));
-                am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(orig * (1f - f)), 0);
-            } catch (Throwable ignored) {
-            }
-        }
-
-        static void restore() {
-            try {
-                if (orig >= 0 && am != null) am.setStreamVolume(AudioManager.STREAM_MUSIC, orig, 0);
-            } catch (Throwable ignored) {
-            }
-            orig = -1;
-        }
-
-        static void restoreLater(long ms) {
-            MAIN.postDelayed(new Runnable() { @Override public void run() { restore(); } }, ms);
-        }
-    }
-
     // ------------------------------------------------------------------ video surfaces
 
     /** Remembers and restores clipChildren of a surface's ancestors so a moving video is not clipped. */
@@ -242,8 +202,7 @@ public final class SwipeFullscreenPatch {
         Activity activity;
         Group group;
         ImageView frame;
-        Bitmap bufferA, bufferB;
-        boolean mirroring;
+        Bitmap bufferA;
         boolean committing, committed, released, failed;
         float ty, height;
     }
@@ -290,7 +249,6 @@ public final class SwipeFullscreenPatch {
         private void abort() {
             try {
                 if (group != null) { group.set(0f, 1f); group.restoreClips(); }
-                Fader.restore();
             } catch (Throwable ignored) { }
             cleanup();
         }
@@ -365,7 +323,6 @@ public final class SwipeFullscreenPatch {
                         dis.activity = a;
                         dis.group = g;
                         dis.height = height;
-                        Fader.begin(a);
                     }
 
                     // Stop whatever was scrolling/dragging underneath.
@@ -418,7 +375,6 @@ public final class SwipeFullscreenPatch {
             } else if (dis != null) {
                 float ty = Math.min(Math.max(dy, 0f), height);
                 dis.ty = ty;
-                Fader.set(ty / height);
                 int step = (int) (ty / (height * 0.08f));
                 if (step > tickStep) { tickStep = step; haptic(c, H_TICK); }
                 else if (step < tickStep) tickStep = step;
@@ -446,7 +402,6 @@ public final class SwipeFullscreenPatch {
                 boolean fling = !canceled && vy >= 1500f;
                 if (fling && !d.failed) { d.released = true; startCommit(d); return; }
                 if (d.failed && (fling || dy >= height * 0.18f)) { slideOffAndClose(d); return; }
-                Fader.restore();
                 g.animateBack(200);
                 return;
             }
@@ -470,11 +425,6 @@ public final class SwipeFullscreenPatch {
             final boolean last = i == g.views.size() - 1;
             g.views.get(i).animate().translationY(d.height).setDuration(200)
                     .setInterpolator(new AccelerateInterpolator())
-                    .setUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-                        @Override public void onAnimationUpdate(ValueAnimator a) {
-                            Fader.set(a.getAnimatedFraction());
-                        }
-                    })
                     .withEndAction(last ? new Runnable() {
                         @Override public void run() {
                             try { d.activity.onBackPressed(); } catch (Throwable ignored) { }
@@ -483,7 +433,6 @@ public final class SwipeFullscreenPatch {
                                 @Override public void run() {
                                     g.set(0f, 1f);
                                     g.restoreClips();
-                                    Fader.restore();
                                 }
                             }, 700);
                         }
@@ -491,9 +440,9 @@ public final class SwipeFullscreenPatch {
         }
     }
 
-    // ------------------------------------------------------------------ frame mirroring
+    // ------------------------------------------------------------------ frame capture
 
-    /** Copies the current video frame so it can keep moving (and keep updating) after the viewer closes. */
+    /** Copies the current video frame so it can keep moving after the viewer closes. */
     private static void startCommit(final Dismiss d) {
         d.committing = true;
         try {
@@ -505,7 +454,6 @@ public final class SwipeFullscreenPatch {
             final int left = loc[0];
             final int top = loc[1] - Math.round(s.getTranslationY());
             d.bufferA = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            d.bufferB = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
 
             copyFrame(s, d.bufferA, new Runnable() {
                 @Override public void run() { onCaptured(d, left, top); }
@@ -565,60 +513,31 @@ public final class SwipeFullscreenPatch {
             d.committed = true;
 
             a.onBackPressed();                      // close the viewer: timeline appears behind the frame
-            startMirror(d);                         // keep the frame alive for as long as the video is
             if (d.released) throwOut(d);
         } catch (Throwable t) {
             fail(d);
         }
     }
 
-    /** Keeps refreshing the thrown frame from the real surface so the video does not freeze. */
-    private static void startMirror(final Dismiss d) {
-        d.mirroring = true;
-        final View s = d.group.primary;
-        final Runnable[] loop = new Runnable[1];
-        loop[0] = new Runnable() {
-            boolean useA;
-            @Override public void run() {
-                if (!d.mirroring || d.frame == null) return;
-                final Bitmap target = useA ? d.bufferA : d.bufferB;
-                copyFrame(s, target, new Runnable() {
-                    @Override public void run() {
-                        if (!d.mirroring || d.frame == null) return;
-                        d.frame.setImageBitmap(target);
-                        useA = !useA;
-                        MAIN.postDelayed(loop[0], 16);
-                    }
-                }, new Runnable() {
-                    @Override public void run() { d.mirroring = false; } // surface gone: keep last frame
-                });
-            }
-        };
-        MAIN.post(loop[0]);
-    }
-
     private static void throwOut(final Dismiss d) {
         final ImageView iv = d.frame;
         if (iv == null) return;
         final int[] lastTick = {0};
-        iv.animate().translationY(d.height).setDuration(260)
+        iv.animate().translationY(d.height).setDuration(200)
                 .setInterpolator(new AccelerateInterpolator())
                 .setUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
                     @Override public void onAnimationUpdate(ValueAnimator a) {
                         float f = a.getAnimatedFraction();
-                        Fader.set(Math.max(f, d.ty / d.height));     // volume reaches zero as the throw ends
                         int step = (int) (f * 5f);
                         if (step > lastTick[0]) { lastTick[0] = step; haptic(d.activity, H_TICK); }
                     }
                 })
                 .withEndAction(new Runnable() {
                     @Override public void run() {
-                        d.mirroring = false;
                         haptic(d.activity, H_HEAVY);
                         try {
                             ((ViewGroup) d.activity.getWindow().getDecorView()).getOverlay().remove(iv);
                         } catch (Throwable ignored) { }
-                        Fader.restoreLater(700);
                     }
                 }).start();
     }
