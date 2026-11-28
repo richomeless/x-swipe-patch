@@ -2,7 +2,12 @@ package app.template.extension.xswipe;
 
 import android.app.Activity;
 import android.app.Application;
+import android.animation.ValueAnimator;
+import android.content.Context;
 import android.content.res.Configuration;
+import android.media.AudioManager;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Handler;
@@ -111,7 +116,70 @@ public final class SwipeFullscreenPatch {
     private static final int NONE = 0, ENTER = 1, EXIT = 2, DISMISS = 3;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    /** Remembers and restores clipChildren of the surface's ancestors so a moving video is not clipped. */
+    // ------------------------------------------------------------------ haptics
+
+    private static final int H_TICK = 0, H_CLICK = 1, H_HEAVY = 2;
+
+    private static void haptic(Context c, int kind) {
+        try {
+            Vibrator v = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+            if (v == null || !v.hasVibrator()) return;
+            VibrationEffect fx;
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                fx = VibrationEffect.createPredefined(kind == H_TICK ? VibrationEffect.EFFECT_TICK
+                        : kind == H_CLICK ? VibrationEffect.EFFECT_CLICK
+                        : VibrationEffect.EFFECT_HEAVY_CLICK);
+            } else {
+                fx = VibrationEffect.createOneShot(kind == H_TICK ? 8 : kind == H_CLICK ? 15 : 25,
+                        kind == H_TICK ? 40 : kind == H_CLICK ? 110 : 220);
+            }
+            v.vibrate(fx);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ------------------------------------------------------------------ audio fade
+
+    /** Fades the media volume while the video is thrown away; always restored afterwards. */
+    private static final class Fader {
+        private static AudioManager am;
+        private static int orig = -1;
+
+        static void begin(Context c) {
+            try {
+                if (orig >= 0) return;
+                am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+                orig = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+            } catch (Throwable t) {
+                orig = -1;
+            }
+        }
+
+        static void set(float fade) {
+            try {
+                if (orig < 0 || am == null) return;
+                float f = Math.max(0f, Math.min(1f, fade));
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(orig * (1f - f)), 0);
+            } catch (Throwable ignored) {
+            }
+        }
+
+        static void restore() {
+            try {
+                if (orig >= 0 && am != null) am.setStreamVolume(AudioManager.STREAM_MUSIC, orig, 0);
+            } catch (Throwable ignored) {
+            }
+            orig = -1;
+        }
+
+        static void restoreLater(long ms) {
+            MAIN.postDelayed(new Runnable() { @Override public void run() { restore(); } }, ms);
+        }
+    }
+
+    // ------------------------------------------------------------------ video surfaces
+
+    /** Remembers and restores clipChildren of a surface's ancestors so a moving video is not clipped. */
     private static final class ClipState {
         final ArrayList<ViewGroup> groups = new ArrayList<>();
         final ArrayList<Boolean> old = new ArrayList<>();
@@ -135,15 +203,52 @@ public final class SwipeFullscreenPatch {
         }
     }
 
+    /** Every large video surface of the viewer, moved together so no copy stays behind. */
+    private static final class Group {
+        final ArrayList<View> views = new ArrayList<>();
+        final ArrayList<ClipState> clips = new ArrayList<>();
+        View primary;
+
+        void set(float ty, float scale) {
+            for (View v : views) {
+                v.setTranslationY(ty);
+                v.setScaleX(scale);
+                v.setScaleY(scale);
+            }
+        }
+
+        void restoreClips() {
+            for (ClipState c : clips) c.restore();
+        }
+
+        void animateBack(int ms) {
+            for (int i = 0; i < views.size(); i++) {
+                final boolean last = i == views.size() - 1;
+                views.get(i).animate().translationY(0f).scaleX(1f).scaleY(1f).setDuration(ms)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .withEndAction(last ? new Runnable() {
+                            @Override public void run() { restoreClips(); }
+                        } : null).start();
+            }
+        }
+
+        void cancelAnimations() {
+            for (View v : views) v.animate().cancel();
+        }
+    }
+
     /** State of one swipe-down-to-close gesture. */
     private static final class Dismiss {
         Activity activity;
-        View surface;
-        ClipState clip;
+        Group group;
         ImageView frame;
+        Bitmap bufferA, bufferB;
+        boolean mirroring;
         boolean committing, committed, released, failed;
         float ty, height;
     }
+
+    // ------------------------------------------------------------------ touch handling
 
     private static final class Interceptor implements InvocationHandler {
         private final WeakReference<Activity> activity;
@@ -153,10 +258,11 @@ public final class SwipeFullscreenPatch {
         private boolean tracking;
         private boolean dragging;
         private int mode = NONE;
-        private View target;
-        private ClipState clip;
+        private Group group;
         private Dismiss dis;
-        private float height;
+        private float height, need;
+        private int tickStep;
+        private boolean thresholdFelt;
         private VelocityTracker vt;
 
         Interceptor(Activity a, Window.Callback original) {
@@ -183,8 +289,8 @@ public final class SwipeFullscreenPatch {
 
         private void abort() {
             try {
-                if (target != null) { target.setTranslationY(0f); target.setScaleX(1f); target.setScaleY(1f); }
-                if (clip != null) clip.restore();
+                if (group != null) { group.set(0f, 1f); group.restoreClips(); }
+                Fader.restore();
             } catch (Throwable ignored) { }
             cleanup();
         }
@@ -193,8 +299,7 @@ public final class SwipeFullscreenPatch {
             tracking = false;
             dragging = false;
             mode = NONE;
-            target = null;
-            clip = null;
+            group = null;
             dis = null;
             if (vt != null) { vt.recycle(); vt = null; }
         }
@@ -224,7 +329,7 @@ public final class SwipeFullscreenPatch {
                 case MotionEvent.ACTION_MOVE: {
                     if (vt != null) vt.addMovement(e);
                     if (dragging) {
-                        applyDrag(e.getY() - downY);
+                        applyDrag(a, e.getY() - downY);
                         return true;
                     }
                     if (!tracking || e.getPointerCount() != 1) return false;
@@ -242,22 +347,25 @@ public final class SwipeFullscreenPatch {
                     else m = dy > 0 ? EXIT : NONE;
                     if (m == NONE) { cleanup(); return false; }
 
-                    View surface = findViewerSurface(decor);
-                    if (surface == null) { cleanup(); return false; }
+                    Group g = findViewerSurfaces(decor);
+                    if (g == null) { cleanup(); return false; }
 
                     mode = m;
-                    target = surface;               // only the video moves
+                    group = g;
                     height = Math.max(1f, decor.getHeight());
+                    need = height * 0.10f;
+                    tickStep = 0;
+                    thresholdFelt = false;
                     tracking = false;
                     dragging = true;
-                    target.animate().cancel();
-                    clip = new ClipState(target);   // keep parents from clipping the moving video
+                    g.cancelAnimations();
+                    for (View v : g.views) g.clips.add(new ClipState(v));
                     if (mode == DISMISS) {
                         dis = new Dismiss();
                         dis.activity = a;
-                        dis.surface = target;
-                        dis.clip = clip;
+                        dis.group = g;
                         dis.height = height;
+                        Fader.begin(a);
                     }
 
                     // Stop whatever was scrolling/dragging underneath.
@@ -265,7 +373,7 @@ public final class SwipeFullscreenPatch {
                     cancel.setAction(MotionEvent.ACTION_CANCEL);
                     try { original.dispatchTouchEvent(cancel); } finally { cancel.recycle(); }
 
-                    applyDrag(dy);
+                    applyDrag(a, dy);
                     return true;
                 }
 
@@ -288,32 +396,47 @@ public final class SwipeFullscreenPatch {
             }
         }
 
-        private void applyDrag(float dy) {
-            if (target == null) return;
-            if (mode == ENTER) {
-                // Video rises slightly and zooms in a little, following the finger.
-                float up = Math.max(-dy, 0f);
-                target.setTranslationY(-Math.min(up * 0.4f, height * 0.12f));
-                float scale = 1f + 0.06f * Math.min(1f, up / (height * 0.25f));
-                target.setScaleX(scale);
-                target.setScaleY(scale);
-            } else if (mode == EXIT) {
-                target.setTranslationY(Math.min(Math.max(dy, 0f) * 0.4f, height * 0.12f));
+        private void applyDrag(Context c, float dy) {
+            if (group == null) return;
+            if (mode == ENTER || mode == EXIT) {
+                float dist = mode == ENTER ? Math.max(-dy, 0f) : Math.max(dy, 0f);
+                float p = Math.min(1f, dist / (height * 0.25f));
+                float move = Math.min(dist * 0.4f, height * 0.12f);
+                if (mode == ENTER) group.set(-move, 1f + 0.12f * p);   // rises and zooms in
+                else group.set(move, 1f - 0.10f * p);                  // sinks and zooms out
+
+                // Haptics: ticks on the way, a click when the threshold is reached.
+                int step = (int) Math.min(4f, dist / (need / 4f));
+                if (step > tickStep) {
+                    tickStep = step;
+                    if (step >= 4) { if (!thresholdFelt) { thresholdFelt = true; haptic(c, H_CLICK); } }
+                    else haptic(c, H_TICK);
+                } else if (step < tickStep) {
+                    tickStep = step;
+                    if (step < 4) thresholdFelt = false;
+                }
             } else if (dis != null) {
                 float ty = Math.min(Math.max(dy, 0f), height);
                 dis.ty = ty;
+                Fader.set(ty / height);
+                int step = (int) (ty / (height * 0.08f));
+                if (step > tickStep) { tickStep = step; haptic(c, H_TICK); }
+                else if (step < tickStep) tickStep = step;
                 if (dis.committed) {
                     if (dis.frame != null) dis.frame.setTranslationY(ty);
                 } else {
-                    target.setTranslationY(ty);
-                    if (!dis.committing && !dis.failed && ty >= height * 0.06f) startCommit(dis);
+                    group.set(ty, 1f);
+                    if (!dis.committing && !dis.failed && ty >= height * 0.06f) {
+                        haptic(c, H_CLICK);
+                        startCommit(dis);
+                    }
                 }
             }
         }
 
         private void finishDrag(Activity a, float dy, float vy, boolean canceled) {
-            final View v = target;
-            if (v == null) return;
+            final Group g = group;
+            if (g == null) return;
 
             if (mode == DISMISS) {
                 Dismiss d = dis;
@@ -323,75 +446,97 @@ public final class SwipeFullscreenPatch {
                 boolean fling = !canceled && vy >= 1500f;
                 if (fling && !d.failed) { d.released = true; startCommit(d); return; }
                 if (d.failed && (fling || dy >= height * 0.18f)) { slideOffAndClose(d); return; }
-                springBack(v, d.clip);
+                Fader.restore();
+                g.animateBack(200);
                 return;
             }
 
             boolean passed;
-            if (mode == ENTER) passed = !canceled && (-dy >= height * 0.10f || -vy >= 1200f);
-            else passed = !canceled && (dy >= height * 0.10f || vy >= 1200f);
+            if (mode == ENTER) passed = !canceled && (-dy >= need || -vy >= 1200f);
+            else passed = !canceled && (dy >= need || vy >= 1200f);
 
-            if (passed) toggleFullscreen();
-            springBack(v, clip, passed ? 300 : 200);
+            if (passed) {
+                haptic(a, H_HEAVY);
+                toggleFullscreen();
+            }
+            g.animateBack(passed ? 300 : 200);
         }
-    }
-
-    private static void springBack(View v, ClipState clip) { springBack(v, clip, 200); }
-
-    private static void springBack(final View v, final ClipState clip, int ms) {
-        v.animate().translationY(0f).scaleX(1f).scaleY(1f).setDuration(ms)
-                .setInterpolator(new DecelerateInterpolator())
-                .withEndAction(new Runnable() {
-                    @Override public void run() { if (clip != null) clip.restore(); }
-                }).start();
     }
 
     /** Fallback when no frame could be captured: slide the real video off and press back. */
     private static void slideOffAndClose(final Dismiss d) {
-        final View v = d.surface;
-        v.animate().translationY(d.height).setDuration(180)
-                .setInterpolator(new AccelerateInterpolator())
-                .withEndAction(new Runnable() {
-                    @Override public void run() {
-                        try { d.activity.onBackPressed(); } catch (Throwable ignored) { }
-                        v.postDelayed(new Runnable() {
-                            @Override public void run() {
-                                v.setTranslationY(0f);
-                                if (d.clip != null) d.clip.restore();
-                            }
-                        }, 600);
-                    }
-                }).start();
+        final Group g = d.group;
+        for (int i = 0; i < g.views.size(); i++) {
+            final boolean last = i == g.views.size() - 1;
+            g.views.get(i).animate().translationY(d.height).setDuration(200)
+                    .setInterpolator(new AccelerateInterpolator())
+                    .setUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                        @Override public void onAnimationUpdate(ValueAnimator a) {
+                            Fader.set(a.getAnimatedFraction());
+                        }
+                    })
+                    .withEndAction(last ? new Runnable() {
+                        @Override public void run() {
+                            try { d.activity.onBackPressed(); } catch (Throwable ignored) { }
+                            haptic(d.activity, H_HEAVY);
+                            MAIN.postDelayed(new Runnable() {
+                                @Override public void run() {
+                                    g.set(0f, 1f);
+                                    g.restoreClips();
+                                    Fader.restore();
+                                }
+                            }, 700);
+                        }
+                    } : null).start();
+        }
     }
 
-    /** Copies the current video frame so it can keep moving after the viewer is closed. */
+    // ------------------------------------------------------------------ frame mirroring
+
+    /** Copies the current video frame so it can keep moving (and keep updating) after the viewer closes. */
     private static void startCommit(final Dismiss d) {
         d.committing = true;
         try {
-            final View s = d.surface;
+            final View s = d.group.primary;
             final int w = s.getWidth(), h = s.getHeight();
             if (w <= 0 || h <= 0) { fail(d); return; }
             int[] loc = new int[2];
             s.getLocationInWindow(loc);
             final int left = loc[0];
             final int top = loc[1] - Math.round(s.getTranslationY());
-            final Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            d.bufferA = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            d.bufferB = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
 
+            copyFrame(s, d.bufferA, new Runnable() {
+                @Override public void run() { onCaptured(d, left, top); }
+            }, new Runnable() {
+                @Override public void run() { fail(d); }
+            });
+        } catch (Throwable t) {
+            fail(d);
+        }
+    }
+
+    private static void copyFrame(View s, Bitmap into, final Runnable ok, final Runnable bad) {
+        try {
             if (s instanceof TextureView) {
-                ((TextureView) s).getBitmap(bmp);
-                onCaptured(d, bmp, left, top);
+                ((TextureView) s).getBitmap(into);
+                ok.run();
             } else if (s instanceof SurfaceView) {
-                PixelCopy.request((SurfaceView) s, bmp, new PixelCopy.OnPixelCopyFinishedListener() {
+                if (!s.isAttachedToWindow() || !((SurfaceView) s).getHolder().getSurface().isValid()) {
+                    bad.run();
+                    return;
+                }
+                PixelCopy.request((SurfaceView) s, into, new PixelCopy.OnPixelCopyFinishedListener() {
                     @Override public void onPixelCopyFinished(int result) {
-                        if (result == PixelCopy.SUCCESS) onCaptured(d, bmp, left, top);
-                        else fail(d);
+                        if (result == PixelCopy.SUCCESS) ok.run(); else bad.run();
                     }
                 }, MAIN);
             } else {
-                fail(d);
+                bad.run();
             }
         } catch (Throwable t) {
-            fail(d);
+            bad.run();
         }
     }
 
@@ -401,66 +546,122 @@ public final class SwipeFullscreenPatch {
         if (d.released) slideOffAndClose(d);
     }
 
-    private static void onCaptured(Dismiss d, Bitmap bmp, int left, int top) {
+    private static void onCaptured(Dismiss d, int left, int top) {
         try {
             Activity a = d.activity;
             ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
             ImageView iv = new ImageView(a);
-            iv.setImageBitmap(bmp);
+            iv.setImageBitmap(d.bufferA);
             iv.setScaleType(ImageView.ScaleType.FIT_XY);
             ViewGroupOverlay overlay = decor.getOverlay();
             overlay.add(iv);
-            iv.layout(left, top, left + bmp.getWidth(), top + bmp.getHeight());
+            iv.layout(left, top, left + d.bufferA.getWidth(), top + d.bufferA.getHeight());
             iv.setTranslationY(d.ty);
             d.frame = iv;
 
-            d.surface.setTranslationY(0f);          // the real view goes away with the viewer
-            if (d.clip != null) d.clip.restore();
+            d.group.set(0f, 1f);                    // the real views go away with the viewer
+            d.group.restoreClips();
             d.committing = false;
             d.committed = true;
 
             a.onBackPressed();                      // close the viewer: timeline appears behind the frame
+            startMirror(d);                         // keep the frame alive for as long as the video is
             if (d.released) throwOut(d);
         } catch (Throwable t) {
             fail(d);
         }
     }
 
+    /** Keeps refreshing the thrown frame from the real surface so the video does not freeze. */
+    private static void startMirror(final Dismiss d) {
+        d.mirroring = true;
+        final View s = d.group.primary;
+        final Runnable[] loop = new Runnable[1];
+        loop[0] = new Runnable() {
+            boolean useA;
+            @Override public void run() {
+                if (!d.mirroring || d.frame == null) return;
+                final Bitmap target = useA ? d.bufferA : d.bufferB;
+                copyFrame(s, target, new Runnable() {
+                    @Override public void run() {
+                        if (!d.mirroring || d.frame == null) return;
+                        d.frame.setImageBitmap(target);
+                        useA = !useA;
+                        MAIN.postDelayed(loop[0], 16);
+                    }
+                }, new Runnable() {
+                    @Override public void run() { d.mirroring = false; } // surface gone: keep last frame
+                });
+            }
+        };
+        MAIN.post(loop[0]);
+    }
+
     private static void throwOut(final Dismiss d) {
         final ImageView iv = d.frame;
         if (iv == null) return;
-        iv.animate().translationY(d.height).setDuration(200)
+        final int[] lastTick = {0};
+        iv.animate().translationY(d.height).setDuration(260)
                 .setInterpolator(new AccelerateInterpolator())
+                .setUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                    @Override public void onAnimationUpdate(ValueAnimator a) {
+                        float f = a.getAnimatedFraction();
+                        Fader.set(Math.max(f, d.ty / d.height));     // volume reaches zero as the throw ends
+                        int step = (int) (f * 5f);
+                        if (step > lastTick[0]) { lastTick[0] = step; haptic(d.activity, H_TICK); }
+                    }
+                })
                 .withEndAction(new Runnable() {
                     @Override public void run() {
+                        d.mirroring = false;
+                        haptic(d.activity, H_HEAVY);
                         try {
                             ((ViewGroup) d.activity.getWindow().getDecorView()).getOverlay().remove(iv);
                         } catch (Throwable ignored) { }
+                        Fader.restoreLater(700);
                     }
                 }).start();
     }
 
+    // ------------------------------------------------------------------ finding the video
+
     /**
-     * The viewer shows the video on a surface that fills the screen width (portrait)
-     * or fills width/height (landscape). Inline feed videos are narrower than that.
+     * Collects every large, visible video surface (the viewer can hold more than one, for example
+     * when the controls are hidden) and picks the biggest one as the primary.
      */
-    private static View findViewerSurface(View decor) {
-        int[] budget = {4000};
-        return findSurface(decor, decor.getWidth(), decor.getHeight(), budget);
+    private static Group findViewerSurfaces(View decor) {
+        int dw = decor.getWidth(), dh = decor.getHeight();
+        ArrayList<View> found = new ArrayList<>();
+        collect(decor, dw, dh, found, new int[]{4000});
+        if (found.isEmpty()) return null;
+
+        View primary = null;
+        long best = -1;
+        for (View v : found) {
+            long area = (long) v.getWidth() * v.getHeight();
+            if (area >= best) { best = area; primary = v; }
+        }
+        if (primary == null
+                || !(primary.getWidth() >= dw * 0.98f || primary.getHeight() >= dh * 0.98f)) return null;
+
+        Group g = new Group();
+        g.primary = primary;
+        for (View v : found) {
+            if ((long) v.getWidth() * v.getHeight() >= best / 2) g.views.add(v);
+        }
+        return g;
     }
 
-    private static View findSurface(View v, int dw, int dh, int[] budget) {
-        if (v == null || budget[0]-- <= 0 || v.getVisibility() != View.VISIBLE) return null;
-        if ((v instanceof SurfaceView || v instanceof TextureView) && v.isShown()) {
-            if (v.getWidth() >= dw * 0.98f || v.getHeight() >= dh * 0.98f) return v;
+    private static void collect(View v, int dw, int dh, ArrayList<View> out, int[] budget) {
+        if (v == null || budget[0]-- <= 0 || v.getVisibility() != View.VISIBLE) return;
+        if ((v instanceof SurfaceView || v instanceof TextureView) && v.isShown()
+                && v.getWidth() > 0 && v.getHeight() > 0
+                && (v.getWidth() >= dw * 0.9f || v.getHeight() >= dh * 0.9f)) {
+            out.add(v);
         }
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                View r = findSurface(g.getChildAt(i), dw, dh, budget);
-                if (r != null) return r;
-            }
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), dw, dh, out, budget);
         }
-        return null;
     }
 }
