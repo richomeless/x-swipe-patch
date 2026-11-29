@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.1** (`main`) · **2 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.2** (`main`) · **2 patches** across **1 app** · back to [README](README.md)
 
 ---
 
 ## X (com.twitter.android)
 
-**Supported versions:** `12.43.0-prod.01`
+**Supported versions:** `12.46.1-prod.01`
 
 | Patch | Details |
 |---|---|
