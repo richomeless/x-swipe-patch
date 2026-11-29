@@ -19,7 +19,7 @@ val noPromotedOngoingPatch = bytecodePatch(
     name = "Maps: no Live Update request",
     description = "Stops Google Maps from requesting a promoted (Live Update) " +
         "notification, so the navigation notification is posted as a normal ongoing one.",
-    default = true
+    default = false
 ) {
     // Add compatibleWith(...) for com.google.android.apps.maps if you want to restrict it.
 
