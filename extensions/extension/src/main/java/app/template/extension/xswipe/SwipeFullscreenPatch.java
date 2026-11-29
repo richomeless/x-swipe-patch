@@ -57,6 +57,12 @@ public final class SwipeFullscreenPatch {
     private static boolean barsHiddenByUs;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
+    private static final String TAG = "XSwipe";
+
+    private static void dbg(String msg) {
+        try { android.util.Log.d(TAG, msg); } catch (Throwable ignored) { }
+    }
+
     // ---- called from injected smali ----
 
     /** XApplication.onCreate start. */
@@ -428,6 +434,7 @@ public final class SwipeFullscreenPatch {
         private float lastUpX, lastUpY;
         private boolean doubleTapGesture;
         private volatile boolean controlsHidden;
+        private boolean canToggle;
 
         Interceptor(Activity a, Window.Callback original) {
             this.activity = new WeakReference<>(a);
@@ -473,8 +480,11 @@ public final class SwipeFullscreenPatch {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     cleanup();
-                    if (handlerRef == null || handlerRef.get() == null || fullscreenEvent == null) {
-                        return false;
+                    canToggle = handlerRef != null && handlerRef.get() != null && fullscreenEvent != null;
+                    if (!canToggle) {
+                        dbg("down: no handler (ref=" + (handlerRef != null)
+                                + " alive=" + (handlerRef != null && handlerRef.get() != null)
+                                + " event=" + (fullscreenEvent != null) + ")");
                     }
                     downX = e.getX();
                     downY = e.getY();
@@ -484,6 +494,7 @@ public final class SwipeFullscreenPatch {
                             && Math.hypot(downX - lastUpX, downY - lastUpY)
                             <= ViewConfiguration.get(a).getScaledDoubleTapSlop();
                     lastUpTime = 0;
+                    if (doubleTapGesture) dbg("down: treated as double-tap, swipe ignored");
                     tracking = !doubleTapGesture;   // double-tap then drag = zoom: leave it to X
                     vt = VelocityTracker.obtain();
                     vt.addMovement(e);
@@ -514,10 +525,20 @@ public final class SwipeFullscreenPatch {
                     if (!landscape) m = dy < 0 ? ENTER : DISMISS;
                     else m = dy > 0 ? EXIT : NONE;
                     if (m == NONE) { cleanup(); return false; }
+                    if (m != DISMISS && !canToggle) {
+                        dbg("move: fullscreen swipe ignored, no handler");
+                        cleanup();
+                        return false;
+                    }
 
                     Group g = findViewerSurfaces(decor);
-                    if (g == null) { cleanup(); return false; }
-
+                    if (g == null) {
+                        dbg("move: no video surface found (decor " + decor.getWidth() + "x" + decor.getHeight() + ")");
+                        cleanup();
+                        return false;
+                    }
+                    dbg("drag start mode=" + m + " surface=" + g.primary.getClass().getSimpleName()
+                            + " " + g.primary.getWidth() + "x" + g.primary.getHeight());
                     mode = m;
                     group = g;
                     height = Math.max(1f, decor.getHeight());
@@ -659,7 +680,7 @@ public final class SwipeFullscreenPatch {
             if (area >= best) { best = area; primary = v; }
         }
         if (primary == null
-                || !(primary.getWidth() >= dw * 0.98f || primary.getHeight() >= dh * 0.98f)) return null;
+                || !(primary.getWidth() >= dw * 0.9f || primary.getHeight() >= dh * 0.9f)) return null;
 
         Group g = new Group();
         g.primary = primary;
