@@ -2,18 +2,22 @@ package app.template.extension.xswipe;
 
 import android.app.Activity;
 import android.app.Application;
+import android.app.PictureInPictureParams;
 import android.content.ComponentCallbacks;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
-import android.graphics.Rect;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.VibrationEffect;
+import android.util.Rational;
 import android.os.Vibrator;
-import android.view.Choreographer;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.PixelCopy;
 import android.view.SurfaceView;
@@ -28,7 +32,9 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.animation.AccelerateInterpolator;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.Toast;
 import android.view.animation.DecelerateInterpolator;
 
 import java.lang.ref.WeakReference;
@@ -58,12 +64,6 @@ public final class SwipeFullscreenPatch {
     private static boolean barsHiddenByUs;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    private static final String TAG = "XSwipe";
-
-    private static void dbg(String msg) {
-        try { android.util.Log.d(TAG, msg); } catch (Throwable ignored) { }
-    }
-
     // ---- called from injected smali ----
 
     /** XApplication.onCreate start. */
@@ -84,20 +84,8 @@ public final class SwipeFullscreenPatch {
     }
 
     /** Constructor of the viewer's event handler lambda (androidx.compose.material3.m3). */
-    private static volatile Object handlerStrong;
-
     public static void register(Object handler) {
-        handlerStrong = handler;   // newest viewer handler; replaced on the next viewer
         handlerRef = new WeakReference<>(handler);
-        // Make sure the touch interceptor is on the current window (idempotent).
-        MAIN.post(new Runnable() {
-            @Override public void run() {
-                try {
-                    Activity a = currentActivity.get();
-                    if (a != null) wrap(a);
-                } catch (Throwable ignored) { }
-            }
-        });
     }
 
     /** The "fullscreen button clicked" event singleton (com.x.video.tab.d5.a). */
@@ -128,13 +116,26 @@ public final class SwipeFullscreenPatch {
             currentActivity = new WeakReference<>(a);
             wrap(a);
             if (barsHiddenByUs) setBarsHidden(a, true); // the system may have shown them again
+            startPoll();
         }
         @Override public void onActivityCreated(Activity a, Bundle b) { }
         @Override public void onActivityStarted(Activity a) { }
         @Override public void onActivityPaused(Activity a) { }
-        @Override public void onActivityStopped(Activity a) { }
+        @Override public void onActivityStopped(Activity a) {
+            if (a == currentActivity.get()) stopPoll();
+        }
         @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
-        @Override public void onActivityDestroyed(Activity a) { }
+        @Override public void onActivityDestroyed(Activity a) {
+            try {
+                if (modeButtonHost.get() == a && modeButton != null) {
+                    if (modeButton.getParent() instanceof ViewGroup) {
+                        ((ViewGroup) modeButton.getParent()).removeView(modeButton);
+                    }
+                    modeButton = null;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private static void wrap(Activity activity) {
@@ -217,6 +218,205 @@ public final class SwipeFullscreenPatch {
             }
             barsHiddenByUs = hide;
         } catch (Throwable ignored) {
+        }
+    }
+
+
+    // ------------------------------------------------------------------ PiP / background toggle
+
+    private static final String PREFS = "xswipe_prefs";
+    private static final String KEY_BG = "bg_mode";
+
+    // Button position, measured from the screenshot: fractions of the window (centre of the button).
+    private static final float BTN_CX = 0.798f, BTN_CY = 0.0804f, BTN_SIZE = 0.0915f;
+
+    private static Boolean bgMode;
+    private static ModeButton modeButton;
+    private static WeakReference<Activity> modeButtonHost = new WeakReference<>(null);
+    private static int modeButtonW;
+    private static Boolean lastAuto;
+    private static int lastAspectKey;
+    private static int tickCount;
+    private static boolean polling;
+
+    private static final Runnable TICK = new Runnable() {
+        @Override public void run() {
+            if (!polling) return;
+            try {
+                Activity a = currentActivity.get();
+                if (a != null) tick(a);
+            } catch (Throwable ignored) {
+            }
+            MAIN.postDelayed(this, 500);
+        }
+    };
+
+    private static void startPoll() {
+        if (polling) return;
+        polling = true;
+        MAIN.postDelayed(TICK, 300);
+    }
+
+    private static void stopPoll() {
+        polling = false;
+        MAIN.removeCallbacks(TICK);
+    }
+
+    private static boolean isBackgroundMode(Context c) {
+        if (bgMode == null) {
+            try {
+                bgMode = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_BG, false);
+            } catch (Throwable t) {
+                bgMode = false;
+            }
+        }
+        return bgMode;
+    }
+
+    private static void setBackgroundMode(Context c, boolean v) {
+        bgMode = v;
+        try {
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_BG, v).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Every 500 ms while X is on screen: shows/hides the button and keeps auto-PiP in sync. */
+    private static void tick(Activity a) {
+        boolean inPip = Build.VERSION.SDK_INT >= 26 && a.isInPictureInPictureMode();
+        if (inPip) {
+            updateButton(a, false);
+            return;
+        }
+        Group g = null;
+        if (handlerRef != null && handlerRef.get() != null) {
+            g = findViewerSurfaces(a.getWindow().getDecorView());
+        }
+        boolean viewer = g != null;
+        boolean portrait = a.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_PORTRAIT;
+        updateButton(a, viewer && portrait);
+        updatePip(a, g);
+    }
+
+    /**
+     * PiP mode: while the video viewer is open, tell the system to enter picture-in-picture by itself
+     * when the user goes Home (Android 12+). Outside the viewer (or in background mode) it is turned off.
+     */
+    private static void updatePip(Activity a, Group g) {
+        if (Build.VERSION.SDK_INT < 31) return;
+        boolean want = g != null && !isBackgroundMode(a);
+        if (!want && !Boolean.TRUE.equals(lastAuto)) return;
+
+        int key = 0;
+        Rational ratio = null;
+        if (want) {
+            int w = g.primary.getWidth(), h = g.primary.getHeight();
+            float ar = h > 0 ? (float) w / h : 0.5625f;
+            ar = Math.max(0.42f, Math.min(2.38f, ar));
+            key = Math.round(ar * 1000f);
+            ratio = new Rational(key, 1000);
+        }
+        boolean changed = lastAuto == null || lastAuto != want || key != lastAspectKey;
+        // Re-apply every ~2 s in case the app replaced our params with its own.
+        if (!changed && (++tickCount % 4) != 0) return;
+
+        PictureInPictureParams.Builder b = new PictureInPictureParams.Builder();
+        if (ratio != null) b.setAspectRatio(ratio);
+        b.setAutoEnterEnabled(want);
+        a.setPictureInPictureParams(b.build());
+        lastAuto = want;
+        lastAspectKey = key;
+    }
+
+    private static void updateButton(final Activity a, boolean show) {
+        ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
+        if (!show) {
+            if (modeButton != null) modeButton.setVisibility(View.GONE);
+            return;
+        }
+        int dw = decor.getWidth(), dh = decor.getHeight();
+        if (dw <= 0 || dh <= 0) return;
+
+        if (modeButton == null || modeButtonHost.get() != a || modeButton.getParent() != decor) {
+            if (modeButton != null && modeButton.getParent() instanceof ViewGroup) {
+                ((ViewGroup) modeButton.getParent()).removeView(modeButton);
+            }
+            modeButton = new ModeButton(a);
+            modeButtonHost = new WeakReference<>(a);
+            modeButtonW = 0;
+            modeButton.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    boolean bg = !isBackgroundMode(a);
+                    setBackgroundMode(a, bg);
+                    haptic(a, H_CLICK);
+                    try {
+                        Toast.makeText(a, bg ? "Background play" : "Picture-in-picture",
+                                Toast.LENGTH_SHORT).show();
+                    } catch (Throwable ignored) {
+                    }
+                    try { tick(a); } catch (Throwable ignored) { }
+                }
+            });
+            decor.addView(modeButton, new FrameLayout.LayoutParams(1, 1));
+        }
+
+        if (modeButtonW != dw) {
+            modeButtonW = dw;
+            int size = Math.round(dw * BTN_SIZE);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size,
+                    Gravity.TOP | Gravity.LEFT);
+            lp.leftMargin = Math.round(dw * BTN_CX - size / 2f);
+            lp.topMargin = Math.round(dh * BTN_CY - size / 2f);
+            modeButton.setLayoutParams(lp);
+        }
+        modeButton.setBackgroundMode(isBackgroundMode(a));
+        modeButton.setVisibility(View.VISIBLE);
+    }
+
+    /** Round button in the viewer's top bar: PiP icon, or headphones for background play. */
+    private static final class ModeButton extends View {
+        private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean background;
+
+        ModeButton(Context c) {
+            super(c);
+            bg.setColor(0xD9262B33);
+            fg.setColor(0xFFFFFFFF);
+            fg.setStrokeCap(Paint.Cap.ROUND);
+            setClickable(true);
+            setContentDescription("Toggle picture-in-picture / background play");
+        }
+
+        void setBackgroundMode(boolean v) {
+            if (v != background) {
+                background = v;
+                invalidate();
+            }
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            float r = Math.min(getWidth(), getHeight()) / 2f;
+            float u = r / 12f;
+            c.drawCircle(cx, cy, r, bg);
+            fg.setStrokeWidth(u * 1.5f);
+            if (!background) {
+                fg.setStyle(Paint.Style.STROKE);
+                c.drawRoundRect(new RectF(cx - 6.5f * u, cy - 5f * u, cx + 6.5f * u, cy + 5f * u),
+                        u * 1.5f, u * 1.5f, fg);
+                fg.setStyle(Paint.Style.FILL);
+                c.drawRoundRect(new RectF(cx + 0.5f * u, cy + 0.5f * u, cx + 5f * u, cy + 3.5f * u),
+                        u * 0.8f, u * 0.8f, fg);
+            } else {
+                fg.setStyle(Paint.Style.STROKE);
+                c.drawArc(new RectF(cx - 6f * u, cy - 7f * u, cx + 6f * u, cy + 5f * u),
+                        180f, 180f, false, fg);
+                fg.setStyle(Paint.Style.FILL);
+                c.drawRoundRect(new RectF(cx - 7.5f * u, cy - 0.5f * u, cx - 4f * u, cy + 6f * u), u, u, fg);
+                c.drawRoundRect(new RectF(cx + 4f * u, cy - 0.5f * u, cx + 7.5f * u, cy + 6f * u), u, u, fg);
+            }
         }
     }
 
@@ -348,94 +548,44 @@ public final class SwipeFullscreenPatch {
         }
     }
 
-    /**
-     * The captured frame shrinks away on top of the still-open viewer, then the viewer closes.
-     * The animation is driven frame by frame (not by the clock): a hitch delays it but can never
-     * skip it. The real video stays hidden until long after the viewer is gone, so it can never
-     * reappear inside the viewer's own exit transition.
-     */
     private static void showFrameAndClose(final Activity a, final Group g, Bitmap bmp, int left, int top,
-                                          final float ty, final float sc, final float al, final float height) {
+                                          float ty, float sc, float al, float height) {
         try {
             final ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
             final ImageView iv = new ImageView(a);
             iv.setImageBitmap(bmp);
             iv.setScaleType(ImageView.ScaleType.FIT_XY);
-            decor.getOverlay().add(iv);
+            ViewGroupOverlay overlay = decor.getOverlay();
+            overlay.add(iv);
             iv.layout(left, top, left + bmp.getWidth(), top + bmp.getHeight());
             iv.setTranslationY(ty);
             iv.setScaleX(sc);
             iv.setScaleY(sc);
             iv.setAlpha(al);
 
-            float hz = 60f;
-            try { hz = a.getWindowManager().getDefaultDisplay().getRefreshRate(); } catch (Throwable ignored) { }
-            final int total = Math.max(8, Math.round(190f * hz / 1000f));
-            final int closeAt = Math.max(3, total - 3);
+            // The real video goes away with the viewer; the frame takes over.
+            g.set(0f, 1f, 0f);
 
-            final Runnable cleanup = new Runnable() {
+            a.onBackPressed();   // close the viewer now: the timeline appears behind the frame
+
+            iv.animate().translationY(ty + height * 0.05f).scaleX(0f).scaleY(0f).alpha(0f)
+                    .setDuration(170).setInterpolator(new AccelerateInterpolator())
+                    .withEndAction(new Runnable() {
+                        @Override public void run() {
+                            haptic(a, H_HEAVY);
+                            try { decor.getOverlay().remove(iv); } catch (Throwable ignored) { }
+                        }
+                    }).start();
+
+            MAIN.postDelayed(new Runnable() {
                 @Override public void run() {
-                    try { decor.getOverlay().remove(iv); } catch (Throwable ignored) { }
                     g.set(0f, 1f, 1f);
                     g.restoreClips();
                 }
-            };
-            // Safety net: never leave the frame or the hidden video behind.
-            MAIN.postDelayed(cleanup, 1600);
-
-            // The frame is drawn first (on top of the real video), then the real one is hidden:
-            // no black gap.
-            Choreographer.getInstance().postFrameCallback(new Choreographer.FrameCallback() {
-                int i = 0;
-                boolean closed = false;
-                @Override public void doFrame(long nanos) {
-                    try {
-                        if (i == 0) g.set(0f, 1f, 0f);
-                        i++;
-                        float t = Math.min(1f, i / (float) total);
-                        float e = t * t;                          // accelerate
-                        iv.setTranslationY(ty + height * 0.05f * e);
-                        float k = sc * (1f - e);
-                        iv.setScaleX(k);
-                        iv.setScaleY(k);
-                        iv.setAlpha(al * (1f - e));
-                        if (!closed && i >= closeAt) {
-                            closed = true;
-                            closeViewer(a);                       // timeline appears as the frame vanishes
-                        }
-                        if (i >= total) {
-                            haptic(a, H_HEAVY);
-                            try { decor.getOverlay().remove(iv); } catch (Throwable ignored) { }
-                            // restore the real video only well after the viewer has gone
-                            MAIN.postDelayed(cleanup, 900);
-                            return;
-                        }
-                        Choreographer.getInstance().postFrameCallback(this);
-                    } catch (Throwable t) {
-                        try { decor.getOverlay().remove(iv); } catch (Throwable ignored) { }
-                        if (!closed) { closed = true; closeViewer(a); }
-                        MAIN.postDelayed(cleanup, 900);
-                    }
-                }
-            });
+            }, 700);
         } catch (Throwable t) {
             closeFallback(a, g, height);
         }
-    }
-
-    /** Set when the viewer's controls were hidden at swipe start: X then needs two Back presses. */
-    private static volatile boolean needDoubleBack;
-
-    private static void closeViewer(final Activity a) {
-        final boolean twice = needDoubleBack;
-        needDoubleBack = false;
-        try { a.onBackPressed(); } catch (Throwable ignored) { }
-        if (!twice) return;
-        MAIN.postDelayed(new Runnable() {
-            @Override public void run() {
-                try { a.onBackPressed(); } catch (Throwable ignored) { }
-            }
-        }, 120);
     }
 
     /** Fallback when no frame could be captured: shrink the real video, then close. */
@@ -448,7 +598,7 @@ public final class SwipeFullscreenPatch {
                     .setInterpolator(new AccelerateInterpolator())
                     .withEndAction(last ? new Runnable() {
                         @Override public void run() {
-                            closeViewer(a);
+                            try { a.onBackPressed(); } catch (Throwable ignored) { }
                             haptic(a, H_HEAVY);
                             MAIN.postDelayed(new Runnable() {
                                 @Override public void run() {
@@ -478,11 +628,6 @@ public final class SwipeFullscreenPatch {
         private int tickStep;
         private boolean thresholdFelt;
         private VelocityTracker vt;
-        private long downTime, lastUpTime;
-        private float lastUpX, lastUpY;
-        private boolean doubleTapGesture;
-        private volatile boolean controlsHidden;
-        private boolean canToggle;
 
         Interceptor(Activity a, Window.Callback original) {
             this.activity = new WeakReference<>(a);
@@ -528,20 +673,11 @@ public final class SwipeFullscreenPatch {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     cleanup();
-                    canToggle = handlerRef != null && handlerRef.get() != null && fullscreenEvent != null;
-                    if (!canToggle) {
-                        dbg("down: no handler (ref=" + (handlerRef != null)
-                                + " alive=" + (handlerRef != null && handlerRef.get() != null)
-                                + " event=" + (fullscreenEvent != null) + ")");
+                    if (handlerRef == null || handlerRef.get() == null || fullscreenEvent == null) {
+                        return false;
                     }
                     downX = e.getX();
                     downY = e.getY();
-                    downTime = e.getEventTime();
-                    controlsHidden = false;
-                    // Double-tap-then-drag zoom is deliberately NOT left to X any more:
-                    // every one-finger vertical swipe is handled here.
-                    doubleTapGesture = false;
-                    lastUpTime = 0;
                     tracking = true;
                     vt = VelocityTracker.obtain();
                     vt.addMovement(e);
@@ -564,7 +700,7 @@ public final class SwipeFullscreenPatch {
                     float dy = e.getY() - downY;
                     float dx = e.getX() - downX;
                     int slop = ViewConfiguration.get(a).getScaledTouchSlop();
-                    if (Math.abs(dy) < slop * 1.2f || Math.abs(dy) < Math.abs(dx) * 1.2f) return false;
+                    if (Math.abs(dy) < slop * 2f || Math.abs(dy) < Math.abs(dx) * 1.5f) return false;
 
                     boolean landscape = a.getResources().getConfiguration().orientation
                             == Configuration.ORIENTATION_LANDSCAPE;
@@ -572,31 +708,20 @@ public final class SwipeFullscreenPatch {
                     if (!landscape) m = dy < 0 ? ENTER : DISMISS;
                     else m = dy > 0 ? EXIT : NONE;
                     if (m == NONE) { cleanup(); return false; }
-                    if (m != DISMISS && !canToggle) {
-                        dbg("move: fullscreen swipe ignored, no handler");
-                        cleanup();
-                        return false;
-                    }
 
                     Group g = findViewerSurfaces(decor);
-                    if (g == null) {
-                        dbg("move: no video surface found (decor " + decor.getWidth() + "x" + decor.getHeight() + ")");
-                        cleanup();
-                        return false;
-                    }
-                    dbg("drag start mode=" + m + " surface=" + g.primary.getClass().getSimpleName()
-                            + " " + g.primary.getWidth() + "x" + g.primary.getHeight());
+                    if (g == null) { cleanup(); return false; }
+
                     mode = m;
                     group = g;
                     height = Math.max(1f, decor.getHeight());
-                    need = height * (mode == DISMISS ? 0.08f : 0.07f);
+                    need = height * (mode == DISMISS ? 0.12f : 0.10f);
                     tickStep = 0;
                     thresholdFelt = false;
                     tracking = false;
                     dragging = true;
                     g.cancelAnimations();
                     for (View v : g.views) g.clips.add(new ClipState(v));
-                    if (mode == DISMISS) probeControls(a);
 
                     // Stop whatever was scrolling/dragging underneath.
                     MotionEvent cancel = MotionEvent.obtain(e);
@@ -609,18 +734,7 @@ public final class SwipeFullscreenPatch {
 
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
-                    if (!dragging) {
-                        if (e.getActionMasked() == MotionEvent.ACTION_UP && !doubleTapGesture
-                                && e.getEventTime() - downTime <= ViewConfiguration.getTapTimeout()
-                                && Math.hypot(e.getX() - downX, e.getY() - downY)
-                                <= ViewConfiguration.get(a).getScaledTouchSlop()) {
-                            lastUpTime = e.getEventTime();
-                            lastUpX = e.getX();
-                            lastUpY = e.getY();
-                        }
-                        cleanup();
-                        return false;
-                    }
+                    if (!dragging) { cleanup(); return false; }
                     boolean canceled = e.getActionMasked() == MotionEvent.ACTION_CANCEL;
                     float vy = 0f;
                     if (vt != null) {
@@ -659,45 +773,16 @@ public final class SwipeFullscreenPatch {
             }
         }
 
-        /** Looks at the bottom part of the window: if it is blank, X's controls are hidden. */
-        private void probeControls(Activity a) {
-            controlsHidden = false;
-            try {
-                if (Build.VERSION.SDK_INT < 26) return;
-                View decor = a.getWindow().getDecorView();
-                int w = decor.getWidth(), h = decor.getHeight();
-                if (w <= 0 || h <= 0) return;
-                final Bitmap bmp = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888);
-                PixelCopy.request(a.getWindow(), new Rect(0, (int) (h * 0.72f), w, h), bmp,
-                        new PixelCopy.OnPixelCopyFinishedListener() {
-                            @Override public void onPixelCopyFinished(int result) {
-                                if (result != PixelCopy.SUCCESS) return;
-                                int lit = 0;
-                                for (int y = 0; y < 48; y++) {
-                                    for (int x = 0; x < 48; x++) {
-                                        int c = bmp.getPixel(x, y);
-                                        int m = Math.max((c >> 16) & 255, Math.max((c >> 8) & 255, c & 255));
-                                        if (m > 40) lit++;
-                                    }
-                                }
-                                controlsHidden = lit < 6;
-                            }
-                        }, MAIN);
-            } catch (Throwable ignored) { }
-        }
-
         private void finishDrag(Activity a, float dy, float vy, boolean canceled) {
             final Group g = group;
             if (g == null) return;
 
             boolean passed;
-            if (mode == ENTER) passed = !canceled && (-dy >= need || -vy >= 900f);
-            else passed = !canceled && (dy >= need || vy >= 900f);
-            dbg("finish mode=" + mode + " dy=" + (int) dy + " vy=" + (int) vy + " need=" + (int) need
-                    + " canceled=" + canceled + " passed=" + passed);
+            if (mode == ENTER) passed = !canceled && (-dy >= need || -vy >= 1200f);
+            else passed = !canceled && (dy >= need || vy >= 1200f);
 
             if (mode == DISMISS) {
-                if (passed) { needDoubleBack = controlsHidden; closeQuickly(a, g, height); }
+                if (passed) closeQuickly(a, g, height);
                 else g.animateBack(200);
                 return;
             }
@@ -729,7 +814,7 @@ public final class SwipeFullscreenPatch {
             if (area >= best) { best = area; primary = v; }
         }
         if (primary == null
-                || !(primary.getWidth() >= dw * 0.9f || primary.getHeight() >= dh * 0.9f)) return null;
+                || !(primary.getWidth() >= dw * 0.98f || primary.getHeight() >= dh * 0.98f)) return null;
 
         Group g = new Group();
         g.primary = primary;
