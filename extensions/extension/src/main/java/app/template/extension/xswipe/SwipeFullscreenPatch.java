@@ -13,6 +13,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.PixelCopy;
 import android.view.SurfaceView;
@@ -347,8 +348,32 @@ public final class SwipeFullscreenPatch {
         }
     }
 
+    /**
+     * Waits until the main thread has recovered from closing the viewer (the timeline
+     * recomposes and drops frames), then runs r. Without this the shrink animation is
+     * time-based and gets eaten by that hitch, so it sometimes appears not to play at all.
+     */
+    private static void afterSettled(final Runnable r) {
+        final long start = android.os.SystemClock.uptimeMillis();
+        final int[] smooth = {0};
+        final long[] last = {0};
+        Choreographer.getInstance().postFrameCallback(new Choreographer.FrameCallback() {
+            @Override public void doFrame(long nanos) {
+                long now = nanos / 1000000L;
+                long el = android.os.SystemClock.uptimeMillis() - start;
+                if (last[0] != 0 && now - last[0] <= 24) smooth[0]++; else smooth[0] = 0;
+                last[0] = now;
+                if ((smooth[0] >= 3 && el >= 60) || el >= 450) {
+                    try { r.run(); } catch (Throwable ignored) { }
+                } else {
+                    Choreographer.getInstance().postFrameCallback(this);
+                }
+            }
+        });
+    }
+
     private static void showFrameAndClose(final Activity a, final Group g, Bitmap bmp, int left, int top,
-                                          float ty, float sc, float al, float height) {
+                                          float ty, float sc, float al, final float height) {
         try {
             final ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
             final ImageView iv = new ImageView(a);
@@ -361,27 +386,42 @@ public final class SwipeFullscreenPatch {
             iv.setScaleX(sc);
             iv.setScaleY(sc);
             iv.setAlpha(al);
+            final float fty = ty;
 
-            // The real video goes away with the viewer; the frame takes over.
-            g.set(0f, 1f, 0f);
-
-            closeViewer(a);   // close the viewer now: the timeline appears behind the frame
-
-            iv.animate().translationY(ty + height * 0.05f).scaleX(0f).scaleY(0f).alpha(0f)
-                    .setDuration(170).setInterpolator(new AccelerateInterpolator())
-                    .withEndAction(new Runnable() {
-                        @Override public void run() {
-                            haptic(a, H_HEAVY);
-                            try { decor.getOverlay().remove(iv); } catch (Throwable ignored) { }
-                        }
-                    }).start();
-
-            MAIN.postDelayed(new Runnable() {
-                @Override public void run() {
-                    g.set(0f, 1f, 1f);
-                    g.restoreClips();
+            // Let the frame be drawn on top of the real video first, so there is no black gap.
+            Choreographer.getInstance().postFrameCallback(new Choreographer.FrameCallback() {
+                @Override public void doFrame(long nanos) {
+                    try {
+                        g.set(0f, 1f, 0f);        // the frame now stands in for the real video
+                        closeViewer(a);           // timeline appears behind the frame
+                        afterSettled(new Runnable() {
+                            @Override public void run() {
+                                iv.animate().translationY(fty + height * 0.05f).scaleX(0f).scaleY(0f).alpha(0f)
+                                        .setDuration(200).setInterpolator(new AccelerateInterpolator())
+                                        .withEndAction(new Runnable() {
+                                            @Override public void run() {
+                                                haptic(a, H_HEAVY);
+                                                try { decor.getOverlay().remove(iv); } catch (Throwable ignored) { }
+                                                g.set(0f, 1f, 1f);
+                                                g.restoreClips();
+                                            }
+                                        }).start();
+                            }
+                        });
+                        // Safety net: never leave the frame or the hidden video behind.
+                        MAIN.postDelayed(new Runnable() {
+                            @Override public void run() {
+                                try { decor.getOverlay().remove(iv); } catch (Throwable ignored) { }
+                                g.set(0f, 1f, 1f);
+                                g.restoreClips();
+                            }
+                        }, 1500);
+                    } catch (Throwable t) {
+                        try { decor.getOverlay().remove(iv); } catch (Throwable ignored) { }
+                        closeFallback(a, g, height);
+                    }
                 }
-            }, 700);
+            });
         } catch (Throwable t) {
             closeFallback(a, g, height);
         }
