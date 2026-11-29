@@ -1,3 +1,9 @@
+## [1.0.4](https://github.com/richomeless/x-swipe-patch/compare/v1.0.3...v1.0.4) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* swipe-down close animation always plays (wait for main thread to settle) ([c8805c5](https://github.com/richomeless/x-swipe-patch/commit/c8805c527c11b9d1c48c9965b927ad6fd12152d5))
+
 ## [1.0.3](https://github.com/richomeless/x-swipe-patch/compare/v1.0.2...v1.0.3) (2026-11-29)
 
 ### 🐛 Bug Fixes
