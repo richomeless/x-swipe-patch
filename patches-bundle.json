@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T01:54:35Z",
-  "description": "X swipe patches 1.0.5: swipe up/down gestures for the X video viewer.",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/1.0.5/x-swipe-patches-1.0.5.mpp",
+  "created_at": "2026-11-29T02:12:09",
+  "description": "## 1.0.0 (2026-11-29)\n\n### ✨ New Features\n\n* add Maps no Live Update request patch ([2564bba](https://github.com/richomeless/x-swipe-patch/commit/2564bba054daebae574fd4a391d654a8863d5b60))\n\n### 🐛 Bug Fixes\n\n* make Maps patch default false (universal patch) ([0c58896](https://github.com/richomeless/x-swipe-patch/commit/0c588961adaaea91f16b837af4451b563cceebde))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.0.0/patches-1.0.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.5"
+  "version": "1.0.0"
 }
