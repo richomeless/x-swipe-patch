@@ -1,3 +1,9 @@
+## [1.0.3](https://github.com/richomeless/x-swipe-patch/compare/v1.0.2...v1.0.3) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* capture swipes earlier, drop double-tap zoom, easier thresholds ([e327e7a](https://github.com/richomeless/x-swipe-patch/commit/e327e7ae5c0671d82d276aac42d9a7a493685954))
+
 ## [1.0.2](https://github.com/richomeless/x-swipe-patch/compare/v1.0.1...v1.0.2) (2026-11-29)
 
 ### 🐛 Bug Fixes
