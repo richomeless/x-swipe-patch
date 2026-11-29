@@ -5,6 +5,7 @@ import android.app.Application;
 import android.content.ComponentCallbacks;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -12,17 +13,20 @@ import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.MotionEvent;
+import android.view.PixelCopy;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewGroupOverlay;
 import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.animation.AccelerateInterpolator;
+import android.widget.ImageView;
 import android.view.animation.DecelerateInterpolator;
 
 import java.lang.ref.WeakReference;
@@ -279,9 +283,93 @@ public final class SwipeFullscreenPatch {
         }
     }
 
-    /** Quick, simple exit: the video shrinks away and fades while the viewer closes. */
-    private static void closeQuickly(final Activity a, final Group g, float height) {
+    /**
+     * Quick exit: the viewer closes right away so the timeline shows behind, while a copy of the
+     * current video frame shrinks away on top of it. Falls back to shrinking the real video first.
+     */
+    private static void closeQuickly(final Activity a, final Group g, final float height) {
         haptic(a, H_CLICK);
+        try {
+            final View s = g.primary;
+            final int w = s.getWidth(), h = s.getHeight();
+            if (w <= 0 || h <= 0) { closeFallback(a, g, height); return; }
+
+            // Untransformed position of the surface (the drag moved/scaled it).
+            final float ty = s.getTranslationY(), sc = s.getScaleX(), al = s.getAlpha();
+            g.set(0f, 1f, 1f);
+            int[] loc = new int[2];
+            s.getLocationInWindow(loc);
+            g.set(ty, sc, al);
+            final int left = loc[0], top = loc[1];
+            final Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+
+            final Runnable ok = new Runnable() {
+                @Override public void run() { showFrameAndClose(a, g, bmp, left, top, ty, sc, al, height); }
+            };
+            final Runnable bad = new Runnable() {
+                @Override public void run() { closeFallback(a, g, height); }
+            };
+
+            if (s instanceof TextureView) {
+                ((TextureView) s).getBitmap(bmp);
+                ok.run();
+            } else if (s instanceof SurfaceView && s.isAttachedToWindow()
+                    && ((SurfaceView) s).getHolder().getSurface().isValid()) {
+                PixelCopy.request((SurfaceView) s, bmp, new PixelCopy.OnPixelCopyFinishedListener() {
+                    @Override public void onPixelCopyFinished(int result) {
+                        if (result == PixelCopy.SUCCESS) ok.run(); else bad.run();
+                    }
+                }, MAIN);
+            } else {
+                bad.run();
+            }
+        } catch (Throwable t) {
+            closeFallback(a, g, height);
+        }
+    }
+
+    private static void showFrameAndClose(final Activity a, final Group g, Bitmap bmp, int left, int top,
+                                          float ty, float sc, float al, float height) {
+        try {
+            final ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
+            final ImageView iv = new ImageView(a);
+            iv.setImageBitmap(bmp);
+            iv.setScaleType(ImageView.ScaleType.FIT_XY);
+            ViewGroupOverlay overlay = decor.getOverlay();
+            overlay.add(iv);
+            iv.layout(left, top, left + bmp.getWidth(), top + bmp.getHeight());
+            iv.setTranslationY(ty);
+            iv.setScaleX(sc);
+            iv.setScaleY(sc);
+            iv.setAlpha(al);
+
+            // The real video goes away with the viewer; the frame takes over.
+            g.set(0f, 1f, 0f);
+
+            a.onBackPressed();   // close the viewer now: the timeline appears behind the frame
+
+            iv.animate().translationY(ty + height * 0.05f).scaleX(0f).scaleY(0f).alpha(0f)
+                    .setDuration(170).setInterpolator(new AccelerateInterpolator())
+                    .withEndAction(new Runnable() {
+                        @Override public void run() {
+                            haptic(a, H_HEAVY);
+                            try { decor.getOverlay().remove(iv); } catch (Throwable ignored) { }
+                        }
+                    }).start();
+
+            MAIN.postDelayed(new Runnable() {
+                @Override public void run() {
+                    g.set(0f, 1f, 1f);
+                    g.restoreClips();
+                }
+            }, 700);
+        } catch (Throwable t) {
+            closeFallback(a, g, height);
+        }
+    }
+
+    /** Fallback when no frame could be captured: shrink the real video, then close. */
+    private static void closeFallback(final Activity a, final Group g, float height) {
         for (int i = 0; i < g.views.size(); i++) {
             final boolean last = i == g.views.size() - 1;
             View v = g.views.get(i);
