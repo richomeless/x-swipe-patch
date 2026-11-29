@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/richomeless/x-swipe-patch/compare/v1.0.0...v1.0.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* swipe works without handler for dismiss, relax surface check, add debug logs ([9e7a7c6](https://github.com/richomeless/x-swipe-patch/commit/9e7a7c6f2c96bfb75c003152d692081db12597e5))
+
 ## 1.0.0 (2026-11-29)
 
 ### ✨ New Features
