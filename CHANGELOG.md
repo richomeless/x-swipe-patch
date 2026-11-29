@@ -1,3 +1,9 @@
+## [1.0.5](https://github.com/richomeless/x-swipe-patch/compare/v1.0.4...v1.0.5) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* close animation frame-driven, keep real video hidden until viewer is gone ([0f66137](https://github.com/richomeless/x-swipe-patch/commit/0f6613755490d7d809606790cf745e7191fd3b82))
+
 ## [1.0.4](https://github.com/richomeless/x-swipe-patch/compare/v1.0.3...v1.0.4) (2026-11-29)
 
 ### 🐛 Bug Fixes
