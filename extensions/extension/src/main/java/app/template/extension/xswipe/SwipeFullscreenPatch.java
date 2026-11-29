@@ -6,6 +6,7 @@ import android.content.ComponentCallbacks;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -368,17 +369,17 @@ public final class SwipeFullscreenPatch {
         }
     }
 
-    /**
-     * Presses Back. When X's controls were hidden, the first Back only brings them back and the
-     * viewer stays open (the video then reappears), so press once more if it is still there.
-     */
+    /** Set when the viewer's controls were hidden at swipe start: X then needs two Back presses. */
+    private static volatile boolean needDoubleBack;
+
     private static void closeViewer(final Activity a) {
+        final boolean twice = needDoubleBack;
+        needDoubleBack = false;
         try { a.onBackPressed(); } catch (Throwable ignored) { }
+        if (!twice) return;
         MAIN.postDelayed(new Runnable() {
             @Override public void run() {
-                try {
-                    if (!a.isFinishing() && !a.isDestroyed()) a.onBackPressed();
-                } catch (Throwable ignored) { }
+                try { a.onBackPressed(); } catch (Throwable ignored) { }
             }
         }, 120);
     }
@@ -423,6 +424,10 @@ public final class SwipeFullscreenPatch {
         private int tickStep;
         private boolean thresholdFelt;
         private VelocityTracker vt;
+        private long downTime, lastUpTime;
+        private float lastUpX, lastUpY;
+        private boolean doubleTapGesture;
+        private volatile boolean controlsHidden;
 
         Interceptor(Activity a, Window.Callback original) {
             this.activity = new WeakReference<>(a);
@@ -473,7 +478,13 @@ public final class SwipeFullscreenPatch {
                     }
                     downX = e.getX();
                     downY = e.getY();
-                    tracking = true;
+                    downTime = e.getEventTime();
+                    controlsHidden = false;
+                    doubleTapGesture = (downTime - lastUpTime) <= ViewConfiguration.getDoubleTapTimeout()
+                            && Math.hypot(downX - lastUpX, downY - lastUpY)
+                            <= ViewConfiguration.get(a).getScaledDoubleTapSlop();
+                    lastUpTime = 0;
+                    tracking = !doubleTapGesture;   // double-tap then drag = zoom: leave it to X
                     vt = VelocityTracker.obtain();
                     vt.addMovement(e);
                     return false;
@@ -517,6 +528,7 @@ public final class SwipeFullscreenPatch {
                     dragging = true;
                     g.cancelAnimations();
                     for (View v : g.views) g.clips.add(new ClipState(v));
+                    if (mode == DISMISS) probeControls(a);
 
                     // Stop whatever was scrolling/dragging underneath.
                     MotionEvent cancel = MotionEvent.obtain(e);
@@ -529,7 +541,18 @@ public final class SwipeFullscreenPatch {
 
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
-                    if (!dragging) { cleanup(); return false; }
+                    if (!dragging) {
+                        if (e.getActionMasked() == MotionEvent.ACTION_UP && !doubleTapGesture
+                                && e.getEventTime() - downTime <= ViewConfiguration.getTapTimeout()
+                                && Math.hypot(e.getX() - downX, e.getY() - downY)
+                                <= ViewConfiguration.get(a).getScaledTouchSlop()) {
+                            lastUpTime = e.getEventTime();
+                            lastUpX = e.getX();
+                            lastUpY = e.getY();
+                        }
+                        cleanup();
+                        return false;
+                    }
                     boolean canceled = e.getActionMasked() == MotionEvent.ACTION_CANCEL;
                     float vy = 0f;
                     if (vt != null) {
@@ -568,6 +591,33 @@ public final class SwipeFullscreenPatch {
             }
         }
 
+        /** Looks at the bottom part of the window: if it is blank, X's controls are hidden. */
+        private void probeControls(Activity a) {
+            controlsHidden = false;
+            try {
+                if (Build.VERSION.SDK_INT < 26) return;
+                View decor = a.getWindow().getDecorView();
+                int w = decor.getWidth(), h = decor.getHeight();
+                if (w <= 0 || h <= 0) return;
+                final Bitmap bmp = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888);
+                PixelCopy.request(a.getWindow(), new Rect(0, (int) (h * 0.72f), w, h), bmp,
+                        new PixelCopy.OnPixelCopyFinishedListener() {
+                            @Override public void onPixelCopyFinished(int result) {
+                                if (result != PixelCopy.SUCCESS) return;
+                                int lit = 0;
+                                for (int y = 0; y < 48; y++) {
+                                    for (int x = 0; x < 48; x++) {
+                                        int c = bmp.getPixel(x, y);
+                                        int m = Math.max((c >> 16) & 255, Math.max((c >> 8) & 255, c & 255));
+                                        if (m > 40) lit++;
+                                    }
+                                }
+                                controlsHidden = lit < 6;
+                            }
+                        }, MAIN);
+            } catch (Throwable ignored) { }
+        }
+
         private void finishDrag(Activity a, float dy, float vy, boolean canceled) {
             final Group g = group;
             if (g == null) return;
@@ -577,7 +627,7 @@ public final class SwipeFullscreenPatch {
             else passed = !canceled && (dy >= need || vy >= 1200f);
 
             if (mode == DISMISS) {
-                if (passed) closeQuickly(a, g, height);
+                if (passed) { needDoubleBack = controlsHidden; closeQuickly(a, g, height); }
                 else g.animateBack(200);
                 return;
             }
