@@ -157,7 +157,7 @@ public final class SwipeFullscreenPatch {
                             == Configuration.ORIENTATION_LANDSCAPE;
                     if (!landscape) return;
                     boolean viewer = handlerRef != null && handlerRef.get() != null
-                            && findViewerSurfaces(a.getWindow().getDecorView(), 0.9f, 0.98f) != null;
+                            && findViewerSurfaces(a.getWindow().getDecorView()) != null;
                     if (viewer) setBarsHidden(a, true);
                     else if (tries < 6) attemptHideBars(tries + 1);
                 } catch (Throwable ignored) {
@@ -346,7 +346,7 @@ public final class SwipeFullscreenPatch {
             // The real video goes away with the viewer; the frame takes over.
             g.set(0f, 1f, 0f);
 
-            a.onBackPressed();   // close the viewer now: the timeline appears behind the frame
+            closeViewer(a);   // close the viewer now: the timeline appears behind the frame
 
             iv.animate().translationY(ty + height * 0.05f).scaleX(0f).scaleY(0f).alpha(0f)
                     .setDuration(170).setInterpolator(new AccelerateInterpolator())
@@ -368,6 +368,21 @@ public final class SwipeFullscreenPatch {
         }
     }
 
+    /**
+     * Presses Back. When X's controls were hidden, the first Back only brings them back and the
+     * viewer stays open (the video then reappears), so press once more if it is still there.
+     */
+    private static void closeViewer(final Activity a) {
+        try { a.onBackPressed(); } catch (Throwable ignored) { }
+        MAIN.postDelayed(new Runnable() {
+            @Override public void run() {
+                try {
+                    if (!a.isFinishing() && !a.isDestroyed()) a.onBackPressed();
+                } catch (Throwable ignored) { }
+            }
+        }, 120);
+    }
+
     /** Fallback when no frame could be captured: shrink the real video, then close. */
     private static void closeFallback(final Activity a, final Group g, float height) {
         for (int i = 0; i < g.views.size(); i++) {
@@ -378,7 +393,7 @@ public final class SwipeFullscreenPatch {
                     .setInterpolator(new AccelerateInterpolator())
                     .withEndAction(last ? new Runnable() {
                         @Override public void run() {
-                            try { a.onBackPressed(); } catch (Throwable ignored) { }
+                            closeViewer(a);
                             haptic(a, H_HEAVY);
                             MAIN.postDelayed(new Runnable() {
                                 @Override public void run() {
@@ -489,9 +504,7 @@ public final class SwipeFullscreenPatch {
                     else m = dy > 0 ? EXIT : NONE;
                     if (m == NONE) { cleanup(); return false; }
 
-                    Group g = findViewerSurfaces(decor, 0.9f, 0.98f);
-                    if (g == null) g = findViewerSurfaces(decor, 0.6f, 0.6f);   // controls hidden: layout differs
-                    if (g == null && m == DISMISS) g = contentGroup(a);          // last resort: drag the whole screen
+                    Group g = findViewerSurfaces(decor);
                     if (g == null) { cleanup(); return false; }
 
                     mode = m;
@@ -583,10 +596,10 @@ public final class SwipeFullscreenPatch {
      * Collects every large, visible video surface (the viewer can hold more than one, for example
      * when the controls are hidden) and picks the biggest one as the primary.
      */
-    private static Group findViewerSurfaces(View decor, float collectMin, float primaryMin) {
+    private static Group findViewerSurfaces(View decor) {
         int dw = decor.getWidth(), dh = decor.getHeight();
         ArrayList<View> found = new ArrayList<>();
-        collect(decor, dw, dh, found, new int[]{4000}, collectMin);
+        collect(decor, dw, dh, found, new int[]{4000});
         if (found.isEmpty()) return null;
 
         View primary = null;
@@ -596,7 +609,7 @@ public final class SwipeFullscreenPatch {
             if (area >= best) { best = area; primary = v; }
         }
         if (primary == null
-                || !(primary.getWidth() >= dw * primaryMin || primary.getHeight() >= dh * primaryMin)) return null;
+                || !(primary.getWidth() >= dw * 0.98f || primary.getHeight() >= dh * 0.98f)) return null;
 
         Group g = new Group();
         g.primary = primary;
@@ -606,26 +619,16 @@ public final class SwipeFullscreenPatch {
         return g;
     }
 
-    /** Last-resort group for the swipe-down close: the activity's whole content view. */
-    private static Group contentGroup(Activity a) {
-        View c = a.findViewById(android.R.id.content);
-        if (c == null || c.getWidth() <= 0 || c.getHeight() <= 0) return null;
-        Group g = new Group();
-        g.primary = c;
-        g.views.add(c);
-        return g;
-    }
-
-    private static void collect(View v, int dw, int dh, ArrayList<View> out, int[] budget, float min) {
+    private static void collect(View v, int dw, int dh, ArrayList<View> out, int[] budget) {
         if (v == null || budget[0]-- <= 0 || v.getVisibility() != View.VISIBLE) return;
         if ((v instanceof SurfaceView || v instanceof TextureView) && v.isShown()
                 && v.getWidth() > 0 && v.getHeight() > 0
-                && (v.getWidth() >= dw * min || v.getHeight() >= dh * min)) {
+                && (v.getWidth() >= dw * 0.9f || v.getHeight() >= dh * 0.9f)) {
             out.add(v);
         }
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), dw, dh, out, budget, min);
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), dw, dh, out, budget);
         }
     }
 }
