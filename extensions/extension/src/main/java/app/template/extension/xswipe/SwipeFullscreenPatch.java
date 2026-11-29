@@ -83,8 +83,20 @@ public final class SwipeFullscreenPatch {
     }
 
     /** Constructor of the viewer's event handler lambda (androidx.compose.material3.m3). */
+    private static volatile Object handlerStrong;
+
     public static void register(Object handler) {
+        handlerStrong = handler;   // newest viewer handler; replaced on the next viewer
         handlerRef = new WeakReference<>(handler);
+        // Make sure the touch interceptor is on the current window (idempotent).
+        MAIN.post(new Runnable() {
+            @Override public void run() {
+                try {
+                    Activity a = currentActivity.get();
+                    if (a != null) wrap(a);
+                } catch (Throwable ignored) { }
+            }
+        });
     }
 
     /** The "fullscreen button clicked" event singleton (com.x.video.tab.d5.a). */
@@ -490,12 +502,11 @@ public final class SwipeFullscreenPatch {
                     downY = e.getY();
                     downTime = e.getEventTime();
                     controlsHidden = false;
-                    doubleTapGesture = (downTime - lastUpTime) <= ViewConfiguration.getDoubleTapTimeout()
-                            && Math.hypot(downX - lastUpX, downY - lastUpY)
-                            <= ViewConfiguration.get(a).getScaledDoubleTapSlop();
+                    // Double-tap-then-drag zoom is deliberately NOT left to X any more:
+                    // every one-finger vertical swipe is handled here.
+                    doubleTapGesture = false;
                     lastUpTime = 0;
-                    if (doubleTapGesture) dbg("down: treated as double-tap, swipe ignored");
-                    tracking = !doubleTapGesture;   // double-tap then drag = zoom: leave it to X
+                    tracking = true;
                     vt = VelocityTracker.obtain();
                     vt.addMovement(e);
                     return false;
@@ -517,7 +528,7 @@ public final class SwipeFullscreenPatch {
                     float dy = e.getY() - downY;
                     float dx = e.getX() - downX;
                     int slop = ViewConfiguration.get(a).getScaledTouchSlop();
-                    if (Math.abs(dy) < slop * 2f || Math.abs(dy) < Math.abs(dx) * 1.5f) return false;
+                    if (Math.abs(dy) < slop * 1.2f || Math.abs(dy) < Math.abs(dx) * 1.2f) return false;
 
                     boolean landscape = a.getResources().getConfiguration().orientation
                             == Configuration.ORIENTATION_LANDSCAPE;
@@ -542,7 +553,7 @@ public final class SwipeFullscreenPatch {
                     mode = m;
                     group = g;
                     height = Math.max(1f, decor.getHeight());
-                    need = height * (mode == DISMISS ? 0.12f : 0.10f);
+                    need = height * (mode == DISMISS ? 0.08f : 0.07f);
                     tickStep = 0;
                     thresholdFelt = false;
                     tracking = false;
@@ -644,8 +655,10 @@ public final class SwipeFullscreenPatch {
             if (g == null) return;
 
             boolean passed;
-            if (mode == ENTER) passed = !canceled && (-dy >= need || -vy >= 1200f);
-            else passed = !canceled && (dy >= need || vy >= 1200f);
+            if (mode == ENTER) passed = !canceled && (-dy >= need || -vy >= 900f);
+            else passed = !canceled && (dy >= need || vy >= 900f);
+            dbg("finish mode=" + mode + " dy=" + (int) dy + " vy=" + (int) vy + " need=" + (int) need
+                    + " canceled=" + canceled + " passed=" + passed);
 
             if (mode == DISMISS) {
                 if (passed) { needDoubleBack = controlsHidden; closeQuickly(a, g, height); }
