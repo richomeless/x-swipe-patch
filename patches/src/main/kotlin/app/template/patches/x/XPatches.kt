@@ -5,9 +5,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.patch
 
 private const val EXTENSION_CLASS = "Lapp/template/extension/xswipe/SwipeFullscreenPatch"
+private const val AMBIENT_CLASS = "Lapp/template/extension/xswipe/AmbientGlow"
 
 private val COMPATIBILITY_X = Compatibility(
     name = "X",
@@ -48,6 +50,14 @@ private object ApplicationOnCreateFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
+/**
+ * Merges the extension (Java code) into the app once, for whichever of the two patches below is
+ * selected. Not selectable on its own (no name).
+ */
+private val xExtensionPatch = bytecodePatch {
+    extendWith("extensions/extension.mpe")
+}
+
 @Suppress("unused")
 val swipeFullscreenPatch = patch(
     name = "Swipe to fullscreen",
@@ -56,7 +66,7 @@ val swipeFullscreenPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_X)
 
-    extendWith("extensions/extension.mpe")
+    dependsOn(xExtensionPatch)
 
     execute {
         // 1) Install the touch interceptor when the app starts.
@@ -76,6 +86,24 @@ val swipeFullscreenPatch = patch(
                 sget-object v0, Lcom/x/video/tab/m7;->a:Lcom/x/video/tab/m7;
                 invoke-static {v0}, $EXTENSION_CLASS;->setEvent(Ljava/lang/Object;)V
             """
+        )
+    }
+}
+
+@Suppress("unused")
+val ambientModePatch = patch(
+    name = "Ambient mode",
+    description = "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch.",
+    default = false
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        ApplicationOnCreateFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $AMBIENT_CLASS;->install(Landroid/app/Application;)V"
         )
     }
 }

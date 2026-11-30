@@ -1,6 +1,7 @@
 package app.template.extension.xswipe;
 
 import android.app.Activity;
+import android.app.Application;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -16,6 +17,7 @@ import android.graphics.RectF;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Choreographer;
@@ -33,10 +35,11 @@ import java.lang.ref.WeakReference;
  * video ~7 times a second, smoothed, and drawn as a blurred, compressed mirror around the video edges.
  *
  * The overlay is one transparent view on top of the activity's decor. It only draws outside the video
- * rectangle, follows the video while it is dragged, and costs nothing while no big video is on screen
- * (it only polls twice a second). Never throws into the app.
+ * rectangle, follows the video while it is dragged, and costs nothing while no viewer video is on screen
+ * (it only polls twice a second). It only reacts to the full-screen viewer (see ViewerRules), not to inline
+ * videos. Never throws into the app. Installed by its own patch ("Ambient mode"), independent of the swipe patch.
  */
-final class AmbientGlow extends View {
+public final class AmbientGlow extends View {
 
     private static final String TAG = "XSwipe";
     private static final int GW = 16, GH = 9;     // grid that is drawn
@@ -62,7 +65,28 @@ final class AmbientGlow extends View {
         return c;
     }
 
-    // ---- called from the activity lifecycle (see SwipeFullscreenPatch.Lifecycle) ----
+    // ---- installed from XApplication.onCreate by the "Ambient mode" patch ----
+
+    private static boolean installed;
+
+    /** XApplication.onCreate start. */
+    public static void install(Application app) {
+        try {
+            if (installed) return;
+            installed = true;
+            app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+                @Override public void onActivityResumed(Activity a) { onResume(a); }
+                @Override public void onActivityPaused(Activity a) { onPause(a); }
+                @Override public void onActivityCreated(Activity a, Bundle b) { }
+                @Override public void onActivityStarted(Activity a) { }
+                @Override public void onActivityStopped(Activity a) { }
+                @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
+                @Override public void onActivityDestroyed(Activity a) { }
+            });
+        } catch (Throwable t) {
+            log("install failed: " + t);
+        }
+    }
 
     static void onResume(Activity a) {
         try {
@@ -301,7 +325,7 @@ final class AmbientGlow extends View {
         }
     }
 
-    // ---- finding the video (same rule as SwipeFullscreenPatch.findViewerSurfaces) ----
+    // ---- finding the video (same rule as the swipe patch: ViewerRules) ----
 
     private View findSurface() {
         View decor = ((Activity) getContext()).getWindow().getDecorView();
@@ -314,9 +338,7 @@ final class AmbientGlow extends View {
 
     private static void collect(View v, int dw, int dh, View[] best, int[] budget) {
         if (v == null || budget[0]-- <= 0 || v.getVisibility() != View.VISIBLE) return;
-        if ((v instanceof SurfaceView || v instanceof TextureView) && v.isShown()
-                && v.getWidth() > 0 && v.getHeight() > 0
-                && (v.getWidth() >= dw * 0.9f || v.getHeight() >= dh * 0.9f)) {
+        if (ViewerRules.isViewerSurface(v, dw, dh)) {
             if (best[0] == null
                     || (long) v.getWidth() * v.getHeight() >= (long) best[0].getWidth() * best[0].getHeight()) {
                 best[0] = v;

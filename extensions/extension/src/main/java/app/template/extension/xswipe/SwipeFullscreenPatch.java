@@ -44,7 +44,10 @@ import java.util.ArrayList;
  *   portrait  + swipe down -> the video shrinks away quickly and the viewer closes
  * System bars are hidden while the video is fullscreen in landscape.
  *
- * Called from bytecode injected by SwipeFullscreenPatch.kt. Never throws into the app.
+ * The gestures only work while the full-screen viewer is on screen (see ViewerRules): not on the
+ * tweet / tweet detail screen, where the video is still small and inline.
+ *
+ * Called from bytecode injected by XPatches.kt. Never throws into the app.
  */
 @SuppressWarnings("unused")
 public final class SwipeFullscreenPatch {
@@ -114,14 +117,13 @@ public final class SwipeFullscreenPatch {
 
     private static final class Lifecycle implements Application.ActivityLifecycleCallbacks {
         @Override public void onActivityResumed(Activity a) {
-            try { AmbientGlow.onResume(a); } catch (Throwable ignored) { }
             currentActivity = new WeakReference<>(a);
             wrap(a);
             if (barsHiddenByUs) setBarsHidden(a, true); // the system may have shown them again
         }
         @Override public void onActivityCreated(Activity a, Bundle b) { }
         @Override public void onActivityStarted(Activity a) { }
-        @Override public void onActivityPaused(Activity a) { try { AmbientGlow.onPause(a); } catch (Throwable ignored) { } }
+        @Override public void onActivityPaused(Activity a) { }
         @Override public void onActivityStopped(Activity a) { }
         @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
         @Override public void onActivityDestroyed(Activity a) { }
@@ -528,6 +530,11 @@ public final class SwipeFullscreenPatch {
                     if (!landscape) m = dy < 0 ? ENTER : DISMISS;
                     else m = dy > 0 ? EXIT : NONE;
                     if (m == NONE) { cleanup(); return false; }
+                    if (handlerRef == null || handlerRef.get() == null) {
+                        // the video viewer was never opened in this session: this is not the viewer
+                        cleanup();
+                        return false;
+                    }
                     if (m != DISMISS && !canToggle) {
                         dbg("move: fullscreen swipe ignored, no handler");
                         cleanup();
@@ -536,7 +543,8 @@ public final class SwipeFullscreenPatch {
 
                     Group g = findViewerSurfaces(decor);
                     if (g == null) {
-                        dbg("move: no video surface found (decor " + decor.getWidth() + "x" + decor.getHeight() + ")");
+                        dbg("move: no viewer video surface (decor " + decor.getWidth() + "x" + decor.getHeight() + ")");
+                        ViewerRules.dump(decor, decor.getWidth(), decor.getHeight(), new int[]{4000});
                         cleanup();
                         return false;
                     }
@@ -682,8 +690,7 @@ public final class SwipeFullscreenPatch {
             long area = (long) v.getWidth() * v.getHeight();
             if (area >= best) { best = area; primary = v; }
         }
-        if (primary == null
-                || !(primary.getWidth() >= dw * 0.9f || primary.getHeight() >= dh * 0.9f)) return null;
+        if (primary == null) return null;
 
         Group g = new Group();
         g.primary = primary;
@@ -695,11 +702,7 @@ public final class SwipeFullscreenPatch {
 
     private static void collect(View v, int dw, int dh, ArrayList<View> out, int[] budget) {
         if (v == null || budget[0]-- <= 0 || v.getVisibility() != View.VISIBLE) return;
-        if ((v instanceof SurfaceView || v instanceof TextureView) && v.isShown()
-                && v.getWidth() > 0 && v.getHeight() > 0
-                && (v.getWidth() >= dw * 0.9f || v.getHeight() >= dh * 0.9f)) {
-            out.add(v);
-        }
+        if (ViewerRules.isViewerSurface(v, dw, dh)) out.add(v);
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), dw, dh, out, budget);
