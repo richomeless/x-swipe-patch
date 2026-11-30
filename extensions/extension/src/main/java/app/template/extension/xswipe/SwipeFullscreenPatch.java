@@ -114,13 +114,14 @@ public final class SwipeFullscreenPatch {
 
     private static final class Lifecycle implements Application.ActivityLifecycleCallbacks {
         @Override public void onActivityResumed(Activity a) {
+            try { AmbientGlow.onResume(a); } catch (Throwable ignored) { }
             currentActivity = new WeakReference<>(a);
             wrap(a);
             if (barsHiddenByUs) setBarsHidden(a, true); // the system may have shown them again
         }
         @Override public void onActivityCreated(Activity a, Bundle b) { }
         @Override public void onActivityStarted(Activity a) { }
-        @Override public void onActivityPaused(Activity a) { }
+        @Override public void onActivityPaused(Activity a) { try { AmbientGlow.onPause(a); } catch (Throwable ignored) { } }
         @Override public void onActivityStopped(Activity a) { }
         @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
         @Override public void onActivityDestroyed(Activity a) { }

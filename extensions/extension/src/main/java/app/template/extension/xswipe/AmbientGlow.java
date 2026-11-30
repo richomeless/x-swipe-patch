@@ -1,0 +1,378 @@
+package app.template.extension.xswipe;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Choreographer;
+import android.view.PixelCopy;
+import android.view.SurfaceView;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+import java.lang.ref.WeakReference;
+
+/**
+ * Ambient glow around the X video viewer (same look as Glass Player): a tiny frame is sampled from the
+ * video ~7 times a second, smoothed, and drawn as a blurred, compressed mirror around the video edges.
+ *
+ * The overlay is one transparent view on top of the activity's decor. It only draws outside the video
+ * rectangle, follows the video while it is dragged, and costs nothing while no big video is on screen
+ * (it only polls twice a second). Never throws into the app.
+ */
+final class AmbientGlow extends View {
+
+    private static final String TAG = "XSwipe";
+    private static final int GW = 16, GH = 9;     // grid that is drawn
+    private static final int SW = 80, SH = 45;    // size of the frame pulled from the video (5x5 px per cell)
+
+    private static final float OVERALL_ALPHA = 0.62f;   // the overlay sits above X's own UI, so keep it a bit softer
+    private static final float DEPTH = 0.135f;          // glow depth = DEPTH * min(window width, height)
+
+    // concave fade: strong at the video edge, bends and drops quickly outwards
+    private static final float[] OUT_P = {0f, 0.12f, 0.35f, 0.65f, 1f};
+    private static final float[] OUT_A = {0.95f, 0.74f, 0.32f, 0.08f, 0f};
+    private static final float[] IN_P = {0f, 0.35f, 0.65f, 0.88f, 1f};
+    private static final float[] IN_A = {0f, 0.08f, 0.32f, 0.74f, 0.95f};
+    private static final int[] OUT_C = colors(OUT_A);
+    private static final int[] IN_C = colors(IN_A);
+
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static WeakReference<AmbientGlow> current = new WeakReference<>(null);
+
+    private static int[] colors(float[] alphas) {
+        int[] c = new int[alphas.length];
+        for (int i = 0; i < c.length; i++) c[i] = Color.argb((int) (alphas[i] * 255f), 0, 0, 0);
+        return c;
+    }
+
+    // ---- called from the activity lifecycle (see SwipeFullscreenPatch.Lifecycle) ----
+
+    static void onResume(Activity a) {
+        try {
+            AmbientGlow g = current.get();
+            if (g == null || g.getContext() != a) {
+                ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
+                g = new AmbientGlow(a);
+                ((FrameLayout) decor).addView(g, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                current = new WeakReference<>(g);
+            }
+            g.start();
+        } catch (Throwable t) {
+            log("onResume failed: " + t);
+        }
+    }
+
+    static void onPause(Activity a) {
+        try {
+            AmbientGlow g = current.get();
+            if (g != null && g.getContext() == a) g.stop();
+        } catch (Throwable ignored) { }
+    }
+
+    private static void log(String m) {
+        try { android.util.Log.d(TAG, "ambient: " + m); } catch (Throwable ignored) { }
+    }
+
+    // ---- instance ----
+
+    private final Bitmap bmp = Bitmap.createBitmap(GW, GH, Bitmap.Config.ARGB_8888);
+    private final Bitmap tmp = Bitmap.createBitmap(SW, SH, Bitmap.Config.ARGB_8888);
+    private final float[] target = new float[GW * GH * 3];
+    private final float[] cur = new float[GW * GH * 3];
+    private final int[] raw = new int[SW * SH];
+    private final int[] px = new int[GW * GH];
+    private final int[] loc = new int[2];
+    private final Rect srcR = new Rect(0, 0, GW, GH);
+    private final RectF dstR = new RectF();
+    private final Paint imgPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint fadePaint = new Paint();
+
+    private WeakReference<View> surface = new WeakReference<>(null);
+    private boolean running, active, have, copying;
+    private long lastCheck, lastSample, lastNs;
+    // video rectangle in window coordinates (already includes the drag transform)
+    private float vx, vy, vw, vh, va = 1f;
+
+    private AmbientGlow(Activity a) {
+        super(a);
+        setWillNotDraw(false);
+        setClickable(false);
+        setFocusable(false);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        setLayerType(LAYER_TYPE_HARDWARE, null);
+        setVisibility(INVISIBLE);
+        fadePaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                ColorMatrix cm = new ColorMatrix();
+                cm.setSaturation(1.1f);
+                RenderEffect sat = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(cm));
+                RenderEffect blur = RenderEffect.createBlurEffect(70f, 70f, Shader.TileMode.DECAL);
+                setRenderEffect(RenderEffect.createChainEffect(sat, blur));
+            } catch (Throwable t) {
+                log("blur unavailable: " + t);
+            }
+        }
+    }
+
+    private void start() {
+        if (running) return;
+        running = true;
+        MAIN.removeCallbacks(poll);
+        MAIN.post(poll);
+    }
+
+    private void stop() {
+        running = false;
+        MAIN.removeCallbacks(poll);
+        Choreographer.getInstance().removeFrameCallback(frame);
+        active = false;
+        have = false;
+        setVisibility(INVISIBLE);
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        stop();
+    }
+
+    // idle: look for a big video twice a second
+    private final Runnable poll = new Runnable() {
+        @Override public void run() {
+            if (!running) return;
+            try {
+                View s = findSurface();
+                if (s != null) { activate(s); return; }
+            } catch (Throwable ignored) { }
+            MAIN.postDelayed(this, 500);
+        }
+    };
+
+    private void activate(View s) {
+        surface = new WeakReference<>(s);
+        active = true;
+        have = false;
+        lastCheck = 0;
+        lastSample = 0;
+        lastNs = 0;
+        setVisibility(VISIBLE);
+        log("on surface=" + s.getClass().getSimpleName() + " " + s.getWidth() + "x" + s.getHeight()
+                + " activity=" + getContext().getClass().getName());
+        Choreographer.getInstance().postFrameCallback(frame);
+    }
+
+    private void deactivate() {
+        active = false;
+        have = false;
+        setVisibility(INVISIBLE);
+        Choreographer.getInstance().removeFrameCallback(frame);
+        if (running) {
+            MAIN.removeCallbacks(poll);
+            MAIN.postDelayed(poll, 500);
+        }
+    }
+
+    private final Choreographer.FrameCallback frame = new Choreographer.FrameCallback() {
+        @Override public void doFrame(long ns) {
+            if (!running || !active) return;
+            boolean again;
+            try { again = step(ns); } catch (Throwable t) { again = false; }
+            if (again) Choreographer.getInstance().postFrameCallback(this);
+            else deactivate();
+        }
+    };
+
+    /** One display frame. Returns false when the video is gone. */
+    private boolean step(long ns) {
+        long ms = ns / 1000000L;
+        if (ms - lastCheck >= 500) {
+            lastCheck = ms;
+            View f = findSurface();
+            if (f == null) return false;
+            surface = new WeakReference<>(f);
+        }
+        View s = surface.get();
+        if (s == null || !s.isShown() || s.getWidth() <= 0 || s.getHeight() <= 0) return false;
+
+        // rectangle of the video now (position + the drag's scale), alpha of the drag
+        s.getLocationInWindow(loc);
+        float nw = s.getWidth() * s.getScaleX(), nh = s.getHeight() * s.getScaleY();
+        float na = s.getAlpha();
+        boolean moved = Math.abs(loc[0] - vx) > 0.5f || Math.abs(loc[1] - vy) > 0.5f
+                || Math.abs(nw - vw) > 0.5f || Math.abs(nh - vh) > 0.5f || Math.abs(na - va) > 0.01f;
+        vx = loc[0]; vy = loc[1]; vw = nw; vh = nh; va = na;
+
+        if (ms - lastSample >= 140) {
+            lastSample = ms;
+            sample(s);
+        }
+
+        // ~30 fps: move the shown colours towards the sampled ones (time constant 0.5 s)
+        boolean changed = false;
+        float dt = lastNs == 0 ? 1f : (ns - lastNs) / 1e9f;
+        if (have && dt >= 0.033f) {
+            lastNs = ns;
+            float k = 1f - (float) Math.exp(-dt / 0.5f);
+            for (int i = 0; i < GW * GH; i++) {
+                int o = i * 3;
+                cur[o] += (target[o] - cur[o]) * k;
+                cur[o + 1] += (target[o + 1] - cur[o + 1]) * k;
+                cur[o + 2] += (target[o + 2] - cur[o + 2]) * k;
+                // dark cells fade out instead of being drawn: no visible blocks in dark scenes
+                float l = 0.2126f * cur[o] + 0.7152f * cur[o + 1] + 0.0722f * cur[o + 2];
+                float tt = Math.max(0f, Math.min(1f, (l - 14f) / 34f));
+                int al = (int) (tt * tt * (3f - 2f * tt) * 255f);
+                px[i] = (al << 24) | ((int) cur[o] << 16) | ((int) cur[o + 1] << 8) | (int) cur[o + 2];
+            }
+            bmp.setPixels(px, 0, GW, 0, 0, GW, GH);
+            changed = true;
+        } else if (lastNs == 0) {
+            lastNs = ns;
+        }
+        if (moved || changed) invalidate();
+        return true;
+    }
+
+    // ---- reading colours from the video ----
+
+    private void sample(View s) {
+        try {
+            if (s instanceof TextureView) {
+                TextureView tv = (TextureView) s;
+                if (!tv.isAvailable()) return;
+                tv.getBitmap(tmp);
+                consume();
+            } else if (s instanceof SurfaceView) {
+                if (copying || !s.isAttachedToWindow() || !((SurfaceView) s).getHolder().getSurface().isValid()) return;
+                copying = true;
+                PixelCopy.request((SurfaceView) s, tmp, new PixelCopy.OnPixelCopyFinishedListener() {
+                    @Override public void onPixelCopyFinished(int result) {
+                        copying = false;
+                        if (result == PixelCopy.SUCCESS && active) {
+                            try { consume(); } catch (Throwable ignored) { }
+                        }
+                    }
+                }, MAIN);
+            }
+        } catch (Throwable t) {
+            copying = false;
+        }
+    }
+
+    /** tmp (80x45) -> average of every 5x5 block -> target colours. */
+    private void consume() {
+        tmp.getPixels(raw, 0, SW, 0, 0, SW, SH);
+        int bw = SW / GW, bh = SH / GH;
+        for (int gy = 0; gy < GH; gy++) {
+            for (int gx = 0; gx < GW; gx++) {
+                float r = 0f, g = 0f, b = 0f;
+                for (int yy = 0; yy < bh; yy++) {
+                    for (int xx = 0; xx < bw; xx++) {
+                        int c = raw[(gy * bh + yy) * SW + gx * bw + xx];
+                        r += (c >> 16) & 255; g += (c >> 8) & 255; b += c & 255;
+                    }
+                }
+                float n = bw * bh;
+                int o = (gy * GW + gx) * 3;
+                target[o] = r / n; target[o + 1] = g / n; target[o + 2] = b / n;
+            }
+        }
+        if (!have) {
+            System.arraycopy(target, 0, cur, 0, cur.length);
+            have = true;
+        }
+    }
+
+    // ---- finding the video (same rule as SwipeFullscreenPatch.findViewerSurfaces) ----
+
+    private View findSurface() {
+        View decor = ((Activity) getContext()).getWindow().getDecorView();
+        int dw = decor.getWidth(), dh = decor.getHeight();
+        if (dw <= 0 || dh <= 0) return null;
+        View[] best = new View[1];
+        collect(decor, dw, dh, best, new int[]{4000});
+        return best[0];
+    }
+
+    private static void collect(View v, int dw, int dh, View[] best, int[] budget) {
+        if (v == null || budget[0]-- <= 0 || v.getVisibility() != View.VISIBLE) return;
+        if ((v instanceof SurfaceView || v instanceof TextureView) && v.isShown()
+                && v.getWidth() > 0 && v.getHeight() > 0
+                && (v.getWidth() >= dw * 0.9f || v.getHeight() >= dh * 0.9f)) {
+            if (best[0] == null
+                    || (long) v.getWidth() * v.getHeight() >= (long) best[0].getWidth() * best[0].getHeight()) {
+                best[0] = v;
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), dw, dh, best, budget);
+        }
+    }
+
+    // ---- drawing ----
+
+    @Override protected void onDraw(Canvas c) {
+        if (!active || !have || vw <= 0f || vh <= 0f) return;
+        float w = getWidth(), h = getHeight();
+        // the video already covers the whole window (e.g. a 9:16 video): nothing to show around it
+        if (vx <= 0f && vy <= 0f && vx + vw >= w && vy + vh >= h) return;
+
+        float e = DEPTH * Math.min(w, h);
+        float x0 = vx, y0 = vy, rw = vw, rh = vh;
+        float[] xs = {x0 - e, x0, x0 + rw, x0 + rw + e};
+        float[] ys = {y0 - e, y0, y0 + rh, y0 + rh + e};
+
+        // 1) mirrored copy of the frame in every tile around the video (not on top of the video itself)
+        imgPaint.setAlpha((int) (255f * 0.95f * OVERALL_ALPHA * Math.max(0f, Math.min(1f, va))));
+        for (int iy = 0; iy < 3; iy++) {
+            for (int ix = 0; ix < 3; ix++) {
+                if (ix == 1 && iy == 1) continue;
+                float dx = xs[ix], dy = ys[iy];
+                float dw = xs[ix + 1] - xs[ix], dh = ys[iy + 1] - ys[iy];
+                float sx = ix == 1 ? 1f : -1f;
+                float sy = iy == 1 ? 1f : -1f;
+                c.save();
+                c.scale(sx, sy, dx + dw / 2f, dy + dh / 2f);
+                dstR.set(dx, dy, dx + dw, dy + dh);
+                c.drawBitmap(bmp, srcR, dstR, imgPaint);
+                c.restore();
+            }
+        }
+
+        // 2) concave fade: strong at the video edge, quickly gone outwards (DST_IN keeps only the faded part)
+        float r = x0 + rw, bt = y0 + rh;
+        fade(c, x0 - e, y0, x0, y0 + rh, new LinearGradient(x0 - e, 0f, x0, 0f, IN_C, IN_P, Shader.TileMode.CLAMP));
+        fade(c, r, y0, r + e, y0 + rh, new LinearGradient(r, 0f, r + e, 0f, OUT_C, OUT_P, Shader.TileMode.CLAMP));
+        fade(c, x0, y0 - e, x0 + rw, y0, new LinearGradient(0f, y0 - e, 0f, y0, IN_C, IN_P, Shader.TileMode.CLAMP));
+        fade(c, x0, bt, x0 + rw, bt + e, new LinearGradient(0f, bt, 0f, bt + e, OUT_C, OUT_P, Shader.TileMode.CLAMP));
+        // corners: circular fade from the video corner, so the glow corners are rounded like glass
+        fade(c, x0 - e, y0 - e, x0, y0, new RadialGradient(x0, y0, e, OUT_C, OUT_P, Shader.TileMode.CLAMP));
+        fade(c, r, y0 - e, r + e, y0, new RadialGradient(r, y0, e, OUT_C, OUT_P, Shader.TileMode.CLAMP));
+        fade(c, x0 - e, bt, x0, bt + e, new RadialGradient(x0, bt, e, OUT_C, OUT_P, Shader.TileMode.CLAMP));
+        fade(c, r, bt, r + e, bt + e, new RadialGradient(r, bt, e, OUT_C, OUT_P, Shader.TileMode.CLAMP));
+    }
+
+    private void fade(Canvas c, float l, float t, float r, float b, Shader shader) {
+        fadePaint.setShader(shader);
+        c.drawRect(l, t, r, b, fadePaint);
+    }
+}
