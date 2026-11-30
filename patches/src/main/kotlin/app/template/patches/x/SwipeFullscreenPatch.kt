@@ -15,29 +15,28 @@ private val COMPATIBILITY_X = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x000000,
     targets = listOf(
-        AppTarget(version = "12.46.1-prod.01")
+        AppTarget(version = "12.43.0-prod.01")
     )
 )
 
 /**
- * Event handler lambda of the X video viewer (androidx.compose.runtime.p2 after R8 merging).
- * The only constructor of that class with these 9 captured parameters. X 12.46.1-prod.01 only.
- * (12.43.0 used androidx.compose.material3.m3 with m1/k/t1/n; the names change every release.)
+ * Event handler lambda of the X video viewer (androidx.compose.material3.m3 after R8 merging).
+ * The only constructor with these 9 captured parameters. X 12.43.0-prod.01 only.
  */
 private object ViewerHandlerConstructorFingerprint : Fingerprint(
-    definingClass = "Landroidx/compose/runtime/p2;",
+    definingClass = "Landroidx/compose/material3/m3;",
     name = "<init>",
     returnType = "V",
     parameters = listOf(
-        "Landroidx/compose/runtime/n1;",
-        "Lcom/x/video/tab/m;",
+        "Landroidx/compose/runtime/m1;",
+        "Lcom/x/video/tab/k;",
         "Lkotlin/jvm/functions/Function1;",
-        "Landroidx/compose/runtime/n1;",
-        "Landroidx/compose/runtime/n1;",
-        "Landroidx/compose/runtime/u1;",
-        "Lkotlinx/coroutines/channels/m;",
-        "Landroidx/compose/runtime/n1;",
-        "Landroidx/compose/runtime/n1;",
+        "Landroidx/compose/runtime/m1;",
+        "Landroidx/compose/runtime/m1;",
+        "Landroidx/compose/runtime/t1;",
+        "Lkotlinx/coroutines/channels/n;",
+        "Landroidx/compose/runtime/m1;",
+        "Landroidx/compose/runtime/m1;",
     ),
 )
 
@@ -65,7 +64,7 @@ val swipeFullscreenPatch = patch(
             "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS;->install(Landroid/app/Application;)V"
         )
 
-        // 2) Capture the viewer event handler and the "fullscreen clicked" event (m7.a).
+        // 2) Capture the viewer event handler and the "fullscreen clicked" event (d5.a).
         //    Insert-only before return-void, reusing the existing local register v0.
         val constructor = ViewerHandlerConstructorFingerprint.method
         val returnIndex = constructor.implementation!!.instructions.count() - 1
@@ -73,7 +72,7 @@ val swipeFullscreenPatch = patch(
             returnIndex,
             """
                 invoke-static {p0}, $EXTENSION_CLASS;->register(Ljava/lang/Object;)V
-                sget-object v0, Lcom/x/video/tab/m7;->a:Lcom/x/video/tab/m7;
+                sget-object v0, Lcom/x/video/tab/d5;->a:Lcom/x/video/tab/d5;
                 invoke-static {v0}, $EXTENSION_CLASS;->setEvent(Ljava/lang/Object;)V
             """
         )
