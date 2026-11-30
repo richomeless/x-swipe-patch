@@ -20,6 +20,19 @@ final class ViewerRules {
     private static final float FULL_HEIGHT = 0.90f;   // landscape viewer / tall video: spans the height
     private static final float CENTER_TOL = 0.07f;    // allowed distance of the video centre from the window centre
 
+    /** True while the swipe patch itself is moving the video (drag + its settle animation). */
+    static volatile boolean dragHold;
+    static volatile long dragUntil;
+
+    static boolean patchMoving() {
+        return dragHold || android.os.SystemClock.uptimeMillis() < dragUntil;
+    }
+
+    static void dragEnded() {
+        dragHold = false;
+        dragUntil = android.os.SystemClock.uptimeMillis() + 900;
+    }
+
     static boolean isViewerSurface(View v, int dw, int dh) {
         if (!(v instanceof SurfaceView || v instanceof TextureView)) return false;
         if (dw <= 0 || dh <= 0 || !v.isShown()) return false;

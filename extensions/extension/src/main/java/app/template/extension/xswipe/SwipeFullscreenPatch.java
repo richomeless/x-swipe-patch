@@ -471,6 +471,7 @@ public final class SwipeFullscreenPatch {
         }
 
         private void cleanup() {
+            if (ViewerRules.dragHold) ViewerRules.dragEnded();
             tracking = false;
             dragging = false;
             mode = NONE;
@@ -603,6 +604,7 @@ public final class SwipeFullscreenPatch {
 
         private void applyDrag(Context c, float dy) {
             if (group == null) return;
+            ViewerRules.dragHold = true;
             float dist = mode == ENTER ? Math.max(-dy, 0f) : Math.max(dy, 0f);
             float p = Math.min(1f, dist / (height * 0.25f));
             float move = Math.min(dist * 0.4f, height * 0.12f);
