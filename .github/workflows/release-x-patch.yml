@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          VERSION="1.0.${{ github.run_number }}"
+          VERSION=$(grep -E '^version' gradle.properties | sed -E 's/.*= *//' | tr -d ' \r')
           MPP=$(find . -name "*.mpp" -path "*build/libs*" | head -n1)
           test -n "$MPP"
           ASSET="x-swipe-patches-${VERSION}.mpp"

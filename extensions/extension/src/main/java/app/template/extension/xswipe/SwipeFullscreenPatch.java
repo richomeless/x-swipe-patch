@@ -668,6 +668,7 @@ public final class SwipeFullscreenPatch {
 
             if (passed) {
                 haptic(a, H_HEAVY);
+                if (mode == ENTER) OrientationFollow.beforeEnter(a);   // right side down -> reverse landscape
                 toggleFullscreen();
             }
             g.animateBack(passed ? 300 : 200);

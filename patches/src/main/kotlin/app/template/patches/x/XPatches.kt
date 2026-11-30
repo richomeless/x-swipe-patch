@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.patch
 
 private const val EXTENSION_CLASS = "Lapp/template/extension/xswipe/SwipeFullscreenPatch"
 private const val AMBIENT_CLASS = "Lapp/template/extension/xswipe/AmbientGlow"
+private const val ORIENTATION_CLASS = "Lapp/template/extension/xswipe/OrientationFollow"
 
 private val COMPATIBILITY_X = Compatibility(
     name = "X",
@@ -51,7 +52,7 @@ private object ApplicationOnCreateFingerprint : Fingerprint(
 )
 
 /**
- * Merges the extension (Java code) into the app once, for whichever of the two patches below is
+ * Merges the extension (Java code) into the app once, for whichever of the patches below is
  * selected. Not selectable on its own (no name).
  */
 private val xExtensionPatch = bytecodePatch {
@@ -104,6 +105,24 @@ val ambientModePatch = patch(
         ApplicationOnCreateFingerprint.method.addInstructions(
             0,
             "invoke-static/range {p0 .. p0}, $AMBIENT_CLASS;->install(Landroid/app/Application;)V"
+        )
+    }
+}
+
+@Suppress("unused")
+val followRotationPatch = patch(
+    name = "Follow device rotation",
+    description = "Swipe-up fullscreen enters the landscape that matches how the phone is held: with the right side of the phone down, the video goes into reverse landscape. Works together with \"Swipe to fullscreen\".",
+    default = false
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        ApplicationOnCreateFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $ORIENTATION_CLASS;->install(Landroid/app/Application;)V"
         )
     }
 }

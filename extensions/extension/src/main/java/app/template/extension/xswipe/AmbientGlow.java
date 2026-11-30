@@ -47,6 +47,8 @@ public final class AmbientGlow extends View {
     private static final int SW = 80, SH = 45;    // size of the frame pulled from the video (5x5 px per cell)
 
     private static final float OVERALL_ALPHA = 0.90f;   // stronger glow (was 0.62)
+    private static final float INTRO_MS = 750f;        // pop-in: the glow blooms out from the video edge
+    private static final float INTRO_DEPTH_FROM = 0.45f; // depth at the start of the pop-in (fraction of full)
     private static final float DEPTH = 0.20f;           // glow depth = DEPTH * min(window width, height) (was 0.135)
 
     // concave fade: strong at the video edge, bends and drops quickly outwards
@@ -137,6 +139,9 @@ public final class AmbientGlow extends View {
     private float vx, vy, vw, vh, va = 1f;
     // zoom handling: the glow stays where the un-zoomed video sits; only the swipe patch's own drag moves it
     private boolean zoomed;
+    // pop-in animation (0 -> 1) that starts when the first colours arrive after the glow turns on
+    private long introStart;
+    private float intro = 1f;
     private final Rect vis = new Rect(), lastVis = new Rect();
     private final int[] sloc = new int[2];
     private final float[] base = new float[4];
@@ -203,6 +208,8 @@ public final class AmbientGlow extends View {
         lastCheck = 0;
         lastSample = 0;
         lastNs = 0;
+        introStart = 0;
+        intro = 0f;
         setVisibility(VISIBLE);
         log("on surface=" + s.getClass().getSimpleName() + " " + s.getWidth() + "x" + s.getHeight()
                 + " activity=" + getContext().getClass().getName());
@@ -309,7 +316,17 @@ public final class AmbientGlow extends View {
         } else if (lastNs == 0) {
             lastNs = ns;
         }
-        if (moved || changed) invalidate();
+        // pop-in: once there is something to draw, bloom it in instead of showing it all at once
+        boolean introRunning = false;
+        if (have && intro < 1f) {
+            if (introStart == 0) introStart = ms;
+            float t = Math.min(1f, (ms - introStart) / INTRO_MS);
+            float inv = 1f - t;
+            intro = 1f - inv * inv * inv;          // ease-out cubic
+            if (t >= 1f) intro = 1f;
+            introRunning = intro < 1f;
+        }
+        if (moved || changed || introRunning) invalidate();
         return true;
     }
 
@@ -420,13 +437,13 @@ public final class AmbientGlow extends View {
             } catch (Throwable t) { clipped = false; }
         }
 
-        float e = DEPTH * Math.min(w, h);
+        float e = DEPTH * Math.min(w, h) * (INTRO_DEPTH_FROM + (1f - INTRO_DEPTH_FROM) * intro);
         float x0 = vx, y0 = vy, rw = vw, rh = vh;
         float[] xs = {x0 - e, x0, x0 + rw, x0 + rw + e};
         float[] ys = {y0 - e, y0, y0 + rh, y0 + rh + e};
 
         // 1) mirrored copy of the frame in every tile around the video (not on top of the video itself)
-        imgPaint.setAlpha((int) (255f * OVERALL_ALPHA * Math.max(0f, Math.min(1f, va))));
+        imgPaint.setAlpha((int) (255f * OVERALL_ALPHA * intro * Math.max(0f, Math.min(1f, va))));
         for (int iy = 0; iy < 3; iy++) {
             for (int ix = 0; ix < 3; ix++) {
                 if (ix == 1 && iy == 1) continue;
