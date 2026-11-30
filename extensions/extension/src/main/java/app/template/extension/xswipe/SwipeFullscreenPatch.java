@@ -50,6 +50,7 @@ import java.util.ArrayList;
 public final class SwipeFullscreenPatch {
 
     private static volatile WeakReference<Object> handlerRef;
+    private static volatile Object handlerStrong;
     private static volatile Object fullscreenEvent;
     private static Method function1Invoke;
 
@@ -84,6 +85,7 @@ public final class SwipeFullscreenPatch {
 
     /** Constructor of the viewer's event handler lambda (androidx.compose.material3.m3). */
     public static void register(Object handler) {
+        handlerStrong = handler;
         handlerRef = new WeakReference<>(handler);
     }
 
