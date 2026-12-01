@@ -40,9 +40,10 @@ jobs:
           import json, sys, datetime
           v, u = sys.argv[1], sys.argv[2]
           data = {
-              "created_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "created_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
               "description": "X swipe patches " + v + ": swipe up/down gestures for the X video viewer.",
               "download_url": u,
+              "signature_download_url": "",
               "version": v,
           }
           json.dump(data, open("patches-bundle.json", "w"), indent=2); json.dump(data, open("patches-bundle-pre.json", "w"), indent=2)
