@@ -1,3 +1,9 @@
+## [1.0.6](https://github.com/richomeless/x-swipe-patch/compare/v1.0.5...v1.0.6) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* bundle json missing signature_download_url [skip ci] ([0ff2b43](https://github.com/richomeless/x-swipe-patch/commit/0ff2b430706dbe7bba96317e873c5470535c3b59))
+
 ## [1.0.2](https://github.com/richomeless/x-swipe-patch/compare/v1.0.1...v1.0.2) (2026-11-29)
 
 ### 🐛 Bug Fixes
