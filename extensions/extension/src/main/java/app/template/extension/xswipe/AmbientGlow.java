@@ -36,7 +36,8 @@ import java.lang.ref.WeakReference;
  * video ~7 times a second, smoothed, and drawn as a blurred, compressed mirror around the video edges.
  *
  * The overlay is one transparent view on top of the activity's decor. It only draws outside the video
- * rectangle, follows the video while it is dragged, and costs nothing while no viewer video is on screen
+ * rectangle, follows the video while it is dragged, pinched or zoomed (the glow is always glued to the
+ * video's real on-screen edges, behind it), and costs nothing while no viewer video is on screen
  * (it only polls twice a second). It only reacts to the full-screen viewer (see ViewerRules), not to inline
  * videos. Never throws into the app. Installed by its own patch ("Ambient mode"), independent of the swipe patch.
  */
@@ -137,14 +138,15 @@ public final class AmbientGlow extends View {
     private long lastCheck, lastSample, lastNs;
     // video rectangle in window coordinates (already includes the drag transform)
     private float vx, vy, vw, vh, va = 1f;
-    // zoom handling: the glow stays where the un-zoomed video sits; only the swipe patch's own drag moves it
+    // zoom state: only used to keep the colours of the un-zoomed frame; the glow itself always follows the video
     private boolean zoomed;
+    private final float[] corners = new float[8];
     // pop-in animation (0 -> 1) that starts when the first colours arrive after the glow turns on
     private long introStart;
     private float intro = 1f;
     private final Rect vis = new Rect(), lastVis = new Rect();
     private final int[] sloc = new int[2];
-    private final float[] base = new float[4];
+    private final float[] base = new float[8];
 
     private AmbientGlow(Activity a) {
         super(a);
@@ -249,20 +251,16 @@ public final class AmbientGlow extends View {
         View s = surface.get();
         if (s == null || !s.isShown() || s.getWidth() <= 0 || s.getHeight() <= 0) return false;
 
-        // Rectangle of the video: its LAYOUT position (ignores any zoom/pan X applies as a transform),
-        // plus only the swipe patch's own drag transform. So zooming the video never moves the glow.
+        // Rectangle of the video as it really is on screen: layout position + every transform of the view and
+        // its parents (zoom, pan, the swipe patch's drag). The glow is glued to these edges, so it follows
+        // the video whatever the zoom is.
         layoutRect(s);
-        float nw = base[2], nh = base[3];
-        float cx = base[0] + nw / 2f, cy = base[1] + nh / 2f;
         boolean patch = ViewerRules.patchMoving();
-        if (patch) {
-            nw *= s.getScaleX(); nh *= s.getScaleY();
-            cx += s.getTranslationX(); cy += s.getTranslationY();
-        }
-        float nx = cx - nw / 2f, ny = cy - nh / 2f;
+        screenRect(s);
+        float nx = base[4], ny = base[5], nw = base[6] - base[4], nh = base[7] - base[5];
         float na = s.getAlpha();
 
-        // zoom detection: the video's real on-screen rectangle differs from where it was laid out
+        // zoom detection (only used for the colour sampling below)
         boolean z = false;
         vis.setEmpty();
         if (!patch) {
@@ -277,9 +275,15 @@ public final class AmbientGlow extends View {
                 }
             } catch (Throwable ignored) { z = false; }
         }
+        // a parent may clip the video: keep the glow on the part that is really visible
+        if (z && !vis.isEmpty()) {
+            float l = Math.max(nx, vis.left), t = Math.max(ny, vis.top);
+            float r = Math.min(nx + nw, vis.right), b = Math.min(ny + nh, vis.bottom);
+            if (r - l > 1f && b - t > 1f) { nx = l; ny = t; nw = r - l; nh = b - t; }
+        }
         if (z != zoomed) {
             log("zoomed=" + z + " layout=" + base[0] + "," + base[1] + " " + base[2] + "x" + base[3]
-                    + " visible=" + vis.toShortString());
+                    + " screen=" + nx + "," + ny + " " + nw + "x" + nh);
         }
         boolean moved = Math.abs(nx - vx) > 0.5f || Math.abs(ny - vy) > 0.5f
                 || Math.abs(nw - vw) > 0.5f || Math.abs(nh - vh) > 0.5f || Math.abs(na - va) > 0.01f
@@ -343,6 +347,29 @@ public final class AmbientGlow extends View {
             v = pv;
         }
         base[0] = x; base[1] = y; base[2] = s.getWidth(); base[3] = s.getHeight();
+    }
+
+    /** On-screen bounds of the view in window coordinates, transforms included, stored in base[4..7]. */
+    private void screenRect(View s) {
+        float w = s.getWidth(), h = s.getHeight();
+        corners[0] = 0f; corners[1] = 0f; corners[2] = w; corners[3] = 0f;
+        corners[4] = 0f; corners[5] = h; corners[6] = w; corners[7] = h;
+        View v = s;
+        while (true) {
+            if (!v.getMatrix().isIdentity()) v.getMatrix().mapPoints(corners);
+            for (int i = 0; i < 8; i += 2) { corners[i] += v.getLeft(); corners[i + 1] += v.getTop(); }
+            ViewParent p = v.getParent();
+            if (!(p instanceof View)) break;
+            View pv = (View) p;
+            for (int i = 0; i < 8; i += 2) { corners[i] -= pv.getScrollX(); corners[i + 1] -= pv.getScrollY(); }
+            v = pv;
+        }
+        float l = corners[0], t = corners[1], r = corners[0], b = corners[1];
+        for (int i = 2; i < 8; i += 2) {
+            l = Math.min(l, corners[i]); r = Math.max(r, corners[i]);
+            t = Math.min(t, corners[i + 1]); b = Math.max(b, corners[i + 1]);
+        }
+        base[4] = l; base[5] = t; base[6] = r; base[7] = b;
     }
 
     // ---- reading colours from the video ----
@@ -428,15 +455,6 @@ public final class AmbientGlow extends View {
         // the video already covers the whole window (e.g. a 9:16 video): nothing to show around it
         if (vx <= 0f && vy <= 0f && vx + vw >= w && vy + vh >= h) return;
 
-        boolean clipped = false;
-        if (zoomed && !vis.isEmpty() && Build.VERSION.SDK_INT >= 26) {
-            try {
-                c.save();
-                clipped = true;
-                c.clipOutRect(vis);
-            } catch (Throwable t) { clipped = false; }
-        }
-
         float e = DEPTH * Math.min(w, h) * (INTRO_DEPTH_FROM + (1f - INTRO_DEPTH_FROM) * intro);
         float x0 = vx, y0 = vy, rw = vw, rh = vh;
         float[] xs = {x0 - e, x0, x0 + rw, x0 + rw + e};
@@ -470,7 +488,6 @@ public final class AmbientGlow extends View {
         fade(c, r, y0 - e, r + e, y0, new RadialGradient(r, y0, e, OUT_C, OUT_P, Shader.TileMode.CLAMP));
         fade(c, x0 - e, bt, x0, bt + e, new RadialGradient(x0, bt, e, OUT_C, OUT_P, Shader.TileMode.CLAMP));
         fade(c, r, bt, r + e, bt + e, new RadialGradient(r, bt, e, OUT_C, OUT_P, Shader.TileMode.CLAMP));
-        if (clipped) c.restore();
     }
 
     private void fade(Canvas c, float l, float t, float r, float b, Shader shader) {
