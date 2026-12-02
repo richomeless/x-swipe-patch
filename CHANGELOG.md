@@ -1,3 +1,13 @@
+## [1.3.0](https://github.com/richomeless/x-swipe-patch/compare/v1.2.0...v1.3.0) (2026-12-02)
+
+### ✨ New Features
+
+* **x:** add Bypass country withheld restrictions (by MrTheenD, GPLv3) ([75375ba](https://github.com/richomeless/x-swipe-patch/commit/75375ba33022d2b8f55aaee01565b1e6f8835e61))
+
+### 🐛 Bug Fixes
+
+* **x:** use title for patch options ([60fe4bb](https://github.com/richomeless/x-swipe-patch/commit/60fe4bb5dd39831e2b9c42e2ff25b8b8b19241c5))
+
 ## [1.2.0](https://github.com/richomeless/x-swipe-patch/compare/v1.1.0...v1.2.0) (2026-12-02)
 
 ### ✨ New Features
