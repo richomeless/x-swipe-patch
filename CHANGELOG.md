@@ -1,3 +1,9 @@
+## [1.3.1](https://github.com/richomeless/x-swipe-patch/compare/v1.3.0...v1.3.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **x:** hold exception ([e9d1010](https://github.com/richomeless/x-swipe-patch/commit/e9d1010c3850766af320fe2f41f706956089bfdf))
+
 ## [1.3.0](https://github.com/richomeless/x-swipe-patch/compare/v1.2.0...v1.3.0) (2026-12-02)
 
 ### ✨ New Features
