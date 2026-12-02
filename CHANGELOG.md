@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/richomeless/x-swipe-patch/compare/v1.0.6...v1.1.0) (2026-12-02)
+
+### ✨ New Features
+
+* **maps:** restrict Maps: no Live Update request to Google Maps ([932aa8b](https://github.com/richomeless/x-swipe-patch/commit/932aa8b86a036af4092429cf9e50ce227dd37858))
+
 ## [1.0.6](https://github.com/richomeless/x-swipe-patch/compare/v1.0.5...v1.0.6) (2026-12-01)
 
 ### 🐛 Bug Fixes

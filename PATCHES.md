@@ -1,6 +1,16 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.6** (`main`) · **4 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0** (`main`) · **4 patches** across **2 apps** · back to [README](README.md)
+
+---
+
+## Google Maps (com.google.android.apps.maps)
+
+**Supported versions:** `26.44.06.1006895251`
+
+| Patch | Details |
+|---|---|
+| **Maps: no Live Update request** | Stops Google Maps from requesting a promoted (Live Update) notification, so the navigation notification is posted as a normal ongoing one. |
 
 ---
 
@@ -15,9 +25,3 @@
 | **Swipe to fullscreen** | In the video viewer, swipe up to enter fullscreen landscape and swipe down to return to portrait. |
 
 ---
-
-## Universal
-
-| Patch | Details |
-|---|---|
-| **Maps: no Live Update request** | Stops Google Maps from requesting a promoted (Live Update) notification, so the navigation notification is posted as a normal ongoing one. |
