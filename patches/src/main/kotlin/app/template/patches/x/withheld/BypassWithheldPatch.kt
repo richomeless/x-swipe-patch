@@ -90,7 +90,7 @@ val bypassWithheldPatch = patch(
     val apiRelayUrl by stringOption(
         key = "apiRelayUrl",
         default = DEFAULT_API_RELAY_URL,
-        name = "Serverless API relay URL (no VPN)",
+        title = "Serverless API relay URL (no VPN)",
         description = "HTTPS relay URL (e.g. AWS Lambda Function URL / Deno Deploy) to route api.x.com " +
             "without any VPN or proxy. Set to NONE to disable.",
     )
@@ -103,56 +103,56 @@ val bypassWithheldPatch = patch(
             "SOCKS5 proxy" to "SOCKS",
             "HTTP CONNECT proxy" to "HTTP",
         ),
-        name = "In-app proxy type",
+        title = "In-app proxy type",
         description = "Routes X API requests through an in-app proxy without toggling a system VPN.",
     )
 
     val proxyHost by stringOption(
         key = "proxyHost",
         default = "",
-        name = "Proxy host",
+        title = "Proxy host",
         description = "Hostname or IP of your SOCKS5/HTTP proxy (e.g. 127.0.0.1 or proxy.example.com).",
     )
 
     val proxyPort by intOption(
         key = "proxyPort",
         default = 1080,
-        name = "Proxy port",
+        title = "Proxy port",
         description = "Port of your SOCKS5/HTTP proxy.",
     )
 
     val proxyUsername by stringOption(
         key = "proxyUsername",
         default = "",
-        name = "Proxy username (optional)",
+        title = "Proxy username (optional)",
         description = "Username if your proxy requires authentication.",
     )
 
     val proxyPassword by stringOption(
         key = "proxyPassword",
         default = "",
-        name = "Proxy password (optional)",
+        title = "Proxy password (optional)",
         description = "Password if your proxy requires authentication.",
     )
 
     val proxyApiOnly by booleanOption(
         key = "proxyApiOnly",
         default = true,
-        name = "Proxy X API domains only",
+        title = "Proxy X API domains only",
         description = "When enabled, only api.x.com / x.com traffic uses the proxy; media (twimg.com) loads directly.",
     )
 
     val tombstoneFallback by booleanOption(
         key = "tombstoneFallback",
         default = true,
-        name = "Fallback relay for withheld tweets",
+        title = "Fallback relay for withheld tweets",
         description = "When X returns a withheld TweetTombstone without a proxy, fetch the post text via a fallback API.",
     )
 
     val fallbackApiBaseUrl by stringOption(
         key = "fallbackApiBaseUrl",
         default = "https://api.fxtwitter.com",
-        name = "Fallback API base URL",
+        title = "Fallback API base URL",
         description = "FxTwitter-compatible endpoint used when a tweet is withheld in your region.",
     )
 
