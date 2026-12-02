@@ -12,7 +12,7 @@ private const val EXTENSION_CLASS = "Lapp/template/extension/xswipe/SwipeFullscr
 private const val AMBIENT_CLASS = "Lapp/template/extension/xswipe/AmbientGlow"
 private const val ORIENTATION_CLASS = "Lapp/template/extension/xswipe/OrientationFollow"
 
-private val COMPATIBILITY_X = Compatibility(
+internal val COMPATIBILITY_X = Compatibility(
     name = "X",
     packageName = "com.twitter.android",
     apkFileType = ApkFileType.APKM,

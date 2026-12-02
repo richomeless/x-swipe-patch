@@ -39,3 +39,10 @@ See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation
 ## 📜 License
 
 UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+
+## 🙏 Credits
+
+- **Bypass country withheld restrictions** is from the *X Withheld Bypass Patches* bundle by
+  **MrTheenD** (GPLv3). Original bundle source field:
+  <https://github.com/morpheapp/morphe-patches-template>. The patch and its default options are
+  kept as published by the author.
