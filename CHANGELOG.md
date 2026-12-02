@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/richomeless/x-swipe-patch/compare/v1.1.0...v1.2.0) (2026-12-02)
+
+### ✨ New Features
+
+* **x:** flip fullscreen video when the phone is flipped 180 degrees ([e78d25b](https://github.com/richomeless/x-swipe-patch/commit/e78d25b9d3e54d5771610621ca1dd1a72ba3920d))
+
 ## [1.1.0](https://github.com/richomeless/x-swipe-patch/compare/v1.0.6...v1.1.0) (2026-12-02)
 
 ### ✨ New Features

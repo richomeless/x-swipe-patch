@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0** (`main`) · **4 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.0** (`main`) · **4 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -21,7 +21,7 @@
 | Patch | Details |
 |---|---|
 | **Ambient mode** | Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch. |
-| **Follow device rotation** | Swipe-up fullscreen enters the landscape that matches how the phone is held: with the right side of the phone down, the video goes into reverse landscape. Works together with "Swipe to fullscreen". |
+| **Follow device rotation** | Fullscreen landscape follows how the phone is held: with the right side of the phone down the video enters reverse landscape, and flipping the phone 180 degrees in fullscreen flips the video with it, both ways. Works together with "Swipe to fullscreen". |
 | **Swipe to fullscreen** | In the video viewer, swipe up to enter fullscreen landscape and swipe down to return to portrait. |
 
 ---
