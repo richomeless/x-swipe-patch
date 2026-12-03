@@ -1,3 +1,10 @@
+## [1.4.1](https://github.com/richomeless/x-swipe-patch/compare/v1.4.0...v1.4.1) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* Keep audio playing patches all audio focus calls ([aecb92e](https://github.com/richomeless/x-swipe-patch/commit/aecb92ec008bce0d2c19113c6f00d3a241eebbcf))
+* Keep audio playing patches all audio focus calls ([986cad3](https://github.com/richomeless/x-swipe-patch/commit/986cad37147d59ce175c0964adf32b5adfb53290))
+
 ## [1.4.0](https://github.com/richomeless/x-swipe-patch/compare/v1.3.1...v1.4.0) (2026-12-03)
 
 ### ✨ New Features
