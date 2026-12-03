@@ -1,3 +1,9 @@
+## [1.4.2](https://github.com/richomeless/x-swipe-patch/compare/v1.4.1...v1.4.2) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **x:** update withheld bypass extension (selective relay) ([c3c154f](https://github.com/richomeless/x-swipe-patch/commit/c3c154f3a08e45d0c9c031a1748ae5444957f128))
+
 ## [1.4.1](https://github.com/richomeless/x-swipe-patch/compare/v1.4.0...v1.4.1) (2026-12-03)
 
 ### 🐛 Bug Fixes
