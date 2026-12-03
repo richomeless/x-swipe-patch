@@ -3,7 +3,6 @@ package app.template.patches.x
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
@@ -170,6 +169,14 @@ private val AUDIO_FOCUS_CALLS = listOf(
     ),
 )
 
+/** The audio-focus call an instruction makes on AudioManager, or null if it is not one. */
+private fun audioFocusCallOf(instruction: Any): AudioFocusCall? {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    if (reference.definingClass != AUDIO_MANAGER) return null
+    val parameters = reference.parameterTypes.map { it.toString() }
+    return AUDIO_FOCUS_CALLS.firstOrNull { it.name == reference.name && it.parameters == parameters }
+}
+
 @Suppress("unused")
 val keepAudioPlayingPatch = patch(
     name = "Keep audio playing",
@@ -181,46 +188,46 @@ val keepAudioPlayingPatch = patch(
     dependsOn(xExtensionPatch)
 
     execute {
-        // Matched by the framework calls (never obfuscated), so it survives X's renaming.
-        // Each call is replaced in place by an invoke-static to AudioFocusBypass with the same
-        // registers (the receiver becomes the first argument), so the code after it is untouched.
-        for (call in AUDIO_FOCUS_CALLS) {
-            val method = Fingerprint(
-                filters = listOf(
-                    methodCall(
-                        definingClass = AUDIO_MANAGER,
-                        name = call.name,
-                        parameters = call.parameters,
-                        returnType = call.returnType,
-                    )
-                )
-            ).methodOrNull ?: continue
+        // Every call to AudioManager.requestAudioFocus / abandonAudioFocus in the whole app is
+        // redirected to AudioFocusBypass (matched by the framework call, never obfuscated), so no
+        // player, ad or library path can still ask the system for focus. Each call is replaced in
+        // place by an invoke-static with the same registers (the receiver becomes the first
+        // argument), so the code after it is untouched.
+        var replaced = 0
 
-            val instructions = method.implementation?.instructions?.toList() ?: continue
-            for ((index, instruction) in instructions.withIndex()) {
-                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                    ?: continue
-                if (reference.definingClass != AUDIO_MANAGER || reference.name != call.name) continue
-                if (reference.parameterTypes.map { it.toString() } != call.parameters) continue
+        classDefForEach { classDef ->
+            val hasCall = classDef.methods.any { method ->
+                method.implementation?.instructions?.any { audioFocusCallOf(it) != null } == true
+            }
+            if (!hasCall) return@classDefForEach
 
-                val target = "$AUDIO_BYPASS_CLASS->${call.staticSignature}"
-                val replacement = when (instruction) {
-                    is FiveRegisterInstruction -> {
-                        val registers = listOf(
-                            instruction.registerC, instruction.registerD, instruction.registerE,
-                            instruction.registerF, instruction.registerG,
-                        ).take(instruction.registerCount)
-                        "invoke-static { ${registers.joinToString(", ") { "v$it" }} }, $target"
+            for (method in mutableClassDefBy(classDef).methods) {
+                val instructions = method.implementation?.instructions?.toList() ?: continue
+                for ((index, instruction) in instructions.withIndex()) {
+                    val call = audioFocusCallOf(instruction) ?: continue
+                    val target = "$AUDIO_BYPASS_CLASS->${call.staticSignature}"
+                    val replacement = when (instruction) {
+                        is FiveRegisterInstruction -> {
+                            val registers = listOf(
+                                instruction.registerC, instruction.registerD, instruction.registerE,
+                                instruction.registerF, instruction.registerG,
+                            ).take(instruction.registerCount)
+                            "invoke-static { ${registers.joinToString(", ") { "v$it" }} }, $target"
+                        }
+                        is RegisterRangeInstruction -> {
+                            val first = instruction.startRegister
+                            val last = first + instruction.registerCount - 1
+                            "invoke-static/range { v$first .. v$last }, $target"
+                        }
+                        else -> continue
                     }
-                    is RegisterRangeInstruction -> {
-                        val first = instruction.startRegister
-                        val last = first + instruction.registerCount - 1
-                        "invoke-static/range { v$first .. v$last }, $target"
-                    }
-                    else -> continue
+                    method.replaceInstruction(index, replacement)
+                    replaced++
                 }
-                method.replaceInstruction(index, replacement)
             }
         }
+
+        // Fail loudly instead of producing an APK where nothing changed.
+        check(replaced > 0) { "Keep audio playing: no AudioManager audio-focus call found in this X version" }
     }
 }
