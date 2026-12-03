@@ -1,3 +1,5 @@
+## [1.5.1](https://github.com/richomeless/x-swipe-patch/compare/v1.5.0...v1.5.1) (2026-12-03)
+
 ## [1.5.0](https://github.com/richomeless/x-swipe-patch/compare/v1.4.2...v1.5.0) (2026-12-03)
 
 ### ✨ New Features
