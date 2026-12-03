@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/richomeless/x-swipe-patch/compare/v1.3.1...v1.4.0) (2026-12-03)
+
+### ✨ New Features
+
+* add Keep audio playing patch for X ([69f76f5](https://github.com/richomeless/x-swipe-patch/commit/69f76f5528944da55d5c9b8b9b9bd51ee40af712))
+
 ## [1.3.1](https://github.com/richomeless/x-swipe-patch/compare/v1.3.0...v1.3.1) (2026-12-02)
 
 ### 🐛 Bug Fixes
