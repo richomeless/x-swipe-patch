@@ -2,15 +2,23 @@ package app.template.patches.x
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION_CLASS = "Lapp/template/extension/xswipe/SwipeFullscreenPatch"
 private const val AMBIENT_CLASS = "Lapp/template/extension/xswipe/AmbientGlow"
 private const val ORIENTATION_CLASS = "Lapp/template/extension/xswipe/OrientationFollow"
+private const val AUDIO_BYPASS_CLASS = "Lapp/template/extension/xswipe/AudioFocusBypass;"
+private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 
 internal val COMPATIBILITY_X = Compatibility(
     name = "X",
@@ -124,5 +132,95 @@ val followRotationPatch = patch(
             0,
             "invoke-static/range {p0 .. p0}, $ORIENTATION_CLASS;->install(Landroid/app/Application;)V"
         )
+    }
+}
+
+/** One AudioManager audio-focus call that is redirected to AudioFocusBypass. */
+private class AudioFocusCall(
+    val name: String,
+    val parameters: List<String>,
+    val returnType: String,
+    val staticSignature: String,
+)
+
+private val AUDIO_FOCUS_CALLS = listOf(
+    AudioFocusCall(
+        name = "requestAudioFocus",
+        parameters = listOf("Landroid/media/AudioManager\$OnAudioFocusChangeListener;", "I", "I"),
+        returnType = "I",
+        staticSignature = "requestAudioFocus(Landroid/media/AudioManager;Landroid/media/AudioManager\$OnAudioFocusChangeListener;II)I",
+    ),
+    AudioFocusCall(
+        name = "requestAudioFocus",
+        parameters = listOf("Landroid/media/AudioFocusRequest;"),
+        returnType = "I",
+        staticSignature = "requestAudioFocus(Landroid/media/AudioManager;Landroid/media/AudioFocusRequest;)I",
+    ),
+    AudioFocusCall(
+        name = "abandonAudioFocus",
+        parameters = listOf("Landroid/media/AudioManager\$OnAudioFocusChangeListener;"),
+        returnType = "I",
+        staticSignature = "abandonAudioFocus(Landroid/media/AudioManager;Landroid/media/AudioManager\$OnAudioFocusChangeListener;)I",
+    ),
+    AudioFocusCall(
+        name = "abandonAudioFocusRequest",
+        parameters = listOf("Landroid/media/AudioFocusRequest;"),
+        returnType = "I",
+        staticSignature = "abandonAudioFocusRequest(Landroid/media/AudioManager;Landroid/media/AudioFocusRequest;)I",
+    ),
+)
+
+@Suppress("unused")
+val keepAudioPlayingPatch = patch(
+    name = "Keep audio playing",
+    description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio.",
+    default = false
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        // Matched by the framework calls (never obfuscated), so it survives X's renaming.
+        // Each call is replaced in place by an invoke-static to AudioFocusBypass with the same
+        // registers (the receiver becomes the first argument), so the code after it is untouched.
+        for (call in AUDIO_FOCUS_CALLS) {
+            val method = Fingerprint(
+                filters = listOf(
+                    methodCall(
+                        definingClass = AUDIO_MANAGER,
+                        name = call.name,
+                        parameters = call.parameters,
+                        returnType = call.returnType,
+                    )
+                )
+            ).methodOrNull ?: continue
+
+            val instructions = method.implementation?.instructions?.toList() ?: continue
+            for ((index, instruction) in instructions.withIndex()) {
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    ?: continue
+                if (reference.definingClass != AUDIO_MANAGER || reference.name != call.name) continue
+                if (reference.parameterTypes.map { it.toString() } != call.parameters) continue
+
+                val target = "$AUDIO_BYPASS_CLASS->${call.staticSignature}"
+                val replacement = when (instruction) {
+                    is FiveRegisterInstruction -> {
+                        val registers = listOf(
+                            instruction.registerC, instruction.registerD, instruction.registerE,
+                            instruction.registerF, instruction.registerG,
+                        ).take(instruction.registerCount)
+                        "invoke-static { ${registers.joinToString(", ") { "v$it" }} }, $target"
+                    }
+                    is RegisterRangeInstruction -> {
+                        val first = instruction.startRegister
+                        val last = first + instruction.registerCount - 1
+                        "invoke-static/range { v$first .. v$last }, $target"
+                    }
+                    else -> continue
+                }
+                method.replaceInstruction(index, replacement)
+            }
+        }
     }
 }
