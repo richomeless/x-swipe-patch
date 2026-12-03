@@ -21,7 +21,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /*
  * "Bypass country withheld restrictions" is taken from the "X Withheld Bypass Patches" bundle
- * (version 1.0.0) by MrTheenD, licensed GPLv3. The patch logic, its options and their default values
+ * (version 1.0.0, December 2026 rebuild with selective on-demand relay) by MrTheenD, licensed GPLv3. The patch logic, its options and their default values
  * are kept exactly as in that bundle. The extension code (app.xpatches.extension.WithheldBypass)
  * is the original compiled extension, bundled unmodified as extensions/withheld.mpe.
  * Only the supported X version / file type were changed to this repository's X target.
@@ -95,6 +95,14 @@ val bypassWithheldPatch = patch(
             "without any VPN or proxy. Set to NONE to disable.",
     )
 
+    val selectiveRelay by booleanOption(
+        key = "selectiveRelay",
+        default = true,
+        title = "Selective on-demand relay (recommended)",
+        description = "Routes normal traffic directly and only uses the API relay for withheld profiles, " +
+            "tweets, or Spaces (~95% fewer relay requests).",
+    )
+
     val proxyType by stringOption(
         key = "proxyType",
         default = "NONE",
@@ -166,6 +174,7 @@ val bypassWithheldPatch = patch(
         }
 
         extensionMethod("getApiRelayUrl").returnEarly(resolvedRelayUrl)
+        extensionMethod("isSelectiveRelayEnabled").returnEarly(selectiveRelay ?: true)
         extensionMethod("getProxyType").returnEarly(proxyType ?: "NONE")
         extensionMethod("getProxyHost").returnEarly(proxyHost ?: "")
         extensionMethod("getProxyPort").returnEarly(proxyPort ?: 1080)
