@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/richomeless/x-swipe-patch/compare/v1.4.2...v1.5.0) (2026-12-03)
+
+### ✨ New Features
+
+* **x:** add Swipe Patches settings, update withheld extension ([d692a11](https://github.com/richomeless/x-swipe-patch/commit/d692a11c143f8964110e73ebd34b337c4f3a0619))
+
 ## [1.4.2](https://github.com/richomeless/x-swipe-patch/compare/v1.4.1...v1.4.2) (2026-12-03)
 
 ### 🐛 Bug Fixes
