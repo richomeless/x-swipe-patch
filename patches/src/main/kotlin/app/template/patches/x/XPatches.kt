@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -20,6 +21,8 @@ private const val AMBIENT_CLASS = "Lapp/template/extension/xswipe/AmbientGlow"
 private const val ORIENTATION_CLASS = "Lapp/template/extension/xswipe/OrientationFollow"
 private const val AUDIO_BYPASS_CLASS = "Lapp/template/extension/xswipe/AudioFocusBypass;"
 private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
+private const val SETTINGS_CLASS = "Lapp/template/extension/xswipe/SwipeSettings;"
+private const val PIKO_SETTINGS_REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsRegistry;"
 
 internal val COMPATIBILITY_X = Compatibility(
     name = "X",
@@ -198,6 +201,8 @@ val keepAudioPlayingPatch = patch(
         var replaced = 0
 
         classDefForEach { classDef ->
+            // AudioFocusBypass makes the real calls itself when its switch is off; never rewrite those.
+            if (classDef.type == AUDIO_BYPASS_CLASS) return@classDefForEach
             val hasCall = classDef.methods.any { method ->
                 method.implementation?.instructions?.any { audioFocusCallOf(it) != null } == true
             }
@@ -231,5 +236,68 @@ val keepAudioPlayingPatch = patch(
 
         // Fail loudly instead of producing an APK where nothing changed.
         check(replaced > 0) { "Keep audio playing: no AudioManager audio-focus call found in this X version" }
+    }
+}
+
+/** Strings of the "Swipe Patches" section. Piko reads them by resource name. */
+private val SETTINGS_STRINGS = linkedMapOf(
+    "swipepatches_category_title" to "Swipe Patches",
+    "swipepatches_category_summary" to "Fullscreen swipe, ambient glow, rotation and audio",
+    "swipepatches_group_video_title" to "Video viewer",
+    "swipepatches_group_video_summary" to "Gestures and looks of the video viewer",
+    "swipepatches_group_audio_title" to "Audio",
+    "swipepatches_group_audio_summary" to "How X video sound behaves with other apps",
+    "swipepatches_swipe_title" to "Swipe to fullscreen",
+    "swipepatches_swipe_summary" to "Swipe up on a video for fullscreen landscape, swipe down to go back",
+    "swipepatches_haptic_title" to "Haptic feedback",
+    "swipepatches_haptic_summary" to "Vibrate while swiping",
+    "swipepatches_ambient_title" to "Ambient mode",
+    "swipepatches_ambient_summary" to "Soft glow around the video, using its own colours",
+    "swipepatches_rotation_title" to "Follow device rotation",
+    "swipepatches_rotation_summary" to "Fullscreen landscape follows how the phone is held",
+    "swipepatches_audio_title" to "Keep audio playing",
+    "swipepatches_audio_summary" to "Do not take audio focus from other apps or stop when they play audio",
+)
+
+/** Adds the strings above to res/values/strings.xml. Not selectable on its own. */
+private val swipeSettingsStringsPatch = resourcePatch {
+    finalize {
+        val file = this["res/values/strings.xml"]
+        val text = file.readText()
+        val missing = SETTINGS_STRINGS.filter { (name, _) -> !text.contains("name=\"$name\"") }
+        if (missing.isNotEmpty()) {
+            val block = missing.entries.joinToString("\n") { (name, value) ->
+                "    <string name=\"$name\">$value</string>"
+            }
+            val end = text.lastIndexOf("</resources>")
+            check(end >= 0) { "Swipe Patches settings: res/values/strings.xml has no </resources>" }
+            file.writeText(text.substring(0, end) + block + "\n" + text.substring(end))
+        }
+    }
+}
+
+@Suppress("unused")
+val swipePatchesSettingsPatch = patch(
+    name = "Swipe Patches settings",
+    description = "Adds a \"Swipe Patches\" section to Piko's settings (Piko NewX) with a switch for each Swipe Patches feature: swipe to fullscreen, haptic feedback, ambient mode, follow device rotation and keep audio playing. Needs the Piko NewX settings patch in the same build.",
+    default = false
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch, swipeSettingsStringsPatch)
+
+    // finalize runs after every patch has executed, so Piko's settings classes are in the app by then
+    // whatever order the patches are applied in.
+    finalize {
+        val registry = try {
+            mutableClassDefBy(PIKO_SETTINGS_REGISTRY)
+        } catch (e: Exception) {
+            error("Swipe Patches settings needs Piko's NewX settings patch in the same build (SettingsRegistry was not found).")
+        }
+        val load = registry.methods.singleOrNull { method ->
+            method.name == "load" && method.parameterTypes.isEmpty() && method.returnType == "V"
+        } ?: error("Swipe Patches settings: SettingsRegistry.load() was not found")
+
+        load.addInstructions(0, "invoke-static {}, $SETTINGS_CLASS->register()V")
     }
 }
