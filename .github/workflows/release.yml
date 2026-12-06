@@ -36,13 +36,6 @@ jobs:
 
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
-      - name: Debug registry access
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          B=https://maven.pkg.github.com/MorpheApp/registry/app/morphe/patches/app.morphe.patches.gradle.plugin
-          echo "DBG pom 2.1.2: $(curl -s -o /dev/null -w '%{http_code}' -u "$GITHUB_ACTOR:$GH_TOKEN" $B/2.1.2/app.morphe.patches.gradle.plugin-2.1.2.pom)"
-          echo "DBG versions:"; curl -s -u "$GITHUB_ACTOR:$GH_TOKEN" $B/maven-metadata.xml | grep -o '<version>[^<]*' | tail -8
       - name: Release
         uses: cycjimmy/semantic-release-action@v8
         id: release
