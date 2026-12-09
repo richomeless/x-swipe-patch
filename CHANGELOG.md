@@ -1,3 +1,9 @@
+## [1.5.6](https://github.com/richomeless/x-swipe-patch/compare/v1.5.5...v1.5.6) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* ignore swipe gestures while the three-dot menu sheet is open ([d86c948](https://github.com/richomeless/x-swipe-patch/commit/d86c94836fc26b7d8a8beb8fd07b28ab6410448e))
+
 ## [1.5.5](https://github.com/richomeless/x-swipe-patch/compare/v1.5.4...v1.5.5) (2026-12-09)
 
 ### 🐛 Bug Fixes
