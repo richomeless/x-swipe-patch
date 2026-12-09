@@ -689,7 +689,7 @@ public final class SwipeFullscreenPatch {
                 int w = decor.getWidth(), h = decor.getHeight();
                 if (Build.VERSION.SDK_INT < 26 || w <= 0 || h <= w) { menuProbe = 2; return; }
                 int x0 = (int) (w * 0.032f), x1 = Math.max(x0 + 2, (int) (w * 0.055f));
-                int y0 = (int) (h * 0.72f), y1 = (int) (h * 0.88f);
+                int y0 = (int) (h * 0.85f), y1 = (int) (h * 0.95f);
                 final Bitmap bmp = Bitmap.createBitmap(x1 - x0, y1 - y0, Bitmap.Config.ARGB_8888);
                 PixelCopy.request(a.getWindow(), new Rect(x0, y0, x1, y1), bmp,
                         new PixelCopy.OnPixelCopyFinishedListener() {
@@ -705,7 +705,7 @@ public final class SwipeFullscreenPatch {
                                         if (m > max) max = m;
                                     }
                                 }
-                                boolean open = min >= 8 && max - min <= 24;
+                                boolean open = min >= 10;
                                 dbg("menu probe: min=" + min + " max=" + max + " open=" + open);
                                 menuProbe = open ? 1 : 2;
                             }
