@@ -26,16 +26,19 @@ import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.view.animation.AccelerateInterpolator;
 import android.widget.ImageView;
 import android.view.animation.DecelerateInterpolator;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * One-finger vertical swipe in the X video viewer (the video follows the finger):
@@ -421,6 +424,49 @@ public final class SwipeFullscreenPatch {
         }
     }
 
+    // ------------------------------------------------------------------ popup / menu guard
+
+    /**
+     * True while a popup or dialog window (for example the viewer's three-dot menu) is shown above
+     * the activity: the activity window has lost focus, or an extra window of the app is on screen.
+     * The swipe gestures stay off then, so a swipe next to the menu only dismisses it.
+     */
+    private static boolean overlayShowing(Activity a) {
+        try {
+            if (!a.hasWindowFocus()) {
+                dbg("overlay: activity window has no focus");
+                return true;
+            }
+        } catch (Throwable ignored) { }
+        try {
+            View decor = a.getWindow().getDecorView();
+            Object wmg = Class.forName("android.view.WindowManagerGlobal")
+                    .getMethod("getInstance").invoke(null);
+            Field f = wmg.getClass().getDeclaredField("mViews");
+            f.setAccessible(true);
+            Object roots = f.get(wmg);
+            View[] views;
+            if (roots instanceof List) views = ((List<?>) roots).toArray(new View[0]);
+            else if (roots instanceof View[]) views = (View[]) roots;
+            else return false;
+            for (View v : views) {
+                if (v == null || v == decor || !v.isAttachedToWindow()
+                        || v.getVisibility() != View.VISIBLE
+                        || v.getWindowVisibility() != View.VISIBLE
+                        || v.getWidth() <= 0 || v.getHeight() <= 0) continue;
+                if (!(v.getLayoutParams() instanceof WindowManager.LayoutParams)) continue;
+                int t = ((WindowManager.LayoutParams) v.getLayoutParams()).type;
+                if (t == WindowManager.LayoutParams.TYPE_APPLICATION
+                        || (t >= WindowManager.LayoutParams.FIRST_SUB_WINDOW
+                        && t <= WindowManager.LayoutParams.LAST_SUB_WINDOW)) {
+                    dbg("overlay: extra window " + v.getClass().getName() + " type=" + t);
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
     // ------------------------------------------------------------------ touch handling
 
     private static final int NONE = 0, ENTER = 1, EXIT = 2, DISMISS = 3;
@@ -506,7 +552,9 @@ public final class SwipeFullscreenPatch {
                             <= ViewConfiguration.get(a).getScaledDoubleTapSlop();
                     lastUpTime = 0;
                     if (doubleTapGesture) dbg("down: treated as double-tap, swipe ignored");
-                    tracking = !doubleTapGesture;   // double-tap then drag = zoom: leave it to X
+                    boolean menuOpen = overlayShowing(a);   // the three-dot menu / a popup is open: leave the touch to it
+                    if (menuOpen) dbg("down: menu/popup open, swipe ignored");
+                    tracking = !doubleTapGesture && !menuOpen;   // double-tap then drag = zoom: leave it to X
                     vt = VelocityTracker.obtain();
                     vt.addMovement(e);
                     return false;
