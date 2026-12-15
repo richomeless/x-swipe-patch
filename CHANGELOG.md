@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/richomeless/x-swipe-patch/compare/v1.5.9...v1.6.0) (2026-12-15)
+
+### ✨ New Features
+
+* add Translate in text selection patch (X 12.50.0) ([e98933f](https://github.com/richomeless/x-swipe-patch/commit/e98933f6a809399fa42692a7b61cac70b1930ee0))
+
 ## [1.5.9](https://github.com/richomeless/x-swipe-patch/compare/v1.5.8...v1.5.9) (2026-12-13)
 
 ### 🚀 Updated App Support
