@@ -1,3 +1,9 @@
+## [1.6.1](https://github.com/richomeless/x-swipe-patch/compare/v1.6.0...v1.6.1) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* place Translate right after Mute in the text selection menu ([83e3a0b](https://github.com/richomeless/x-swipe-patch/commit/83e3a0b86d0d7ec352fb7678918c8dba46cd4d06))
+
 ## [1.6.0](https://github.com/richomeless/x-swipe-patch/compare/v1.5.9...v1.6.0) (2026-12-15)
 
 ### ✨ New Features
