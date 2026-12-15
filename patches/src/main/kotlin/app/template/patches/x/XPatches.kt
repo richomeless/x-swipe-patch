@@ -352,7 +352,7 @@ val translateSelectionPatch = patch(
             returnIndex,
             """
                 const v2, 0x7fff0003
-                const/4 v3, 0x4
+                const/4 v3, 0x2
                 invoke-static {}, $TRANSLATE_CLASS->label()Ljava/lang/CharSequence;
                 move-result-object v4
                 invoke-interface {p2, v0, v2, v3, v4}, Landroid/view/Menu;->add(IIILjava/lang/CharSequence;)Landroid/view/MenuItem;
