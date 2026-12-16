@@ -82,7 +82,7 @@ private val xExtensionPatch = bytecodePatch {
 @Suppress("unused")
 val swipeFullscreenPatch = patch(
     name = "Swipe to fullscreen",
-    description = "In the video viewer, swipe up to enter fullscreen landscape and swipe down to return to portrait.",
+    description = "In the video viewer, swipe up to enter fullscreen landscape, swipe down to return to portrait, and swipe down in portrait to dismiss the viewer.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
