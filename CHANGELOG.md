@@ -1,3 +1,9 @@
+## [1.6.5](https://github.com/richomeless/x-swipe-patch/compare/v1.6.4...v1.6.5) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **X:** close the viewer with its own close event instead of Back ([4601f62](https://github.com/richomeless/x-swipe-patch/commit/4601f62f94c7200b9a79e8f9bf98e20dd0244fdc))
+
 ## [1.6.4](https://github.com/richomeless/x-swipe-patch/compare/v1.6.3...v1.6.4) (2026-12-16)
 
 ### 🐛 Bug Fixes
