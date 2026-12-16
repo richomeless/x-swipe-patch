@@ -1,3 +1,9 @@
+## [1.6.3](https://github.com/richomeless/x-swipe-patch/compare/v1.6.2...v1.6.3) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **X:** shorten dismiss delay when the overlay is hidden ([a1e6af1](https://github.com/richomeless/x-swipe-patch/commit/a1e6af15a8b5b79d5963b4a1e9c1290a17c583de))
+
 ## [1.6.2](https://github.com/richomeless/x-swipe-patch/compare/v1.6.1...v1.6.2) (2026-12-16)
 
 ### 🐛 Bug Fixes
