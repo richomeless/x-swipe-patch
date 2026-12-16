@@ -409,22 +409,27 @@ public final class SwipeFullscreenPatch {
     private static void closeViewer(final Activity a) {
         final long start = android.os.SystemClock.uptimeMillis();
         try { a.onBackPressed(); } catch (Throwable ignored) { }
-        // Poll instead of one fixed wait: the old 350 ms verify was the visible delay when the
-        // overlay was hidden. Check every 30 ms from 70 ms; as soon as the viewer surface is
-        // gone the close is done, and if it is still there at 160 ms the first Back only brought
-        // the overlay back, so press Back again then. 160 ms leaves X time to remove the viewer
-        // when it really is closing, so the second Back does not leak into the timeline.
+        // Poll from 70 ms, but only decide at 350 ms. Deciding at 160 ms (v1.6.3) was too
+        // early: X's exit animation still holds the viewer surface then, so a normal close was
+        // mistaken for "overlay was hidden" and the second Back exited the app. 350 ms is the
+        // timing that was safe before. Each poll is logged so the exact moment the surface
+        // disappears on a real close can be read from the log and the decision moved earlier
+        // on evidence instead of a guess.
         MAIN.postDelayed(new Runnable() {
             @Override public void run() {
                 try {
                     long elapsed = android.os.SystemClock.uptimeMillis() - start;
-                    boolean present = !a.isFinishing()
-                            && findViewerSurfaces(a.getWindow().getDecorView()) != null;
-                    if (!present) {
+                    Group g = a.isFinishing() ? null
+                            : findViewerSurfaces(a.getWindow().getDecorView());
+                    dbg("close poll " + elapsed + " ms present=" + (g != null)
+                            + (g == null ? "" : " alpha=" + g.primary.getAlpha()
+                            + " shown=" + g.primary.isShown()
+                            + " attached=" + g.primary.isAttachedToWindow()));
+                    if (g == null) {
                         dbg("close: viewer gone after Back (" + elapsed + " ms)");
                         return;
                     }
-                    if (elapsed >= 160) {
+                    if (elapsed >= 350) {
                         dbg("close: viewer still open after Back (" + elapsed
                                 + " ms, overlay was hidden), pressing Back again");
                         a.onBackPressed();
