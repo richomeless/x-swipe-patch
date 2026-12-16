@@ -1,3 +1,9 @@
+## [1.6.7](https://github.com/richomeless/x-swipe-patch/compare/v1.6.6...v1.6.7) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** test update, describe swipe-down dismiss in the patch description ([7dd5bd2](https://github.com/richomeless/x-swipe-patch/commit/7dd5bd2efc9552fff0e96d5f54c6a224495e48a0))
+
 ## [1.6.6](https://github.com/richomeless/x-swipe-patch/compare/v1.6.5...v1.6.6) (2026-12-16)
 
 ### 🐛 Bug Fixes
