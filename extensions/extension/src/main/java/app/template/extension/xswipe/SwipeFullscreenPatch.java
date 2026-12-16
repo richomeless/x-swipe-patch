@@ -60,6 +60,7 @@ public final class SwipeFullscreenPatch {
     private static volatile WeakReference<Object> handlerRef;
     private static volatile Object handlerStrong;
     private static volatile Object fullscreenEvent;
+    private static volatile Object closeEvent;
     private static Method function1Invoke;
 
     private static WeakReference<Activity> currentActivity = new WeakReference<>(null);
@@ -113,12 +114,20 @@ public final class SwipeFullscreenPatch {
         fullscreenEvent = event;
     }
 
+    /** The "close clicked" event singleton (com.x.video.tab.b7.a in X 12.50.0). */
+    public static void setCloseEvent(Object event) {
+        closeEvent = event;
+    }
+
     // ---- internals ----
 
     private static boolean toggleFullscreen() {
+        return sendViewerEvent(fullscreenEvent);
+    }
+
+    private static boolean sendViewerEvent(Object event) {
         try {
             Object handler = handlerRef == null ? null : handlerRef.get();
-            Object event = fullscreenEvent;
             if (handler == null || event == null) return false;
             if (function1Invoke == null) {
                 function1Invoke = Class.forName("kotlin.jvm.functions.Function1")
@@ -407,6 +416,16 @@ public final class SwipeFullscreenPatch {
      * centred surface remains (an inline video in the timeline does not pass ViewerRules).
      */
     private static void closeViewer(final Activity a) {
+        // X's own close event first: the viewer handler turns CloseClicked into
+        // FeedDismissed(Back) plus its close callback, so the viewer closes directly whether
+        // the overlay is shown or hidden. No Back press, no waiting, and no second Back that
+        // could leak into the timeline and exit the app. Back below is only a fallback for
+        // when the handler or event was not captured.
+        if (sendViewerEvent(closeEvent)) {
+            dbg("close: sent CloseClicked event");
+            return;
+        }
+        dbg("close: no close event captured, falling back to Back");
         final long start = android.os.SystemClock.uptimeMillis();
         try { a.onBackPressed(); } catch (Throwable ignored) { }
         // Poll from 70 ms, but only decide at 350 ms. Deciding at 160 ms (v1.6.3) was too

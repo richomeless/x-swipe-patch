@@ -91,7 +91,9 @@ val swipeFullscreenPatch = patch(
             "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS;->install(Landroid/app/Application;)V"
         )
 
-        // 2) Capture the viewer event handler and the "orientation toggled" event (h7.a).
+        // 2) Capture the viewer event handler, the "orientation toggled" event (h7.a) and the
+        //    "close clicked" event (b7.a, verified in X 12.50.0: the same handler turns it into
+        //    FeedDismissed(Back) plus the close callback, so dismiss needs no Back press).
         //    Insert-only before return-void. This constructor has no local registers, so the
         //    parameter registers (already stored in fields by then) are reused: p0 = the lambda,
         //    p10 = its tag. The extension keeps only the viewer's tag; p1 carries the event.
@@ -103,6 +105,8 @@ val swipeFullscreenPatch = patch(
                 invoke-static {p0, p10}, $EXTENSION_CLASS;->register(Ljava/lang/Object;I)V
                 sget-object p1, Lcom/x/video/tab/h7;->a:Lcom/x/video/tab/h7;
                 invoke-static {p1}, $EXTENSION_CLASS;->setEvent(Ljava/lang/Object;)V
+                sget-object p1, Lcom/x/video/tab/b7;->a:Lcom/x/video/tab/b7;
+                invoke-static {p1}, $EXTENSION_CLASS;->setCloseEvent(Ljava/lang/Object;)V
             """
         )
     }
