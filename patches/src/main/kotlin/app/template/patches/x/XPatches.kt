@@ -24,8 +24,13 @@ private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 private const val SETTINGS_CLASS = "Lapp/template/extension/xswipe/SwipeSettings;"
 private const val PIKO_SETTINGS_REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsRegistry;"
 
+// Named "Twitter", not "X": Piko declares the same package as "Twitter", and Morphe Manager
+// keeps the first display name it sees for a package, then matches changelog scopes against it.
+// With "X" here and `fix(X):` scopes, Morphe never matched our releases to the app and X never
+// flagged for re-patch. "Twitter" also matches the distinctive package segment, so
+// `fix(Twitter):` scopes count whichever bundle's name Morphe kept.
 internal val COMPATIBILITY_X = Compatibility(
-    name = "X",
+    name = "Twitter",
     packageName = "com.twitter.android",
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x000000,
