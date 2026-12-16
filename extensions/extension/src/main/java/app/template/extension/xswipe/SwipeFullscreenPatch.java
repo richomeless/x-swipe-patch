@@ -397,41 +397,29 @@ public final class SwipeFullscreenPatch {
         }
     }
 
-    /** Set when the viewer's controls were hidden at swipe start: X then needs two Back presses. */
-    private static volatile boolean needDoubleBack;
-
     /**
-     * Set for a tall (vertical) video: the bottom of the screen is video there, so the "controls hidden"
-     * probe cannot be trusted. After the first Back we check whether the viewer is still on screen (X
-     * only brought its controls back) and press Back once more.
+     * Closes the viewer with Back, then verifies. When X's controls were hidden, the first Back
+     * only brings the controls back and the viewer stays open, so a second Back is needed. Guessing
+     * that from the pixels below the video proved unreliable for square and wider videos (caption
+     * and actions stay lit there even with the controls hidden, so the throw came back), and a
+     * tall video fills that area anyway. So always check: if a viewer surface is still on screen
+     * after the first Back, press Back once more. If the viewer really closed, no full-width
+     * centred surface remains (an inline video in the timeline does not pass ViewerRules).
      */
-    private static volatile boolean needVerifyBack;
-
     private static void closeViewer(final Activity a) {
-        final boolean twice = needDoubleBack;
-        final boolean verify = needVerifyBack && !twice;
-        needDoubleBack = false;
-        needVerifyBack = false;
         try { a.onBackPressed(); } catch (Throwable ignored) { }
-        if (verify) {
-            MAIN.postDelayed(new Runnable() {
-                @Override public void run() {
-                    try {
-                        if (findViewerSurfaces(a.getWindow().getDecorView()) != null) {
-                            dbg("close: viewer still open after Back (controls were hidden), pressing Back again");
-                            a.onBackPressed();
-                        }
-                    } catch (Throwable ignored) { }
-                }
-            }, 350);
-            return;
-        }
-        if (!twice) return;
         MAIN.postDelayed(new Runnable() {
             @Override public void run() {
-                try { a.onBackPressed(); } catch (Throwable ignored) { }
+                try {
+                    if (findViewerSurfaces(a.getWindow().getDecorView()) != null) {
+                        dbg("close: viewer still open after Back (controls were hidden), pressing Back again");
+                        a.onBackPressed();
+                    } else {
+                        dbg("close: viewer gone after Back");
+                    }
+                } catch (Throwable ignored) { }
             }
-        }, 120);
+        }, 350);
     }
 
     /** Fallback when no frame could be captured: shrink the real video, then close. */
@@ -521,7 +509,6 @@ public final class SwipeFullscreenPatch {
         private long downTime, lastUpTime;
         private float lastUpX, lastUpY;
         private boolean doubleTapGesture;
-        private volatile boolean controlsHidden;
         private boolean canToggle;
         private long firstMoveTime;   // when the finger first left the touch slop (0 = not yet)
         private int gestureId;
@@ -581,7 +568,6 @@ public final class SwipeFullscreenPatch {
                     downX = e.getX();
                     downY = e.getY();
                     downTime = e.getEventTime();
-                    controlsHidden = false;
                     firstMoveTime = 0;
                     doubleTapGesture = (downTime - lastUpTime) <= ViewConfiguration.getDoubleTapTimeout()
                             && Math.hypot(downX - lastUpX, downY - lastUpY)
@@ -670,7 +656,6 @@ public final class SwipeFullscreenPatch {
                     dragging = true;
                     g.cancelAnimations();
                     for (View v : g.views) g.clips.add(new ClipState(v));
-                    if (mode == DISMISS) probeControls(a);
 
                     // Stop whatever was scrolling/dragging underneath.
                     MotionEvent cancel = MotionEvent.obtain(e);
@@ -739,7 +724,11 @@ public final class SwipeFullscreenPatch {
                                         if (m > max) max = m;
                                     }
                                 }
-                                boolean open = min >= 10;
+                                // The sheet's background is a flat dark grey, so the strip is lit AND
+                                // uniform. Lit alone also matches the caption/actions area and the
+                                // ambient glow below a square or wider video, which blocked the
+                                // dismiss swipe on exactly those videos.
+                                boolean open = min >= 10 && max - min <= 32;
                                 dbg("menu probe: min=" + min + " max=" + max + " open=" + open);
                                 menuProbe = open ? 1 : 2;
                             }
@@ -772,33 +761,6 @@ public final class SwipeFullscreenPatch {
             }
         }
 
-        /** Looks at the bottom part of the window: if it is blank, X's controls are hidden. */
-        private void probeControls(Activity a) {
-            controlsHidden = false;
-            try {
-                if (Build.VERSION.SDK_INT < 26) return;
-                View decor = a.getWindow().getDecorView();
-                int w = decor.getWidth(), h = decor.getHeight();
-                if (w <= 0 || h <= 0) return;
-                final Bitmap bmp = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888);
-                PixelCopy.request(a.getWindow(), new Rect(0, (int) (h * 0.72f), w, h), bmp,
-                        new PixelCopy.OnPixelCopyFinishedListener() {
-                            @Override public void onPixelCopyFinished(int result) {
-                                if (result != PixelCopy.SUCCESS) return;
-                                int lit = 0;
-                                for (int y = 0; y < 48; y++) {
-                                    for (int x = 0; x < 48; x++) {
-                                        int c = bmp.getPixel(x, y);
-                                        int m = Math.max((c >> 16) & 255, Math.max((c >> 8) & 255, c & 255));
-                                        if (m > 40) lit++;
-                                    }
-                                }
-                                controlsHidden = lit < 6;
-                            }
-                        }, MAIN);
-            } catch (Throwable ignored) { }
-        }
-
         private void finishDrag(Activity a, float dy, float vy, boolean canceled) {
             final Group g = group;
             if (g == null) return;
@@ -808,13 +770,10 @@ public final class SwipeFullscreenPatch {
             else passed = !canceled && (dy >= need || vy >= 1200f);
 
             if (mode == DISMISS) {
-                if (passed) {
-                    // tall video: the probe cannot see the controls through the video, so verify after Back
-                    boolean tall = g.primary.getHeight() >= a.getWindow().getDecorView().getHeight() * 0.40f;
-                    needDoubleBack = controlsHidden && !tall;
-                    needVerifyBack = tall;
-                    closeQuickly(a, g, height);
-                }
+                dbg("dismiss finish dy=" + (int) dy + " vy=" + (int) vy + " need=" + (int) need
+                        + " passed=" + passed + " canceled=" + canceled
+                        + " surface=" + g.primary.getWidth() + "x" + g.primary.getHeight());
+                if (passed) closeQuickly(a, g, height);
                 else g.animateBack(200);
                 return;
             }
