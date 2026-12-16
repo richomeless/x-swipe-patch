@@ -407,19 +407,33 @@ public final class SwipeFullscreenPatch {
      * centred surface remains (an inline video in the timeline does not pass ViewerRules).
      */
     private static void closeViewer(final Activity a) {
+        final long start = android.os.SystemClock.uptimeMillis();
         try { a.onBackPressed(); } catch (Throwable ignored) { }
+        // Poll instead of one fixed wait: the old 350 ms verify was the visible delay when the
+        // overlay was hidden. Check every 30 ms from 70 ms; as soon as the viewer surface is
+        // gone the close is done, and if it is still there at 160 ms the first Back only brought
+        // the overlay back, so press Back again then. 160 ms leaves X time to remove the viewer
+        // when it really is closing, so the second Back does not leak into the timeline.
         MAIN.postDelayed(new Runnable() {
             @Override public void run() {
                 try {
-                    if (findViewerSurfaces(a.getWindow().getDecorView()) != null) {
-                        dbg("close: viewer still open after Back (controls were hidden), pressing Back again");
-                        a.onBackPressed();
-                    } else {
-                        dbg("close: viewer gone after Back");
+                    long elapsed = android.os.SystemClock.uptimeMillis() - start;
+                    boolean present = !a.isFinishing()
+                            && findViewerSurfaces(a.getWindow().getDecorView()) != null;
+                    if (!present) {
+                        dbg("close: viewer gone after Back (" + elapsed + " ms)");
+                        return;
                     }
+                    if (elapsed >= 160) {
+                        dbg("close: viewer still open after Back (" + elapsed
+                                + " ms, overlay was hidden), pressing Back again");
+                        a.onBackPressed();
+                        return;
+                    }
+                    MAIN.postDelayed(this, 30);
                 } catch (Throwable ignored) { }
             }
-        }, 350);
+        }, 70);
     }
 
     /** Fallback when no frame could be captured: shrink the real video, then close. */
