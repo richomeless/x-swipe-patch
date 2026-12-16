@@ -1,3 +1,9 @@
+## [1.6.6](https://github.com/richomeless/x-swipe-patch/compare/v1.6.5...v1.6.6) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** name the app Twitter so Morphe flags patch updates ([4a9938b](https://github.com/richomeless/x-swipe-patch/commit/4a9938b3dc5218897d450569137b1e5a93ab095e))
+
 ## [1.6.5](https://github.com/richomeless/x-swipe-patch/compare/v1.6.4...v1.6.5) (2026-12-16)
 
 ### 🐛 Bug Fixes

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.5",
+  "version": "1.6.6",
   "patches": [
     {
       "name": "Ambient mode",
@@ -10,7 +10,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
@@ -37,7 +37,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
@@ -150,7 +150,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
@@ -177,7 +177,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
@@ -231,7 +231,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
@@ -258,7 +258,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
@@ -285,7 +285,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
