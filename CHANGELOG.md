@@ -1,3 +1,9 @@
+## [1.6.2](https://github.com/richomeless/x-swipe-patch/compare/v1.6.1...v1.6.2) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **X:** dismiss square and wider videos reliably ([a539e1d](https://github.com/richomeless/x-swipe-patch/commit/a539e1db51a5b1fbd73c216e88f2576080bd008e))
+
 ## [1.6.1](https://github.com/richomeless/x-swipe-patch/compare/v1.6.0...v1.6.1) (2026-12-15)
 
 ### 🐛 Bug Fixes
