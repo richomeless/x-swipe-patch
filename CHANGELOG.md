@@ -1,3 +1,9 @@
+## [1.6.4](https://github.com/richomeless/x-swipe-patch/compare/v1.6.3...v1.6.4) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **X:** do not exit the app on dismiss, restore safe close timing ([191cecd](https://github.com/richomeless/x-swipe-patch/commit/191cecd99ea2b16d82e0ab7fc665b1bf106779b1))
+
 ## [1.6.3](https://github.com/richomeless/x-swipe-patch/compare/v1.6.2...v1.6.3) (2026-12-16)
 
 ### 🐛 Bug Fixes
