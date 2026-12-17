@@ -1,3 +1,9 @@
+## [1.7.15](https://github.com/richomeless/x-swipe-patch/compare/v1.7.14...v1.7.15) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** stabilise PiP source size and aspect against feedback ([cbfcd5b](https://github.com/richomeless/x-swipe-patch/commit/cbfcd5b84da52249a75dccb1439cad4ace71315f))
+
 ## [1.7.14](https://github.com/richomeless/x-swipe-patch/compare/v1.7.13...v1.7.14) (2026-12-17)
 
 ### 🐛 Bug Fixes
