@@ -34,12 +34,9 @@ public final class LoginTokenHooks {
             @Override
             public void onActivityResumed(Activity activity) {
                 try {
-                    String name = activity.getClass().getName();
-                    if (name.endsWith("NewXSettingsActivity") || name.endsWith("PikoSettingsActivity")) {
-                        addButton(activity, "Export login token", "export");
-                        return;
-                    }
                     if (activity instanceof LoginTokenActivity) return;
+                    String name = activity.getClass().getName();
+                    if (name.endsWith("SettingsActivity")) return;
                     View decor = activity.getWindow().getDecorView();
                     decor.postDelayed(() -> scanForLogin(activity), 600);
                     decor.postDelayed(() -> scanForLogin(activity), 1800);
@@ -53,7 +50,11 @@ public final class LoginTokenHooks {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             View decor = activity.getWindow().getDecorView();
             if (decor.findViewWithTag(TAG) != null) return;
-            if (containsText(decor, "Enter your username") || containsText(decor, "Sign in to X")) {
+            // The sign-in screen is Compose, so its text is not in the view tree.
+            // No signed-in account means we are at sign-in: offer import there.
+            android.accounts.AccountManager am = android.accounts.AccountManager.get(activity);
+            boolean signedIn = am.getAccountsByType(activity.getPackageName() + ".auth.login").length > 0;
+            if (!signedIn) {
                 addButton(activity, "Import login token", "import");
             }
         } catch (Throwable ignored) { }
@@ -81,7 +82,7 @@ public final class LoginTokenHooks {
             button.setTag(TAG);
             button.setText(label);
             button.setTextColor(Color.WHITE);
-            button.setBackgroundColor(0xFF1D9BF0);
+            button.setBackgroundColor(0xFF16181C);
             float density = activity.getResources().getDisplayMetrics().density;
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
