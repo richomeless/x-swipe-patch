@@ -1,3 +1,9 @@
+## [1.7.4](https://github.com/richomeless/x-swipe-patch/compare/v1.7.3...v1.7.4) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** request accounts permission for token export, own task for its screen ([270fd75](https://github.com/richomeless/x-swipe-patch/commit/270fd75342d4526aed2485bce76bc1685c5df191))
+
 ## [1.7.3](https://github.com/richomeless/x-swipe-patch/compare/v1.7.2...v1.7.3) (2026-12-17)
 
 ### 🐛 Bug Fixes
