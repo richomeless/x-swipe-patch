@@ -82,13 +82,21 @@ public final class LoginTokenHooks {
             Button button = new Button(activity);
             button.setTag(TAG);
             button.setText(label);
-            button.setTextColor(Color.WHITE);
-            button.setBackgroundColor(0xFF16181C);
+            button.setAllCaps(false);
+            button.setTextColor(Color.BLACK);
+            button.setTextSize(16);
+            android.graphics.drawable.GradientDrawable pill =
+                    new android.graphics.drawable.GradientDrawable();
+            pill.setColor(Color.WHITE);
+            pill.setCornerRadius(100 * activity.getResources().getDisplayMetrics().density);
+            button.setBackground(pill);
             float density = activity.getResources().getDisplayMetrics().density;
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-            params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-            params.bottomMargin = (int) (96 * density);
+            params.gravity = Gravity.CENTER;
+            params.topMargin = (int) (72 * density);
+            button.setPadding((int) (28 * density), (int) (10 * density),
+                    (int) (28 * density), (int) (10 * density));
             button.setOnClickListener(v -> {
                 Intent intent = new Intent(activity, LoginTokenActivity.class);
                 intent.putExtra("mode", mode);

@@ -273,6 +273,12 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_rotation_summary" to "Fullscreen landscape follows how the phone is held",
     "swipepatches_audio_title" to "Keep audio playing",
     "swipepatches_audio_summary" to "Do not take audio focus from other apps or stop when they play audio",
+    "swipepatches_group_account_title" to "Account",
+    "swipepatches_group_account_summary" to "Move your signed-in account between profiles or devices",
+    "swipepatches_export_token_title" to "Export login token",
+    "swipepatches_export_token_summary" to "Copy the signed-in account as JSON",
+    "swipepatches_import_token_title" to "Import login token",
+    "swipepatches_import_token_summary" to "Add an account from exported JSON",
 )
 
 /** Adds the strings above to res/values/strings.xml. Not selectable on its own. */
