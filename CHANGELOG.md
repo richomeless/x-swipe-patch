@@ -1,3 +1,9 @@
+## [1.7.8](https://github.com/richomeless/x-swipe-patch/compare/v1.7.7...v1.7.8) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** restore Swipe Patches settings and pill import button at sign-in ([651c0bc](https://github.com/richomeless/x-swipe-patch/commit/651c0bc820c7ba0e7849cab22393b9c1ce50f318))
+
 ## [1.7.7](https://github.com/richomeless/x-swipe-patch/compare/v1.7.6...v1.7.7) (2026-12-17)
 
 ### 🐛 Bug Fixes
