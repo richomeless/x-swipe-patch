@@ -5,9 +5,9 @@ Google Maps (`com.google.android.apps.maps`).
 
 ## Commit scopes are load-bearing
 
-Every release commit (`fix:`, `feat:`, `bump:`, `perf:`) MUST carry the app it
-changes as its conventional-commit scope, exactly as Morphe Manager knows the
-app:
+Every release commit MUST be a `fix:` (even for a new feature) and MUST carry
+the app it changes as its conventional-commit scope, exactly as Morphe Manager
+knows the app:
 
 - `fix(Twitter): ...` for X changes (NOT `fix(X):`, see below)
 - `fix(Google Maps): ...` for Google Maps changes
@@ -29,3 +29,7 @@ package and matches changelog scopes against it (plus distinctive package
 segments, here `twitter`). `**X:**` bullets matched neither, so v1.6.2-v1.6.5
 never flagged X for re-patch despite being scoped. The Compatibility name in
 XPatches.kt is "Twitter" for the same reason.
+
+Use `fix:`, not `feat:`: v1.7.0 (`feat(Twitter):`, the PiP patch) did not flag
+X in Morphe Manager, while the `fix(Twitter):` releases around it (v1.6.7 and
+v1.7.1) flagged it immediately, confirmed on the user's phone 2026-12-17.
