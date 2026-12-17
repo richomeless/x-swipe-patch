@@ -402,3 +402,52 @@ val translateSelectionPatch = patch(
         )
     }
 }
+
+/**
+ * The composable that builds the PiP params for the video viewer, X 12.50.0-prod.01
+ * (com.x.media.playback.ui.b.b). It only returns params when all of these hold: the caller
+ * allows PiP for this media (p2, which short videos do not get; long ones do), the
+ * background-playback state flow (p3) reads true, the video is not muted (p0) and it is
+ * playing (inside h0). Names change every release.
+ */
+private object PipParamsFingerprint : Fingerprint(
+    definingClass = "Lcom/x/media/playback/ui/b;",
+    name = "b",
+    returnType = "Lcom/x/media/playback/pip/r;",
+    parameters = listOf(
+        "Z",
+        "Lcom/x/media/playback/ui/h0;",
+        "Z",
+        "Lkotlinx/coroutines/flow/c3;",
+        "Ljava/lang/Float;",
+        "Landroidx/compose/ui/unit/l;",
+        "Landroidx/compose/runtime/Composer;",
+        "I",
+    ),
+)
+
+@Suppress("unused")
+val pipShortVideosPatch = patch(
+    name = "PiP for short videos",
+    description = "Short videos also go picture-in-picture when you leave X while they play, like long videos already do. The video still has to be playing and unmuted.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        // Allow PiP for this media and feed the gate a background state that always reads true.
+        // The muted and playing checks inside stay, so paused or muted videos and off-screen
+        // pages still do not register PiP.
+        PipParamsFingerprint.method.addInstructions(
+            0,
+            """
+                const/4 p2, 0x1
+                invoke-static {}, $EXTENSION_CLASS;->pipAlwaysFlow()Ljava/lang/Object;
+                move-result-object p3
+                check-cast p3, Lkotlinx/coroutines/flow/c3;
+            """
+        )
+    }
+}

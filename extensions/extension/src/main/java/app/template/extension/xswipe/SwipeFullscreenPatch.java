@@ -119,6 +119,29 @@ public final class SwipeFullscreenPatch {
         closeEvent = event;
     }
 
+    private static volatile Object pipAlwaysFlow;
+
+    /**
+     * A StateFlow that always reads true, for the PiP eligibility gate in
+     * com.x.media.playback.ui.b.b: X only registers PiP params when the background-playback
+     * state flow is true, which short videos never get (long ones do). Created by reflection
+     * because the coroutines classes are X's, obfuscated in name only at the type level here.
+     */
+    public static Object pipAlwaysFlow() {
+        Object flow = pipAlwaysFlow;
+        if (flow == null) {
+            try {
+                flow = Class.forName("kotlinx.coroutines.flow.StateFlowKt")
+                        .getMethod("MutableStateFlow", Object.class)
+                        .invoke(null, Boolean.TRUE);
+                pipAlwaysFlow = flow;
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+        return flow;
+    }
+
     // ---- internals ----
 
     private static boolean toggleFullscreen() {
