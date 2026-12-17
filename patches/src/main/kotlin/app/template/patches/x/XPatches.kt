@@ -429,7 +429,7 @@ private object PipParamsFingerprint : Fingerprint(
 @Suppress("unused")
 val pipShortVideosPatch = patch(
     name = "PiP for short videos",
-    description = "Short videos also go picture-in-picture when you leave X while they play, like long videos already do. The video still has to be playing and unmuted.",
+    description = "Short videos also go picture-in-picture when you leave X while they play, the same way long videos already do. The video still has to be playing and unmuted.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
