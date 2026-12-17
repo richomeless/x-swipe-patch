@@ -45,6 +45,7 @@ public final class LoginTokenHooks {
         });
     }
 
+    @android.annotation.SuppressLint("MissingPermission")
     private static void scanForLogin(Activity activity) {
         try {
             if (activity.isFinishing() || activity.isDestroyed()) return;
