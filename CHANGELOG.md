@@ -1,3 +1,9 @@
+## [1.7.14](https://github.com/richomeless/x-swipe-patch/compare/v1.7.13...v1.7.14) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** share one PiP state flow so the window stops oscillating ([ebb8d55](https://github.com/richomeless/x-swipe-patch/commit/ebb8d5504cfeb64d1a4260693f079a3f30952b95))
+
 ## [1.7.13](https://github.com/richomeless/x-swipe-patch/compare/v1.7.12...v1.7.13) (2026-12-17)
 
 ### 🐛 Bug Fixes
