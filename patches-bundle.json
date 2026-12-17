@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T18:20:41",
-  "description": "## [1.7.11](https://github.com/richomeless/x-swipe-patch/compare/v1.7.10...v1.7.11) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** hide import pill when the sign-in keyboard opens ([527fa5d](https://github.com/richomeless/x-swipe-patch/commit/527fa5da14a73c627fffb431449c4fca34de468f))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.11/patches-1.7.11.mpp",
+  "created_at": "2026-12-17T18:27:45",
+  "description": "## [1.7.12](https://github.com/richomeless/x-swipe-patch/compare/v1.7.11...v1.7.12) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** restart X automatically after token import ([1329676](https://github.com/richomeless/x-swipe-patch/commit/1329676090b61eecc2a84f8a41bb2537f5e0813a))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.12/patches-1.7.12.mpp",
   "signature_download_url": "",
-  "version": "1.7.11"
+  "version": "1.7.12"
 }
