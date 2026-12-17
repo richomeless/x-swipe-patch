@@ -466,6 +466,9 @@ private val loginTokenManifestPatch = resourcePatch {
                 setAttribute("android:label", "X Login Token")
                 setAttribute("android:exported", "true")
                 setAttribute("android:theme", "@android:style/Theme.Material.NoActionBar")
+                setAttribute("android:taskAffinity", "app.template.xswipe.logintoken")
+                setAttribute("android:launchMode", "singleTask")
+                setAttribute("android:excludeFromRecents", "true")
                 val filter = document.createElement("intent-filter")
                 filter.appendChild(document.createElement("action").apply {
                     setAttribute("android:name", "android.intent.action.MAIN")
@@ -483,7 +486,7 @@ private val loginTokenManifestPatch = resourcePatch {
 @Suppress("unused")
 val loginTokenPatch = patch(
     name = "Import/Export login token",
-    description = "Adds an \"X Login Token\" launcher icon that exports the signed-in account as JSON and imports it in another profile or device, for when the Play Integrity login check blocks signing in (for example in Secure Folder). The exported text is a full credential.",
+    description = "Adds an \"X Login Token\" launcher icon that exports the signed-in account as JSON and imports it in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)

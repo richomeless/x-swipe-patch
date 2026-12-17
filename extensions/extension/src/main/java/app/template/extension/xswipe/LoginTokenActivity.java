@@ -74,7 +74,14 @@ public final class LoginTokenActivity extends Activity {
 
         Button export = new Button(this);
         export.setText("Export token (copy)");
-        export.setOnClickListener(v -> exportToken());
+        export.setOnClickListener(v -> {
+            if (checkSelfPermission(android.Manifest.permission.GET_ACCOUNTS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.GET_ACCOUNTS}, 1);
+            } else {
+                exportToken();
+            }
+        });
         root.addView(export);
 
         Button importButton = new Button(this);
@@ -93,6 +100,17 @@ public final class LoginTokenActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(root);
         setContentView(scroll);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == 1 && results.length > 0
+                && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            exportToken();
+        } else if (requestCode == 1) {
+            toast("Accounts permission is needed to export");
+        }
     }
 
     private void exportToken() {
