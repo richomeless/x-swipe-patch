@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T18:06:43",
-  "description": "## [1.7.9](https://github.com/richomeless/x-swipe-patch/compare/v1.7.8...v1.7.9) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** account picker and X-themed token screen, import pill only on sign-in landing ([e4a8900](https://github.com/richomeless/x-swipe-patch/commit/e4a890024af0dcfe0cc809436da3216d53ebebb7))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.9/patches-1.7.9.mpp",
+  "created_at": "2026-12-17T18:14:37",
+  "description": "## [1.7.10](https://github.com/richomeless/x-swipe-patch/compare/v1.7.9...v1.7.10) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** import pill visibility and token screen margins ([1cc2a3e](https://github.com/richomeless/x-swipe-patch/commit/1cc2a3ed474665e422f614e617a2e2be7d960b8a))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.10/patches-1.7.10.mpp",
   "signature_download_url": "",
-  "version": "1.7.9"
+  "version": "1.7.10"
 }
