@@ -72,10 +72,7 @@ public final class SwipeSettings {
             toggle(reg, GROUP_VIDEO, ROTATION, "swipepatches_rotation_title", "swipepatches_rotation_summary", 400);
 
             group(reg, GROUP_AUDIO, "swipepatches_group_audio_title", "swipepatches_group_audio_summary", 200);
-            toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary",
-            "swipepatches_group_account_title", "swipepatches_group_account_summary",
-            "swipepatches_export_token_title", "swipepatches_export_token_summary",
-            "swipepatches_import_token_title", "swipepatches_import_token_summary", 100);
+            toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100);
 
             group(reg, GROUP_ACCOUNT, "swipepatches_group_account_title", "swipepatches_group_account_summary", 300);
             action(reg, GROUP_ACCOUNT, "swipepatches.account.export_token",
