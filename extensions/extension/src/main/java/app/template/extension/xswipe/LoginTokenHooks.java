@@ -1,0 +1,98 @@
+package app.template.extension.xswipe;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.Intent;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+/**
+ * Entry points for the login token screen without a launcher icon:
+ * an "Import login token" button overlaid on the sign-in screen, and an
+ * "Export login token" button overlaid on Piko's settings screen.
+ */
+public final class LoginTokenHooks {
+    private LoginTokenHooks() { }
+
+    private static final String TAG = "xswipe-login-token-button";
+
+    public static void install(Application app) {
+        app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityCreated(Activity a, Bundle b) { }
+            @Override public void onActivityStarted(Activity a) { }
+            @Override public void onActivityPaused(Activity a) { }
+            @Override public void onActivityStopped(Activity a) { }
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
+            @Override public void onActivityDestroyed(Activity a) { }
+
+            @Override
+            public void onActivityResumed(Activity activity) {
+                try {
+                    String name = activity.getClass().getName();
+                    if (name.endsWith("NewXSettingsActivity") || name.endsWith("PikoSettingsActivity")) {
+                        addButton(activity, "Export login token", "export");
+                        return;
+                    }
+                    if (activity instanceof LoginTokenActivity) return;
+                    View decor = activity.getWindow().getDecorView();
+                    decor.postDelayed(() -> scanForLogin(activity), 600);
+                    decor.postDelayed(() -> scanForLogin(activity), 1800);
+                } catch (Throwable ignored) { }
+            }
+        });
+    }
+
+    private static void scanForLogin(Activity activity) {
+        try {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            View decor = activity.getWindow().getDecorView();
+            if (decor.findViewWithTag(TAG) != null) return;
+            if (containsText(decor, "Enter your username") || containsText(decor, "Sign in to X")) {
+                addButton(activity, "Import login token", "import");
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    private static boolean containsText(View view, String needle) {
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            if (text != null && text.toString().contains(needle)) return true;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (containsText(group.getChildAt(i), needle)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static void addButton(Activity activity, String label, String mode) {
+        try {
+            ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+            if (decor.findViewWithTag(TAG) != null) return;
+            Button button = new Button(activity);
+            button.setTag(TAG);
+            button.setText(label);
+            button.setTextColor(Color.WHITE);
+            button.setBackgroundColor(0xFF1D9BF0);
+            float density = activity.getResources().getDisplayMetrics().density;
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+            params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            params.bottomMargin = (int) (96 * density);
+            button.setOnClickListener(v -> {
+                Intent intent = new Intent(activity, LoginTokenActivity.class);
+                intent.putExtra("mode", mode);
+                activity.startActivity(intent);
+            });
+            decor.addView(button, params);
+        } catch (Throwable ignored) { }
+    }
+}

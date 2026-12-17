@@ -464,19 +464,11 @@ private val loginTokenManifestPatch = resourcePatch {
             val activity = document.createElement("activity").apply {
                 setAttribute("android:name", "app.template.extension.xswipe.LoginTokenActivity")
                 setAttribute("android:label", "X Login Token")
-                setAttribute("android:exported", "true")
+                setAttribute("android:exported", "false")
                 setAttribute("android:theme", "@android:style/Theme.Material.NoActionBar")
                 setAttribute("android:taskAffinity", "app.template.xswipe.logintoken")
                 setAttribute("android:launchMode", "singleTask")
                 setAttribute("android:excludeFromRecents", "true")
-                val filter = document.createElement("intent-filter")
-                filter.appendChild(document.createElement("action").apply {
-                    setAttribute("android:name", "android.intent.action.MAIN")
-                })
-                filter.appendChild(document.createElement("category").apply {
-                    setAttribute("android:name", "android.intent.category.LAUNCHER")
-                })
-                appendChild(filter)
             }
             application.appendChild(activity)
         }
@@ -486,10 +478,17 @@ private val loginTokenManifestPatch = resourcePatch {
 @Suppress("unused")
 val loginTokenPatch = patch(
     name = "Import/Export login token",
-    description = "Adds an \"X Login Token\" launcher icon that exports the signed-in account as JSON and imports it in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential.",
+    description = "Exports the signed-in account as JSON from Piko settings and imports it from the sign-in screen in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch, loginTokenManifestPatch)
+
+    execute {
+        ApplicationOnCreateFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, Lapp/template/extension/xswipe/LoginTokenHooks;->install(Landroid/app/Application;)V"
+        )
+    }
 }
