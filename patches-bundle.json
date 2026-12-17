@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T17:20:18",
-  "description": "## [1.7.4](https://github.com/richomeless/x-swipe-patch/compare/v1.7.3...v1.7.4) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** request accounts permission for token export, own task for its screen ([270fd75](https://github.com/richomeless/x-swipe-patch/commit/270fd75342d4526aed2485bce76bc1685c5df191))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.4/patches-1.7.4.mpp",
+  "created_at": "2026-12-17T17:25:28",
+  "description": "## [1.7.5](https://github.com/richomeless/x-swipe-patch/compare/v1.7.4...v1.7.5) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** derive the account type from the package name for token export ([e7b1844](https://github.com/richomeless/x-swipe-patch/commit/e7b1844cd29ab8eea0c33ebd436846c2ba0154eb))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.5/patches-1.7.5.mpp",
   "signature_download_url": "",
-  "version": "1.7.4"
+  "version": "1.7.5"
 }
