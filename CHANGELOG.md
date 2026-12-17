@@ -1,3 +1,9 @@
+## [1.7.11](https://github.com/richomeless/x-swipe-patch/compare/v1.7.10...v1.7.11) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** hide import pill when the sign-in keyboard opens ([527fa5d](https://github.com/richomeless/x-swipe-patch/commit/527fa5da14a73c627fffb431449c4fca34de468f))
+
 ## [1.7.10](https://github.com/richomeless/x-swipe-patch/compare/v1.7.9...v1.7.10) (2026-12-17)
 
 ### 🐛 Bug Fixes
