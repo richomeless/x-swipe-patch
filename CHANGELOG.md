@@ -1,3 +1,10 @@
+## [1.7.2](https://github.com/richomeless/x-swipe-patch/compare/v1.7.1...v1.7.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** PiP for short videos uses the right flow name ([6b4f105](https://github.com/richomeless/x-swipe-patch/commit/6b4f1054a30ce9b4bce6ab54fe82f40345d6d03f))
+* **Twitter:** PiP gate flow uses the obfuscated coroutines name ([df63aaf](https://github.com/richomeless/x-swipe-patch/commit/df63aaf8c3a29c00694ee86b3380e0a07082289a))
+
 ## [1.7.1](https://github.com/richomeless/x-swipe-patch/compare/v1.7.0...v1.7.1) (2026-12-17)
 
 ### 🐛 Bug Fixes
