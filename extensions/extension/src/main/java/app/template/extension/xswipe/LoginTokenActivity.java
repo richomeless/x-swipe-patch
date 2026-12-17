@@ -28,7 +28,11 @@ import java.util.Iterator;
  */
 public final class LoginTokenActivity extends Activity {
 
-    private static final String ACCOUNT_TYPE = "com.twitter.android.auth.login";
+    // The Piko clone patch renames the account type to the new package name
+    // (com.twitter.android.piko.auth.login), so derive it at runtime.
+    private String accountType() {
+        return getPackageName() + ".auth.login";
+    }
     private static final String TOKEN_TYPE = "com.twitter.android.oauth.token";
     private static final String SECRET_TYPE = "com.twitter.android.oauth.token.secret";
     private static final String[] USER_DATA_KEYS = {
@@ -116,7 +120,7 @@ public final class LoginTokenActivity extends Activity {
     private void exportToken() {
         try {
             AccountManager am = AccountManager.get(this);
-            Account[] accounts = am.getAccountsByType(ACCOUNT_TYPE);
+            Account[] accounts = am.getAccountsByType(accountType());
             if (accounts.length == 0) {
                 toast("No signed-in X account in this profile");
                 return;
@@ -170,7 +174,7 @@ public final class LoginTokenActivity extends Activity {
                     userData.putString(key, data.optString(key));
                 }
             }
-            Account account = new Account(username, ACCOUNT_TYPE);
+            Account account = new Account(username, accountType());
             AccountManager am = AccountManager.get(this);
             boolean added = am.addAccountExplicitly(account, null, userData);
             if (!added) {
