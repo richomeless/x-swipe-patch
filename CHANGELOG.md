@@ -1,3 +1,9 @@
+## [1.7.9](https://github.com/richomeless/x-swipe-patch/compare/v1.7.8...v1.7.9) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** account picker and X-themed token screen, import pill only on sign-in landing ([e4a8900](https://github.com/richomeless/x-swipe-patch/commit/e4a890024af0dcfe0cc809436da3216d53ebebb7))
+
 ## [1.7.8](https://github.com/richomeless/x-swipe-patch/compare/v1.7.7...v1.7.8) (2026-12-17)
 
 ### 🐛 Bug Fixes
