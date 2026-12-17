@@ -272,10 +272,35 @@ public final class LoginTokenActivity extends Activity {
             am.setAuthToken(account, TOKEN_TYPE, token);
             am.setAuthToken(account, SECRET_TYPE, secret);
             text.setText("");
-            toast("Imported @" + username + ". Close and reopen X.");
+            toast("Imported @" + username + ". Restarting X…");
+            restartApp();
         } catch (Exception e) {
             toast("Import failed: " + e.getMessage());
         }
+    }
+
+    /** Relaunch X in a fresh process so it picks up the imported account. */
+    private void restartApp() {
+        try {
+            android.content.Intent launch = getPackageManager()
+                    .getLaunchIntentForPackage(getPackageName());
+            if (launch != null) {
+                launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                        | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                android.app.PendingIntent pending = android.app.PendingIntent.getActivity(
+                        this, 0, launch,
+                        android.app.PendingIntent.FLAG_CANCEL_CURRENT
+                                | android.app.PendingIntent.FLAG_IMMUTABLE);
+                android.app.AlarmManager alarm =
+                        (android.app.AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                alarm.set(android.app.AlarmManager.RTC,
+                        System.currentTimeMillis() + 600, pending);
+            }
+        } catch (Exception ignored) { }
+        new android.os.Handler(getMainLooper()).postDelayed(() -> {
+            finishAffinity();
+            System.exit(0);
+        }, 400);
     }
 
     private void toast(String message) {
