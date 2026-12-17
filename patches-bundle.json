@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T15:48:57",
-  "description": "## [1.6.7](https://github.com/richomeless/x-swipe-patch/compare/v1.6.6...v1.6.7) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** test update, describe swipe-down dismiss in the patch description ([7dd5bd2](https://github.com/richomeless/x-swipe-patch/commit/7dd5bd2efc9552fff0e96d5f54c6a224495e48a0))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.6.7/patches-1.6.7.mpp",
+  "created_at": "2026-12-17T04:19:41",
+  "description": "## [1.7.0](https://github.com/richomeless/x-swipe-patch/compare/v1.6.7...v1.7.0) (2026-12-17)\n\n### ✨ New Features\n\n* **Twitter:** add PiP for short videos patch ([7cb7f6e](https://github.com/richomeless/x-swipe-patch/commit/7cb7f6e892bb079d9dbf5795f8ffa6d8c4d96144))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.0/patches-1.7.0.mpp",
   "signature_download_url": "",
-  "version": "1.6.7"
+  "version": "1.7.0"
 }
