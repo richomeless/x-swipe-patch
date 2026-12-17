@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.5",
+  "version": "1.7.6",
   "patches": [
     {
       "name": "Ambient mode",
@@ -171,7 +171,7 @@
     },
     {
       "name": "Import/Export login token",
-      "description": "Adds an \"X Login Token\" launcher icon that exports the signed-in account as JSON and imports it in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential.",
+      "description": "Exports the signed-in account as JSON from Piko settings and imports it from the sign-in screen in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential.",
       "default": true,
       "category": null,
       "compatiblePackages": [

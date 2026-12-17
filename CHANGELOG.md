@@ -1,3 +1,9 @@
+## [1.7.6](https://github.com/richomeless/x-swipe-patch/compare/v1.7.5...v1.7.6) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** move login token entry points into settings and sign-in screens ([4930ecb](https://github.com/richomeless/x-swipe-patch/commit/4930ecb81ece786b85e0dff641480fed08690348))
+
 ## [1.7.5](https://github.com/richomeless/x-swipe-patch/compare/v1.7.4...v1.7.5) (2026-12-17)
 
 ### 🐛 Bug Fixes
