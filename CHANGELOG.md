@@ -1,3 +1,9 @@
+## [1.7.12](https://github.com/richomeless/x-swipe-patch/compare/v1.7.11...v1.7.12) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** restart X automatically after token import ([1329676](https://github.com/richomeless/x-swipe-patch/commit/1329676090b61eecc2a84f8a41bb2537f5e0813a))
+
 ## [1.7.11](https://github.com/richomeless/x-swipe-patch/compare/v1.7.10...v1.7.11) (2026-12-17)
 
 ### 🐛 Bug Fixes
