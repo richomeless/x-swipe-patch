@@ -1,3 +1,9 @@
+## [1.7.3](https://github.com/richomeless/x-swipe-patch/compare/v1.7.2...v1.7.3) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** add Import/Export login token patch ([82c3565](https://github.com/richomeless/x-swipe-patch/commit/82c35652445dbbd9815c23c6e52abd9dd3d98fe6))
+
 ## [1.7.2](https://github.com/richomeless/x-swipe-patch/compare/v1.7.1...v1.7.2) (2026-12-17)
 
 ### 🐛 Bug Fixes
