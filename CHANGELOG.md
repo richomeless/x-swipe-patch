@@ -1,3 +1,11 @@
+## [1.7.7](https://github.com/richomeless/x-swipe-patch/compare/v1.7.6...v1.7.7) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** login token rows inside Swipe Patches settings, import button at sign-in ([4eb1aca](https://github.com/richomeless/x-swipe-patch/commit/4eb1acaee66888fd56b8a96570889085e15b4a4e))
+* **Twitter:** repair audio toggle registration line ([6c51f0f](https://github.com/richomeless/x-swipe-patch/commit/6c51f0f5350baf33cc92b0e5648164c59c5adeca))
+* **Twitter:** silence accounts permission lint in sign-in scan ([101f7a1](https://github.com/richomeless/x-swipe-patch/commit/101f7a15cd2fd966cd8a1c6ac3c129b06a945f73))
+
 ## [1.7.6](https://github.com/richomeless/x-swipe-patch/compare/v1.7.5...v1.7.6) (2026-12-17)
 
 ### 🐛 Bug Fixes
