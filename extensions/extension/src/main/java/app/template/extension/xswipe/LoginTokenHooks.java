@@ -38,8 +38,9 @@ public final class LoginTokenHooks {
                     String name = activity.getClass().getName();
                     if (name.endsWith("SettingsActivity")) return;
                     View decor = activity.getWindow().getDecorView();
-                    decor.postDelayed(() -> scanForLogin(activity), 600);
-                    decor.postDelayed(() -> scanForLogin(activity), 1800);
+                    for (int delay = 400; delay <= 60000; delay += 800) {
+                        decor.postDelayed(() -> scanForLogin(activity), delay);
+                    }
                 } catch (Throwable ignored) { }
             }
         });
@@ -50,15 +51,40 @@ public final class LoginTokenHooks {
         try {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             View decor = activity.getWindow().getDecorView();
-            if (decor.findViewWithTag(TAG) != null) return;
-            // The sign-in screen is Compose, so its text is not in the view tree.
-            // No signed-in account means we are at sign-in: offer import there.
             android.accounts.AccountManager am = android.accounts.AccountManager.get(activity);
             boolean signedIn = am.getAccountsByType(activity.getPackageName() + ".auth.login").length > 0;
-            if (!signedIn) {
+            // Compose text is not in the view tree, but it is in the accessibility tree.
+            // Only the sign-in landing screen ("Continue with Phone") gets the pill;
+            // entering the normal username flow removes it.
+            boolean landing = !signedIn && accessibilityContains(decor, "Continue with Phone");
+            View existing = decor.findViewWithTag(TAG);
+            if (landing && existing == null) {
                 addButton(activity, "Import login token", "import");
+            } else if (!landing && existing != null) {
+                ((ViewGroup) decor).removeView(existing);
             }
         } catch (Throwable ignored) { }
+    }
+
+    private static boolean accessibilityContains(View decor, String needle) {
+        try {
+            android.view.accessibility.AccessibilityNodeInfo root = decor.createAccessibilityNodeInfo();
+            return nodeContains(root, needle);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static boolean nodeContains(android.view.accessibility.AccessibilityNodeInfo node, String needle) {
+        if (node == null) return false;
+        CharSequence text = node.getText();
+        if (text != null && text.toString().contains(needle)) return true;
+        CharSequence desc = node.getContentDescription();
+        if (desc != null && desc.toString().contains(needle)) return true;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            if (nodeContains(node.getChild(i), needle)) return true;
+        }
+        return false;
     }
 
     private static boolean containsText(View view, String needle) {

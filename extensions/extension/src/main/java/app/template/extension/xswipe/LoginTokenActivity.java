@@ -50,34 +50,79 @@ public final class LoginTokenActivity extends Activity {
     };
 
     private EditText text;
+    private LinearLayout accountList;
+    private Account selectedAccount;
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
+    }
+
+    private android.graphics.drawable.GradientDrawable pill(int color, int strokeColor) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(100));
+        if (strokeColor != 0) d.setStroke(dp(1), strokeColor);
+        return d;
+    }
+
+    private Button pillButton(String label, boolean filled) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(16);
+        b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        b.setTextColor(filled ? Color.BLACK : Color.WHITE);
+        b.setBackground(pill(filled ? Color.WHITE : Color.BLACK, filled ? 0 : 0xFF536471));
+        b.setPadding(dp(24), dp(12), dp(24), dp(12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(12);
+        b.setLayoutParams(lp);
+        return b;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(Color.BLACK);
+        getWindow().setNavigationBarColor(Color.BLACK);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        root.setPadding(pad, pad, pad, pad);
+        root.setFitsSystemWindows(true);
+        root.setPadding(dp(24), dp(24), dp(24), dp(24));
 
         TextView title = new TextView(this);
-        title.setText("X login token");
+        title.setText("Login token");
         title.setTextColor(Color.WHITE);
-        title.setTextSize(24);
+        title.setTextSize(28);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView note = new TextView(this);
-        note.setText("Export copies the signed-in account as JSON. Import reads JSON from the "
-                + "box below (or the clipboard) and adds the account, then reopen X.\n\n"
+        note.setText("Export copies the selected account as JSON. Import adds an account "
+                + "from exported JSON, then reopen X.\n\n"
                 + "The exported text is a full credential: never send it to anyone, "
                 + "and clear the clipboard after importing.");
-        note.setTextColor(Color.LTGRAY);
-        note.setPadding(0, pad / 2, 0, pad);
+        note.setTextColor(0xFF71767B);
+        note.setTextSize(15);
+        note.setPadding(0, dp(12), 0, dp(8));
         root.addView(note);
 
-        Button export = new Button(this);
-        export.setText("Export token (copy)");
+        TextView pickLabel = new TextView(this);
+        pickLabel.setText("Account to export");
+        pickLabel.setTextColor(Color.WHITE);
+        pickLabel.setTextSize(17);
+        pickLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        pickLabel.setPadding(0, dp(16), 0, dp(4));
+        root.addView(pickLabel);
+
+        accountList = new LinearLayout(this);
+        accountList.setOrientation(LinearLayout.VERTICAL);
+        root.addView(accountList);
+
+        Button export = pillButton("Export token", true);
         export.setOnClickListener(v -> {
             if (checkSelfPermission(android.Manifest.permission.GET_ACCOUNTS)
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -88,22 +133,57 @@ public final class LoginTokenActivity extends Activity {
         });
         root.addView(export);
 
-        Button importButton = new Button(this);
-        importButton.setText("Import token");
+        Button importButton = pillButton("Import token", false);
         importButton.setOnClickListener(v -> importToken());
         root.addView(importButton);
 
         text = new EditText(this);
         text.setHint("Paste exported JSON here, or leave empty to use the clipboard");
         text.setTextColor(Color.WHITE);
-        text.setHintTextColor(Color.GRAY);
+        text.setHintTextColor(0xFF71767B);
+        text.setTextSize(14);
         text.setGravity(Gravity.TOP);
-        text.setMinLines(6);
+        text.setMinLines(5);
+        text.setBackground(pill(Color.BLACK, 0xFF536471));
+        text.setPadding(dp(16), dp(12), dp(16), dp(12));
+        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        textLp.topMargin = dp(16);
+        text.setLayoutParams(textLp);
         root.addView(text);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(root);
-        setContentView(scroll);
+        setContentView(root);
+        refreshAccounts();
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    private void refreshAccounts() {
+        accountList.removeAllViews();
+        try {
+            Account[] accounts = AccountManager.get(this).getAccountsByType(accountType());
+            if (accounts.length == 0) {
+                TextView empty = new TextView(this);
+                empty.setText("No signed-in account in this profile");
+                empty.setTextColor(0xFF71767B);
+                empty.setPadding(0, dp(8), 0, dp(8));
+                accountList.addView(empty);
+                selectedAccount = null;
+                return;
+            }
+            if (selectedAccount == null) selectedAccount = accounts[0];
+            for (Account account : accounts) {
+                boolean selected = account.name.equals(selectedAccount.name);
+                Button row = pillButton("@" + account.name + (selected ? "  ✓" : ""), selected);
+                row.setGravity(Gravity.CENTER);
+                row.setOnClickListener(v -> {
+                    selectedAccount = account;
+                    refreshAccounts();
+                });
+                accountList.addView(row);
+            }
+        } catch (Exception e) {
+            toast("Could not list accounts: " + e.getMessage());
+        }
     }
 
     @Override
@@ -111,6 +191,7 @@ public final class LoginTokenActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == 1 && results.length > 0
                 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            refreshAccounts();
             exportToken();
         } else if (requestCode == 1) {
             toast("Accounts permission is needed to export");
@@ -125,7 +206,7 @@ public final class LoginTokenActivity extends Activity {
                 toast("No signed-in X account in this profile");
                 return;
             }
-            Account account = accounts[0];
+            Account account = selectedAccount != null ? selectedAccount : accounts[0];
             JSONObject json = new JSONObject();
             json.put("username", account.name);
             json.put("token", am.peekAuthToken(account, TOKEN_TYPE));
