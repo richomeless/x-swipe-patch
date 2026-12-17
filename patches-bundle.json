@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T04:19:41",
-  "description": "## [1.7.0](https://github.com/richomeless/x-swipe-patch/compare/v1.6.7...v1.7.0) (2026-12-17)\n\n### ✨ New Features\n\n* **Twitter:** add PiP for short videos patch ([7cb7f6e](https://github.com/richomeless/x-swipe-patch/commit/7cb7f6e892bb079d9dbf5795f8ffa6d8c4d96144))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.0/patches-1.7.0.mpp",
+  "created_at": "2026-12-17T04:27:28",
+  "description": "## [1.7.1](https://github.com/richomeless/x-swipe-patch/compare/v1.7.0...v1.7.1) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** describe the PiP patch for short videos ([8075b0c](https://github.com/richomeless/x-swipe-patch/commit/8075b0c02c096df374a23b6e5cdb9a70db1b3059))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.1/patches-1.7.1.mpp",
   "signature_download_url": "",
-  "version": "1.7.0"
+  "version": "1.7.1"
 }
