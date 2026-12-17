@@ -515,8 +515,7 @@ val pipShortVideosPatch = patch(
             0,
             """
                 const/4 p2, 0x1
-                sget-object p3, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-                invoke-static {p3}, Lkotlinx/coroutines/flow/f3;->c(Ljava/lang/Object;)Lkotlinx/coroutines/flow/e3;
+                invoke-static {}, $EXTENSION_CLASS;->pipFlow()Ljava/lang/Object;
                 move-result-object p3
                 check-cast p3, Lkotlinx/coroutines/flow/c3;
             """

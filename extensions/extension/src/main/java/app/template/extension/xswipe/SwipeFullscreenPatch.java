@@ -76,6 +76,25 @@ public final class SwipeFullscreenPatch {
     // ---- called from injected smali ----
 
     /** XApplication.onCreate start. */
+    private static Object pipFlow;
+
+    /**
+     * One shared always-true StateFlow for the PiP gate. Creating a new flow on every
+     * recomposition restarted PiP registration repeatedly and made the PiP window
+     * oscillate between portrait and landscape aspect ratios.
+     */
+    public static Object pipFlow() {
+        if (pipFlow == null) {
+            try {
+                Class<?> factory = Class.forName("kotlinx.coroutines.flow.f3");
+                pipFlow = factory.getMethod("c", Object.class).invoke(null, Boolean.TRUE);
+            } catch (Throwable t) {
+                return null;
+            }
+        }
+        return pipFlow;
+    }
+
     public static void install(Application app) {
         try {
             app.registerActivityLifecycleCallbacks(new Lifecycle());
