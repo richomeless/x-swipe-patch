@@ -1,3 +1,9 @@
+## [1.7.10](https://github.com/richomeless/x-swipe-patch/compare/v1.7.9...v1.7.10) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** import pill visibility and token screen margins ([1cc2a3e](https://github.com/richomeless/x-swipe-patch/commit/1cc2a3ed474665e422f614e617a2e2be7d960b8a))
+
 ## [1.7.9](https://github.com/richomeless/x-swipe-patch/compare/v1.7.8...v1.7.9) (2026-12-17)
 
 ### 🐛 Bug Fixes
