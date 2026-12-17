@@ -1,3 +1,9 @@
+## [1.7.13](https://github.com/richomeless/x-swipe-patch/compare/v1.7.12...v1.7.13) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** disable video player scrolling inside the swipe patch ([b7f66ac](https://github.com/richomeless/x-swipe-patch/commit/b7f66acbb4d1e8c7e99ba398e4b7692e2bc7c81f))
+
 ## [1.7.12](https://github.com/richomeless/x-swipe-patch/compare/v1.7.11...v1.7.12) (2026-12-17)
 
 ### 🐛 Bug Fixes
