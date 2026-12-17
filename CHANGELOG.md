@@ -1,3 +1,9 @@
+## [1.7.1](https://github.com/richomeless/x-swipe-patch/compare/v1.7.0...v1.7.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** describe the PiP patch for short videos ([8075b0c](https://github.com/richomeless/x-swipe-patch/commit/8075b0c02c096df374a23b6e5cdb9a70db1b3059))
+
 ## [1.7.0](https://github.com/richomeless/x-swipe-patch/compare/v1.6.7...v1.7.0) (2026-12-17)
 
 ### ✨ New Features
