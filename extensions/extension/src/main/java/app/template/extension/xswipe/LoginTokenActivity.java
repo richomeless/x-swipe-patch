@@ -90,8 +90,10 @@ public final class LoginTokenActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK);
-        root.setFitsSystemWindows(true);
-        root.setPadding(dp(24), dp(24), dp(24), dp(24));
+        int statusBar = 0;
+        int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        if (resId > 0) statusBar = getResources().getDimensionPixelSize(resId);
+        root.setPadding(dp(24), statusBar + dp(16), dp(24), dp(24));
 
         TextView title = new TextView(this);
         title.setText("Login token");
@@ -144,7 +146,11 @@ public final class LoginTokenActivity extends Activity {
         text.setTextSize(14);
         text.setGravity(Gravity.TOP);
         text.setMinLines(5);
-        text.setBackground(pill(Color.BLACK, 0xFF536471));
+        android.graphics.drawable.GradientDrawable box = new android.graphics.drawable.GradientDrawable();
+        box.setColor(Color.BLACK);
+        box.setCornerRadius(dp(16));
+        box.setStroke(dp(1), 0xFF536471);
+        text.setBackground(box);
         text.setPadding(dp(16), dp(12), dp(16), dp(12));
         LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
