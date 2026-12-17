@@ -10,7 +10,9 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.resourcePatch
+import org.w3c.dom.Element
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -452,4 +454,39 @@ val pipShortVideosPatch = patch(
             """
         )
     }
+}
+
+/** Adds the LoginTokenActivity launcher entry. Not selectable on its own. */
+private val loginTokenManifestPatch = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { document ->
+            val application = document.getElementsByTagName("application").item(0) as Element
+            val activity = document.createElement("activity").apply {
+                setAttribute("android:name", "app.template.extension.xswipe.LoginTokenActivity")
+                setAttribute("android:label", "X Login Token")
+                setAttribute("android:exported", "true")
+                setAttribute("android:theme", "@android:style/Theme.Material.NoActionBar")
+                val filter = document.createElement("intent-filter")
+                filter.appendChild(document.createElement("action").apply {
+                    setAttribute("android:name", "android.intent.action.MAIN")
+                })
+                filter.appendChild(document.createElement("category").apply {
+                    setAttribute("android:name", "android.intent.category.LAUNCHER")
+                })
+                appendChild(filter)
+            }
+            application.appendChild(activity)
+        }
+    }
+}
+
+@Suppress("unused")
+val loginTokenPatch = patch(
+    name = "Import/Export login token",
+    description = "Adds an \"X Login Token\" launcher icon that exports the signed-in account as JSON and imports it in another profile or device, for when the Play Integrity login check blocks signing in (for example in Secure Folder). The exported text is a full credential.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch, loginTokenManifestPatch)
 }
