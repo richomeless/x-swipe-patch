@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.document
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -81,6 +82,64 @@ private val xExtensionPatch = bytecodePatch {
     extendWith("extensions/extension.mpe")
 }
 
+
+/**
+ * Compose VerticalPager implementation (merged into a repackaged holder whose name moves
+ * between releases), matched by its stable parameter roles and Orientation.Vertical,
+ * following Piko's "Disable video player scrolling" approach.
+ */
+private object VerticalPagerFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(
+        "Landroidx/compose/foundation/pager/",
+        "Landroidx/compose/ui/Modifier;",
+        "Landroidx/compose/foundation/layout/",
+        "Landroidx/compose/foundation/pager/",
+        "I",
+        "Landroidx/compose/ui/",
+        "Landroidx/compose/foundation/gestures/snapping/",
+        "Z",
+        "Lkotlin/jvm/functions/Function1;",
+        "L",
+        "Landroidx/compose/foundation/gestures/snapping/",
+        "Landroidx/compose/foundation/",
+        "Lkotlin/jvm/functions/Function4;",
+        "Landroidx/compose/runtime/Composer;",
+        "I",
+        "I",
+        "I",
+    ),
+    filters = listOf(
+        fieldAccess(
+            opcode = com.android.tools.smali.dexlib2.Opcode.SGET_OBJECT,
+            definingClass = "Landroidx/compose/foundation/gestures/",
+            name = "Vertical"
+        )
+    ),
+    custom = { method, _ ->
+        method.parameterTypes[9].startsWith("Landroidx/compose/ui/input/nestedscroll/") ||
+            method.parameterTypes[9].startsWith("Landroidx/compose/foundation/pager/")
+    },
+)
+
+/** Force userScrollEnabled=false on the video VerticalPager. Silent, part of the swipe patch. */
+private fun disableVideoPlayerScrolling() {
+    val method = VerticalPagerFingerprint.method
+    val paramSlots = method.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 }
+    val p0 = method.implementation!!.registerCount - paramSlots
+    val boolIndex = method.parameterTypes.indexOfFirst { it == "Z" }
+    val scrollRegister = p0 + boolIndex
+    val maskRegister = p0 + method.parameterTypes.lastIndex
+    method.addInstructions(
+        0,
+        """
+            const/4 v$scrollRegister, 0x0
+            const v0, -0x101
+            and-int v$maskRegister, v$maskRegister, v0
+        """
+    )
+}
+
 @Suppress("unused")
 val swipeFullscreenPatch = patch(
     name = "Swipe to fullscreen",
@@ -116,6 +175,9 @@ val swipeFullscreenPatch = patch(
                 invoke-static {p1}, $EXTENSION_CLASS;->setCloseEvent(Ljava/lang/Object;)V
             """
         )
+
+        // 3) Disable vertical video-player scrolling (no next-video swipe in the viewer).
+        disableVideoPlayerScrolling()
     }
 }
 
