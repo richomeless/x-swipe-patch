@@ -56,9 +56,12 @@ public final class LoginTokenHooks {
             // Compose text is not in the view tree, but it is in the accessibility tree.
             // Only the sign-in landing screen ("Continue with Phone") gets the pill;
             // entering the normal username flow removes it.
-            boolean usernameFlow = accessibilityContains(decor, "Enter your username")
-                    || accessibilityContains(decor, "Forgot password");
-            boolean landing = !signedIn && !usernameFlow;
+            // Entering the normal username flow opens the keyboard; the landing
+            // screen has none. Fixed pill on the landing, gone with the keyboard.
+            android.graphics.Rect frame = new android.graphics.Rect();
+            decor.getWindowVisibleDisplayFrame(frame);
+            boolean keyboardOpen = frame.height() < decor.getHeight() * 0.75;
+            boolean landing = !signedIn && !keyboardOpen;
             View existing = decor.findViewWithTag(TAG);
             if (landing && existing == null) {
                 addButton(activity, "Import login token", "import");
