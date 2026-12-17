@@ -437,14 +437,16 @@ val pipShortVideosPatch = patch(
     dependsOn(xExtensionPatch)
 
     execute {
-        // Allow PiP for this media and feed the gate a background state that always reads true.
+        // Allow PiP for this media and feed the gate a background state that always reads true
+        // (f3.c is MutableStateFlow(Boolean.TRUE); coroutines names are obfuscated in X).
         // The muted and playing checks inside stay, so paused or muted videos and off-screen
         // pages still do not register PiP.
         PipParamsFingerprint.method.addInstructions(
             0,
             """
                 const/4 p2, 0x1
-                invoke-static {}, $EXTENSION_CLASS;->pipAlwaysFlow()Ljava/lang/Object;
+                sget-object p3, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+                invoke-static {p3}, Lkotlinx/coroutines/flow/f3;->c(Ljava/lang/Object;)Lkotlinx/coroutines/flow/e3;
                 move-result-object p3
                 check-cast p3, Lkotlinx/coroutines/flow/c3;
             """
