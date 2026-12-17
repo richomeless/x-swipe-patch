@@ -518,6 +518,11 @@ val pipShortVideosPatch = patch(
                 invoke-static {}, $EXTENSION_CLASS;->pipFlow()Ljava/lang/Object;
                 move-result-object p3
                 check-cast p3, Lkotlinx/coroutines/flow/c3;
+                invoke-static {p4}, $EXTENSION_CLASS;->pipAspect(Ljava/lang/Float;)Ljava/lang/Float;
+                move-result-object p4
+                invoke-static {p5}, $EXTENSION_CLASS;->pipSize(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object p5
+                check-cast p5, Landroidx/compose/ui/unit/l;
             """
         )
     }

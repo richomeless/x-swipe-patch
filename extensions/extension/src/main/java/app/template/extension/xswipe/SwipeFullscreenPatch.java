@@ -95,6 +95,45 @@ public final class SwipeFullscreenPatch {
         return pipFlow;
     }
 
+    private static Object pipSize;
+    private static long pipSizeArea;
+    private static long pipSizeAt;
+    private static Float pipAspect;
+    private static long pipAspectAt;
+
+    /**
+     * The PiP source rect is built from the composition size. Once PiP opens, that size
+     * becomes the PiP window itself, so the rect feeds back and the window oscillates
+     * between portrait and landscape. Keep the first full-size value while it is fresh;
+     * a much smaller size is the PiP window talking, not the viewer.
+     */
+    public static Object pipSize(Object size) {
+        if (size == null) return null;
+        try {
+            long w = ((Number) size.getClass().getMethod("f").invoke(size)).longValue();
+            long h = ((Number) size.getClass().getMethod("c").invoke(size)).longValue();
+            long area = w * h;
+            long now = System.currentTimeMillis();
+            if (pipSize == null || now - pipSizeAt > 15000 || area >= pipSizeArea * 0.5) {
+                pipSize = size;
+                pipSizeArea = area;
+                pipSizeAt = now;
+            }
+            return pipSize;
+        } catch (Throwable t) {
+            return size;
+        }
+    }
+
+    public static Float pipAspect(Float aspect) {
+        long now = System.currentTimeMillis();
+        if (aspect != null && (pipAspect == null || now - pipAspectAt > 15000)) {
+            pipAspect = aspect;
+            pipAspectAt = now;
+        }
+        return pipAspect != null && now - pipAspectAt <= 15000 ? pipAspect : aspect;
+    }
+
     public static void install(Application app) {
         try {
             app.registerActivityLifecycleCallbacks(new Lifecycle());
