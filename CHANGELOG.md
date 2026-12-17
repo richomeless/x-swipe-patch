@@ -1,3 +1,9 @@
+## [1.7.5](https://github.com/richomeless/x-swipe-patch/compare/v1.7.4...v1.7.5) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** derive the account type from the package name for token export ([e7b1844](https://github.com/richomeless/x-swipe-patch/commit/e7b1844cd29ab8eea0c33ebd436846c2ba0154eb))
+
 ## [1.7.4](https://github.com/richomeless/x-swipe-patch/compare/v1.7.3...v1.7.4) (2026-12-17)
 
 ### 🐛 Bug Fixes
