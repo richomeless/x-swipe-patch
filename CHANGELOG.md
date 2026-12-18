@@ -1,3 +1,9 @@
+## [1.7.17](https://github.com/richomeless/x-swipe-patch/compare/v1.7.16...v1.7.17) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** zoom guard blocks enter swipe only, dismiss keeps working ([5d34dd1](https://github.com/richomeless/x-swipe-patch/commit/5d34dd1fde30aa9eb35dcf037f9df6f32809f77f))
+
 ## [1.7.16](https://github.com/richomeless/x-swipe-patch/compare/v1.7.15...v1.7.16) (2026-12-18)
 
 ### 🐛 Bug Fixes
