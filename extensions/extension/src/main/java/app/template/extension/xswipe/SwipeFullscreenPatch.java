@@ -677,8 +677,7 @@ public final class SwipeFullscreenPatch {
                     }
                     boolean menuOpen = overlayShowing(a);   // popup / dialog open: leave the touch to it
                     if (menuOpen) dbg("down: menu/popup open, swipe ignored");
-                    tracking = !doubleTapGesture && !menuOpen && downTime > zoomGuardUntil;
-                    if (downTime <= zoomGuardUntil) dbg("down: zoom guard, swipe ignored");
+                    tracking = !doubleTapGesture && !menuOpen;
                     menuProbe = 0;
                     gestureId++;
                     if (tracking) probeMenu(a);   // the three-dot bottom sheet is drawn inside the window
@@ -731,6 +730,13 @@ public final class SwipeFullscreenPatch {
                     if (!landscape) m = dy < 0 ? ENTER : DISMISS;
                     else m = dy > 0 ? EXIT : NONE;
                     if (m == NONE) { cleanup(); return false; }
+                    // Zoom guard blocks only the fullscreen-enter swipe over a zoomed
+                    // video; swipe-down dismiss must keep working right after zooming.
+                    if (m == ENTER && downTime <= zoomGuardUntil) {
+                        dbg("move: zoom guard, enter swipe ignored");
+                        cleanup();
+                        return false;
+                    }
                     if (handlerRef == null || handlerRef.get() == null) {
                         // the video viewer was never opened in this session: this is not the viewer
                         cleanup();
