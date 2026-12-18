@@ -606,6 +606,7 @@ public final class SwipeFullscreenPatch {
         private long downTime, lastUpTime;
         private float lastUpX, lastUpY;
         private boolean doubleTapGesture;
+        private long zoomGuardUntil;   // after a double-tap zoom, leave swipes to X for a while
         private boolean canToggle;
         private long firstMoveTime;   // when the finger first left the touch slop (0 = not yet)
         private int gestureId;
@@ -670,10 +671,14 @@ public final class SwipeFullscreenPatch {
                             && Math.hypot(downX - lastUpX, downY - lastUpY)
                             <= ViewConfiguration.get(a).getScaledDoubleTapSlop();
                     lastUpTime = 0;
-                    if (doubleTapGesture) dbg("down: treated as double-tap, swipe ignored");
+                    if (doubleTapGesture) {
+                        dbg("down: treated as double-tap, swipe ignored");
+                        zoomGuardUntil = downTime + 4000;
+                    }
                     boolean menuOpen = overlayShowing(a);   // popup / dialog open: leave the touch to it
                     if (menuOpen) dbg("down: menu/popup open, swipe ignored");
-                    tracking = !doubleTapGesture && !menuOpen;   // double-tap then drag = zoom: leave it to X
+                    tracking = !doubleTapGesture && !menuOpen && downTime > zoomGuardUntil;
+                    if (downTime <= zoomGuardUntil) dbg("down: zoom guard, swipe ignored");
                     menuProbe = 0;
                     gestureId++;
                     if (tracking) probeMenu(a);   // the three-dot bottom sheet is drawn inside the window
@@ -682,8 +687,11 @@ public final class SwipeFullscreenPatch {
                     return false;
 
                 case MotionEvent.ACTION_POINTER_DOWN:
-                    if (dragging) return true;
-                    cleanup();
+                    // A second finger means pinch zoom, not our swipe: restore the
+                    // surface exactly and hand the whole gesture back to X.
+                    if (dragging) abort();
+                    else cleanup();
+                    zoomGuardUntil = e.getEventTime() + 4000;
                     return false;
 
                 case MotionEvent.ACTION_MOVE: {
