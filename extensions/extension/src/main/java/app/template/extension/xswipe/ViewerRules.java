@@ -52,7 +52,11 @@ final class ViewerRules {
         float cy = loc[1] + h * v.getScaleY() / 2f - v.getTranslationY();
         float tolY = (dh > dw && w >= dw * FULL_WIDTH && h < dh * FULL_HEIGHT)
                 ? CENTER_TOL_Y_WIDE : CENTER_TOL;
-        return Math.abs(cx - dw / 2f) <= dw * CENTER_TOL && Math.abs(cy - dh / 2f) <= dh * tolY;
+        // A zoomed video is wider than the window and its centre sits off-axis
+        // (device log 2026-12-18: 1399 wide in a 1220 window, centre 89px off,
+        // just past the 7% tolerance), which made swipe-down dismiss dead after zoom.
+        float tolX = w > dw ? CENTER_TOL_Y_WIDE : CENTER_TOL;
+        return Math.abs(cx - dw / 2f) <= dw * tolX && Math.abs(cy - dh / 2f) <= dh * tolY;
     }
 
     /** Debug: one log line per surface of the window, to see why none was accepted. */
