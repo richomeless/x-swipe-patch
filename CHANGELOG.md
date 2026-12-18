@@ -1,3 +1,9 @@
+## [1.7.16](https://github.com/richomeless/x-swipe-patch/compare/v1.7.15...v1.7.16) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** leave pinch and double-tap zoom gestures to X ([30cafc6](https://github.com/richomeless/x-swipe-patch/commit/30cafc610cef550e8e43b2ea3d4754a342cce044))
+
 ## [1.7.15](https://github.com/richomeless/x-swipe-patch/compare/v1.7.14...v1.7.15) (2026-12-17)
 
 ### 🐛 Bug Fixes
