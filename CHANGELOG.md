@@ -1,3 +1,9 @@
+## [1.7.18](https://github.com/richomeless/x-swipe-patch/compare/v1.7.17...v1.7.18) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** accept zoomed viewer surface wider than the window ([2cc98e6](https://github.com/richomeless/x-swipe-patch/commit/2cc98e614354cdf9fdbdbaf60602e541b46e43f0))
+
 ## [1.7.17](https://github.com/richomeless/x-swipe-patch/compare/v1.7.16...v1.7.17) (2026-12-18)
 
 ### 🐛 Bug Fixes
