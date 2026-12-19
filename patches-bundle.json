@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T15:54:34",
-  "description": "## [1.7.18](https://github.com/richomeless/x-swipe-patch/compare/v1.7.17...v1.7.18) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** accept zoomed viewer surface wider than the window ([2cc98e6](https://github.com/richomeless/x-swipe-patch/commit/2cc98e614354cdf9fdbdbaf60602e541b46e43f0))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.18/patches-1.7.18.mpp",
+  "created_at": "2026-12-19T01:42:45",
+  "description": "## [1.7.19](https://github.com/richomeless/x-swipe-patch/compare/v1.7.18...v1.7.19) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** leave landscape scrolling to X when not fullscreen ([49f33df](https://github.com/richomeless/x-swipe-patch/commit/49f33df56c080f02c3a3f5e793a9265048dd1ef0))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.19/patches-1.7.19.mpp",
   "signature_download_url": "",
-  "version": "1.7.18"
+  "version": "1.7.19"
 }
