@@ -1,3 +1,9 @@
+## [1.7.20](https://github.com/richomeless/x-swipe-patch/compare/v1.7.19...v1.7.20) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** swipe only while the video viewer is open ([5fa2898](https://github.com/richomeless/x-swipe-patch/commit/5fa289841abb375a6fb16f8b5555a7f2df39592b))
+
 ## [1.7.19](https://github.com/richomeless/x-swipe-patch/compare/v1.7.18...v1.7.19) (2026-12-19)
 
 ### 🐛 Bug Fixes
