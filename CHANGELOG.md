@@ -1,3 +1,9 @@
+## [1.7.19](https://github.com/richomeless/x-swipe-patch/compare/v1.7.18...v1.7.19) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** leave landscape scrolling to X when not fullscreen ([49f33df](https://github.com/richomeless/x-swipe-patch/commit/49f33df56c080f02c3a3f5e793a9265048dd1ef0))
+
 ## [1.7.18](https://github.com/richomeless/x-swipe-patch/compare/v1.7.17...v1.7.18) (2026-12-18)
 
 ### 🐛 Bug Fixes
