@@ -43,7 +43,10 @@ final class ViewerRules {
         if (dw <= 0 || dh <= 0 || !v.isShown()) return false;
         int w = v.getWidth(), h = v.getHeight();
         if (w <= 0 || h <= 0) return false;
-        if (!(w >= dw * FULL_WIDTH || h >= dh * FULL_HEIGHT)) return false;
+        // Full height alone also matches a tall inline video on the post page
+        // (device log 2026-12-19: 1163x2513 inset in a 1220x2712 window), where
+        // the swipe must not run at all. Height only counts in landscape.
+        if (!(w >= dw * FULL_WIDTH || (dh < dw && h >= dh * FULL_HEIGHT))) return false;
 
         int[] loc = new int[2];
         v.getLocationInWindow(loc);

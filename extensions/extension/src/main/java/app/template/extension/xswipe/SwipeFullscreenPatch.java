@@ -61,6 +61,8 @@ public final class SwipeFullscreenPatch {
     private static volatile Object handlerStrong;
     private static volatile Object fullscreenEvent;
     private static volatile Object closeEvent;
+    /** True while X's video viewer is open, from its own handler lifecycle. */
+    private static volatile boolean viewerOpen;
     private static Method function1Invoke;
 
     private static WeakReference<Activity> currentActivity = new WeakReference<>(null);
@@ -154,6 +156,21 @@ public final class SwipeFullscreenPatch {
     public static void register(Object handler) {
         handlerStrong = handler;
         handlerRef = new WeakReference<>(handler);
+        viewerOpen = true;
+        dbg("viewer: handler registered, viewer open");
+    }
+
+    /** Every event the viewer's handler receives; close events mark the viewer closed. */
+    public static void onViewerEvent(Object handler, Object event) {
+        if (handler != handlerStrong || event == null) return;
+        String name = event.getClass().getName();
+        if (name.endsWith(".b7") || name.endsWith(".d7")) {
+            viewerOpen = false;
+            dbg("viewer: close event " + name + ", viewer closed");
+        } else if (!viewerOpen) {
+            viewerOpen = true;
+            dbg("viewer: event " + name + ", viewer open");
+        }
     }
 
     /**
@@ -730,6 +747,11 @@ public final class SwipeFullscreenPatch {
                     if (!landscape) m = dy < 0 ? ENTER : DISMISS;
                     else m = dy > 0 ? EXIT : NONE;
                     if (m == NONE) { cleanup(); return false; }
+                    if (!viewerOpen) {
+                        dbg("move: viewer not open, swipe left to X");
+                        cleanup();
+                        return false;
+                    }
                     // Zoom guard blocks only the fullscreen-enter swipe over a zoomed
                     // video; swipe-down dismiss must keep working right after zooming.
                     if (m == ENTER && downTime <= zoomGuardUntil) {
