@@ -755,6 +755,13 @@ public final class SwipeFullscreenPatch {
                         cleanup();
                         return false;
                     }
+                    // In landscape without true fullscreen (post UI still around the
+                    // video), a downward swipe is X's own scrolling, not our exit swipe.
+                    if (m == EXIT && g.primary.getHeight() < decor.getHeight() * 0.9f) {
+                        dbg("move: landscape but not fullscreen, scroll left to X");
+                        cleanup();
+                        return false;
+                    }
                     dbg("drag start mode=" + m + " surface=" + g.primary.getClass().getSimpleName()
                             + " " + g.primary.getWidth() + "x" + g.primary.getHeight());
                     mode = m;
