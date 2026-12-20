@@ -1,3 +1,9 @@
+## [1.7.21](https://github.com/richomeless/x-swipe-patch/compare/v1.7.20...v1.7.21) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** stop ambient polling while viewer is closed ([8ccca1e](https://github.com/richomeless/x-swipe-patch/commit/8ccca1eb5b790139b57421dc2a3f79440fbe74b9))
+
 ## [1.7.20](https://github.com/richomeless/x-swipe-patch/compare/v1.7.19...v1.7.20) (2026-12-19)
 
 ### 🐛 Bug Fixes
