@@ -383,7 +383,7 @@ private val swipeSettingsStringsPatch = resourcePatch {
 
 @Suppress("unused")
 val swipePatchesSettingsPatch = patch(
-    name = "Swipe Patches settings",
+    name = "Patch settings",
     description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
     default = true
 ) {
