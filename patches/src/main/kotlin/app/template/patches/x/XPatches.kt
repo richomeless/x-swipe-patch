@@ -282,6 +282,7 @@ private fun audioFocusCallOf(instruction: Any): AudioFocusCall? {
     return AUDIO_FOCUS_CALLS.firstOrNull { it.name == reference.name && it.parameters == parameters }
 }
 
+/* Disabled 2026-12-21 at user request: removed from Morphe list; kept for possible revival.
 @Suppress("unused")
 val keepAudioPlayingPatch = patch(
     name = "Keep audio playing",
@@ -338,6 +339,8 @@ val keepAudioPlayingPatch = patch(
         check(replaced > 0) { "Keep audio playing: no AudioManager audio-focus call found in this X version" }
     }
 }
+
+*/
 
 private object LeaseAcquireFingerprint : Fingerprint(
     definingClass = "Lcom/x/audiofocus/e;",
