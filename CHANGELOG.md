@@ -1,3 +1,10 @@
+## [1.8.2](https://github.com/richomeless/x-swipe-patch/compare/v1.8.1...v1.8.2) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Ambient mode is back on X 12.53 with Reach and Blur settings, as requested in issue [#7](https://github.com/richomeless/x-swipe-patch/issues/7) ([dab4457](https://github.com/richomeless/x-swipe-patch/commit/dab4457da2bbf1f46f04f4d0117cd7c9ea195b01))
+* **Twitter:** remove Keep audio playing (it made X laggy), Duck other audio stays ([5056aae](https://github.com/richomeless/x-swipe-patch/commit/5056aae33d1b0d5e16a7c5d968699c3df1aa223e))
+
 ## [1.8.1](https://github.com/richomeless/x-swipe-patch/compare/v1.8.0...v1.8.1) (2026-12-20)
 
 ### 🐛 Bug Fixes

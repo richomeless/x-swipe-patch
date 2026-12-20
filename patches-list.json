@@ -1,7 +1,34 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "patches": [
+    {
+      "name": "Ambient mode",
+      "description": "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Bypass country withheld restrictions",
       "description": "Routes X API traffic through an optional in-app SOCKS5/HTTP proxy without a system VPN, falls back to a relay API for withheld TweetTombstone notices, and clears client-side withheld_in_countries metadata.",
@@ -117,7 +144,7 @@
     },
     {
       "name": "Duck other audio",
-      "description": "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Switch it on or off in Piko settings > Swipe Patches > Audio. It cannot run together with Keep audio playing: turning one switch on turns the other one off.",
+      "description": "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Switch it on or off in Piko settings > Swipe Patches > Audio.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -170,33 +197,6 @@
       "options": []
     },
     {
-      "name": "Keep audio playing",
-      "description": "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Switch it on or off in Piko settings > Swipe Patches > Audio. It cannot run together with Duck other audio: turning one switch on turns the other one off.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.twitter.android",
-          "name": "Twitter",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#000000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "12.53.0-prod.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Maps: no Live Update request",
       "description": "Stops Google Maps from requesting a promoted (Live Update) notification, so the navigation notification is posted as a normal ongoing one.",
       "default": false,
@@ -225,7 +225,7 @@
     },
     {
       "name": "Patch settings",
-      "description": "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Keep audio playing and Duck other audio switches (mutually exclusive) and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
+      "description": "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the Duck other audio switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
       "default": true,
       "category": null,
       "compatiblePackages": [
