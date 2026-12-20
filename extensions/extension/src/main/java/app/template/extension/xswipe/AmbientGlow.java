@@ -351,17 +351,17 @@ public final class AmbientGlow extends View {
         vx = nx; vy = ny; vw = nw; vh = nh; va = na;
 
         // while zoomed the sampled frame would be the zoomed crop: keep the colours of the un-zoomed frame
-        if (ms - lastSample >= 100 && !(zoomed && have)) {
+        if (ms - lastSample >= 50 && !(zoomed && have)) {
             lastSample = ms;
             sample(s);
         }
 
-        // ~60 fps: move the shown colours towards the sampled ones (time constant 0.15 s, in sync with the video)
+        // ~60 fps: move the shown colours towards the sampled ones (time constant 0.08 s, in sync with the video)
         boolean changed = false;
         float dt = lastNs == 0 ? 1f : (ns - lastNs) / 1e9f;
         if (have && dt >= 0.016f) {
             lastNs = ns;
-            float k = 1f - (float) Math.exp(-dt / 0.15f);
+            float k = 1f - (float) Math.exp(-dt / 0.08f);
             for (int i = 0; i < GW * GH; i++) {
                 int o = i * 3;
                 cur[o] += (target[o] - cur[o]) * k;
