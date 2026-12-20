@@ -341,7 +341,7 @@ val keepAudioPlayingPatch = patch(
 /** Strings of the "Swipe Patches" section. Piko reads them by resource name. */
 private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_category_title" to "Swipe Patches",
-    "swipepatches_category_summary" to "Fullscreen swipe, ambient glow, rotation and audio",
+    "swipepatches_category_summary" to "Keep audio playing, export and import login token",
     "swipepatches_group_video_title" to "Video viewer",
     "swipepatches_group_video_summary" to "Gestures and looks of the video viewer",
     "swipepatches_group_audio_title" to "Audio",
