@@ -384,7 +384,7 @@ private val swipeSettingsStringsPatch = resourcePatch {
 @Suppress("unused")
 val swipePatchesSettingsPatch = patch(
     name = "Swipe Patches settings",
-    description = "Adds a \"Swipe Patches\" section to Piko's settings (Piko NewX) with a switch for each Swipe Patches feature: swipe to fullscreen, haptic feedback, ambient mode, follow device rotation and keep audio playing. Needs the Piko NewX settings patch in the same build.",
+    description = "Adds a settings section to Piko's settings (Piko NewX) with the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
