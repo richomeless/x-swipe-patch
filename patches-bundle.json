@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T04:58:00",
-  "description": "## [1.7.26](https://github.com/richomeless/x-swipe-patch/compare/v1.7.25...v1.7.26) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** settings description matches the remaining patches ([0372ab2](https://github.com/richomeless/x-swipe-patch/commit/0372ab24297a615af1beb582e74df2e10eb6be09))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.26/patches-1.7.26.mpp",
+  "created_at": "2026-12-20T05:00:01",
+  "description": "## [1.7.27](https://github.com/richomeless/x-swipe-patch/compare/v1.7.26...v1.7.27) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Mission accomplished stays on top of the settings description ([906665b](https://github.com/richomeless/x-swipe-patch/commit/906665bc1231f7baf0550837e285308d5b2ad402))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.27/patches-1.7.27.mpp",
   "signature_download_url": "",
-  "version": "1.7.26"
+  "version": "1.7.27"
 }
