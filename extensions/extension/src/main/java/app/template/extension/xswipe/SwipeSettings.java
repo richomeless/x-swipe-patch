@@ -14,8 +14,8 @@ import java.lang.reflect.Method;
  * nothing is registered, nothing throws, and every feature simply stays on.
  *
  * register() is injected by the "Swipe Patches settings" patch at the start of SettingsRegistry.load(),
- * i.e. before the registry is frozen. enabled(id) / value(id, fallback) are what each feature reads, at
- * use time, so a switch takes effect immediately without restarting X.
+ * i.e. before the registry is frozen. enabled(id) is what each feature reads, at use time, so a switch
+ * takes effect immediately without restarting X.
  */
 public final class SwipeSettings {
     private SwipeSettings() { }
@@ -26,7 +26,7 @@ public final class SwipeSettings {
     public static final String AMBIENT_REACH = "swipepatches.ambient_reach";
     public static final String AMBIENT_BLUR = "swipepatches.ambient_blur";
     public static final String ROTATION = "swipepatches.rotation";
-    public static final String AUDIO_DUCK = "swipepatches.duck_audio";
+    public static final String AUDIO = "swipepatches.keep_audio";
 
     private static final String REGISTRY = "app.morphe.extension.crimera.settings.SettingsRegistry";
     private static final String SHARED_UTILS = "app.morphe.extension.shared.Utils";
@@ -118,22 +118,10 @@ public final class SwipeSettings {
                     }
                 }
             }
+            return (Boolean) getBoolean.invoke(null, id, Boolean.TRUE);
         } catch (Throwable t) {
-            try { android.util.Log.d("XSwipe", "settings: set failed: " + t); } catch (Throwable ignored) { }
+            return true;
         }
-        return false;
-    }
-
-    private static boolean readsBack(String id, boolean expected) throws Exception {
-        boolean now = (Boolean) getBooleanMethod().invoke(null, id, Boolean.valueOf(!expected));
-        return now == expected;
-    }
-
-    private static Method getBooleanMethod() throws Exception {
-        if (getBoolean == null) {
-            getBoolean = registryClass().getMethod("getBooleanOrDefault", String.class, boolean.class);
-        }
-        return getBoolean;
     }
 
     // ---------------------------------------------------------------- register
@@ -177,7 +165,7 @@ public final class SwipeSettings {
             }
 
             group(reg, GROUP_AUDIO, "swipepatches_group_audio_title", "swipepatches_group_audio_summary", 200);
-            toggle(reg, GROUP_AUDIO, AUDIO_DUCK, "swipepatches_duck_title", "swipepatches_duck_summary", 100, true);
+            toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100);
 
             group(reg, GROUP_ACCOUNT, "swipepatches_group_account_title", "swipepatches_group_account_summary", 300);
             action(reg, GROUP_ACCOUNT, "swipepatches.account.export_token",
@@ -191,18 +179,27 @@ public final class SwipeSettings {
         }
     }
 
+    private static Method getBooleanMethod() throws Exception {
+        if (getBoolean == null) {
+            getBoolean = registryClass().getMethod("getBooleanOrDefault", String.class, boolean.class);
+        }
+        return getBoolean;
+    }
+
+    private static void toggle(Class<?> reg, String parent, String id, String title, String summary, int order, boolean defaultOn) throws Exception {
+        toggle(reg, parent, id, title, summary, order);
+    }
+
     private static void group(Class<?> reg, String id, String title, String summary, int order) throws Exception {
         call(reg, "registerGroup", new Class<?>[]{String.class, String.class, String.class, String.class, String.class, int.class},
                 CATEGORY, id, title, summary, ICON, order);
     }
 
-    private static void toggle(Class<?> reg, String parent, String id, String title, String summary, int order,
-                               boolean defaultValue) throws Exception {
+    private static void toggle(Class<?> reg, String parent, String id, String title, String summary, int order) throws Exception {
         call(reg, "registerToggle", new Class<?>[]{String.class, String.class, String.class, String.class, int.class},
                 parent, id, title, summary, order);
-        // no app restart needed
-        call(reg, "configureToggle", new Class<?>[]{String.class, boolean.class, boolean.class}, id,
-                Boolean.valueOf(defaultValue), Boolean.FALSE);
+        // default on (the patch was chosen), no app restart needed
+        call(reg, "configureToggle", new Class<?>[]{String.class, boolean.class, boolean.class}, id, Boolean.TRUE, Boolean.FALSE);
     }
 
     private static void choice(Class<?> reg, String parent, String id, String title, String summary, int order,
@@ -250,7 +247,7 @@ public final class SwipeSettings {
             "swipepatches_reach_short", "swipepatches_reach_medium", "swipepatches_reach_long", "swipepatches_reach_xlong",
             "swipepatches_blur_low", "swipepatches_blur_medium", "swipepatches_blur_high",
             "swipepatches_rotation_title", "swipepatches_rotation_summary",
-            "swipepatches_duck_title", "swipepatches_duck_summary",
+            "swipepatches_audio_title", "swipepatches_audio_summary",
             "swipepatches_group_account_title", "swipepatches_group_account_summary",
             "swipepatches_export_token_title", "swipepatches_export_token_summary",
             "swipepatches_import_token_title", "swipepatches_import_token_summary",
