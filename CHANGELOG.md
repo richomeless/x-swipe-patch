@@ -1,3 +1,9 @@
+## [1.7.31](https://github.com/richomeless/x-swipe-patch/compare/v1.7.30...v1.7.31) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Duck other audio diagnostics logging ([99302a4](https://github.com/richomeless/x-swipe-patch/commit/99302a468a4b6a36b16ad84dea1c403c8ac3c3a2))
+
 ## [1.7.30](https://github.com/richomeless/x-swipe-patch/compare/v1.7.29...v1.7.30) (2026-12-20)
 
 ### 🐛 Bug Fixes
