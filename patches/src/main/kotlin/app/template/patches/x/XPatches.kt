@@ -285,7 +285,7 @@ private fun audioFocusCallOf(instruction: Any): AudioFocusCall? {
 @Suppress("unused")
 val keepAudioPlayingPatch = patch(
     name = "Keep audio playing",
-    description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Do not enable together with Duck other audio.",
+    description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Enabling it together with Duck other audio breaks ducking completely.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_X)
@@ -356,7 +356,7 @@ private object LeaseReleaseFingerprint : Fingerprint(
 @Suppress("unused")
 val duckOtherAudioPatch = patch(
     name = "Duck other audio",
-    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Do not enable together with Keep audio playing.",
+    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Keep audio playing must be OFF for this to work: enabling both breaks ducking completely.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
