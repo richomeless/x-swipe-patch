@@ -1,3 +1,9 @@
+## [1.7.33](https://github.com/richomeless/x-swipe-patch/compare/v1.7.32...v1.7.33) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Duck other audio abandon logging ([cc8c725](https://github.com/richomeless/x-swipe-patch/commit/cc8c7251ee5c9a94b0ba0ad2489c6bf64c44362b))
+
 ## [1.7.32](https://github.com/richomeless/x-swipe-patch/compare/v1.7.31...v1.7.32) (2026-12-20)
 
 ### 🐛 Bug Fixes
