@@ -1,3 +1,9 @@
+## [1.7.24](https://github.com/richomeless/x-swipe-patch/compare/v1.7.23...v1.7.24) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** retire swipe, ambient, rotation and PiP patches, keep the rest ([d84c010](https://github.com/richomeless/x-swipe-patch/commit/d84c0102698db8f69cb0e5d7c1005684d91ffb12))
+
 ## [1.7.23](https://github.com/richomeless/x-swipe-patch/compare/v1.7.22...v1.7.23) (2026-12-20)
 
 ### 🐛 Bug Fixes
