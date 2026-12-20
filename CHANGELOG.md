@@ -1,3 +1,9 @@
+## [1.7.22](https://github.com/richomeless/x-swipe-patch/compare/v1.7.21...v1.7.22) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** no touch tracking outside the viewer, ambient works alone ([012d12b](https://github.com/richomeless/x-swipe-patch/commit/012d12b283894f666d0d0182be66dc33ceb58795))
+
 ## [1.7.21](https://github.com/richomeless/x-swipe-patch/compare/v1.7.20...v1.7.21) (2026-12-20)
 
 ### 🐛 Bug Fixes
