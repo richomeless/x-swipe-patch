@@ -63,6 +63,8 @@ public final class SwipeFullscreenPatch {
     private static volatile Object closeEvent;
     /** True while X's video viewer is open, from its own handler lifecycle. */
     private static volatile boolean viewerOpen;
+    private static volatile long viewerClosedAt;
+    static boolean isViewerOpen() { return viewerOpen; }
     private static Method function1Invoke;
 
     private static WeakReference<Activity> currentActivity = new WeakReference<>(null);
@@ -166,8 +168,10 @@ public final class SwipeFullscreenPatch {
         String name = event.getClass().getName();
         if (name.endsWith(".b7") || name.endsWith(".d7")) {
             viewerOpen = false;
+            viewerClosedAt = android.os.SystemClock.uptimeMillis();
             dbg("viewer: close event " + name + ", viewer closed");
-        } else if (!viewerOpen) {
+        } else if (!viewerOpen
+                && android.os.SystemClock.uptimeMillis() - viewerClosedAt > 1000) {
             viewerOpen = true;
             dbg("viewer: event " + name + ", viewer open");
         }
