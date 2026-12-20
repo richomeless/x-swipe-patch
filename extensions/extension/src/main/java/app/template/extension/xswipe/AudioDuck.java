@@ -109,6 +109,7 @@ public final class AudioDuck {
 
     public static int abandonAudioFocus(AudioManager am,
                                         AudioManager.OnAudioFocusChangeListener listener) {
+        android.util.Log.d("XSwipe", "duck: abandon legacy surfaces=" + SURFACES);
         try {
             return am.abandonAudioFocus(listener);
         } catch (Throwable t) {
@@ -117,6 +118,7 @@ public final class AudioDuck {
     }
 
     public static int abandonAudioFocusRequest(AudioManager am, AudioFocusRequest request) {
+        android.util.Log.d("XSwipe", "duck: abandon request surfaces=" + SURFACES);
         try {
             AudioFocusRequest ours = OURS.remove(request);
             if (ours == duckHeld) duckHeld = null;
