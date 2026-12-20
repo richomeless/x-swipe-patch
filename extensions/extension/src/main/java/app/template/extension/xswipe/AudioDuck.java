@@ -98,8 +98,11 @@ public final class AudioDuck {
                     .build();
             OURS.put(request, ours);
             duckHeld = ours;
-            return am.requestAudioFocus(ours);
+            int result = am.requestAudioFocus(ours);
+            android.util.Log.d("XSwipe", "duck: request result=" + result);
+            return result;
         } catch (Throwable t) {
+            android.util.Log.d("XSwipe", "duck: request failed " + t);
             return AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         }
     }
