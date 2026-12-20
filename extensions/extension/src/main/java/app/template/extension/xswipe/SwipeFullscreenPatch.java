@@ -93,7 +93,7 @@ public final class SwipeFullscreenPatch {
     public static Object pipFlow() {
         if (pipFlow == null) {
             try {
-                Class<?> factory = Class.forName("kotlinx.coroutines.flow.f3");
+                Class<?> factory = Class.forName("kotlinx.coroutines.flow.h3");
                 pipFlow = factory.getMethod("c", Object.class).invoke(null, Boolean.TRUE);
             } catch (Throwable t) {
                 return null;
@@ -117,8 +117,8 @@ public final class SwipeFullscreenPatch {
     public static Object pipSize(Object size) {
         if (size == null) return null;
         try {
-            long w = ((Number) size.getClass().getMethod("f").invoke(size)).longValue();
-            long h = ((Number) size.getClass().getMethod("c").invoke(size)).longValue();
+            long w = ((Number) size.getClass().getMethod("h").invoke(size)).longValue();
+            long h = ((Number) size.getClass().getMethod("e").invoke(size)).longValue();
             long area = w * h;
             long now = System.currentTimeMillis();
             if (pipSize == null || now - pipSizeAt > 15000 || area >= pipSizeArea * 0.5) {
@@ -170,7 +170,7 @@ public final class SwipeFullscreenPatch {
     public static void onViewerEvent(Object handler, Object event) {
         if (handler != handlerStrong || event == null) return;
         String name = event.getClass().getName();
-        if (name.endsWith(".b7") || name.endsWith(".d7")) {
+        if (name.endsWith(".q8") || name.endsWith(".s8")) {
             viewerOpen = false;
             viewerClosedAt = android.os.SystemClock.uptimeMillis();
             dbg("viewer: close event " + name + ", viewer closed");
@@ -182,7 +182,7 @@ public final class SwipeFullscreenPatch {
     }
 
     /**
-     * X 12.50.0: the viewer's handler is one lambda of a merged lambda class. R8 gives each of its
+     * X 12.53.0: the viewer's handler is one lambda of a merged lambda class. R8 gives each of its
      * lambdas a byte tag, and the viewer's event handler has tag 7. The class constructor calls this
      * for every lambda it builds; only the viewer's one is kept.
      */
@@ -192,12 +192,12 @@ public final class SwipeFullscreenPatch {
         if (tag == VIEWER_HANDLER_TAG) register(handler);
     }
 
-    /** The "orientation toggled" (fullscreen button) event singleton (com.x.video.tab.h7.a). */
+    /** The "orientation toggled" (fullscreen button) event singleton (com.x.video.tab.w8.a). */
     public static void setEvent(Object event) {
         fullscreenEvent = event;
     }
 
-    /** The "close clicked" event singleton (com.x.video.tab.b7.a in X 12.50.0). */
+    /** The "close clicked" event singleton (com.x.video.tab.q8.a in X 12.53.0). */
     public static void setCloseEvent(Object event) {
         closeEvent = event;
     }
