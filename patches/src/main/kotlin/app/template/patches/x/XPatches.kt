@@ -24,6 +24,8 @@ private const val AMBIENT_CLASS = "Lapp/template/extension/xswipe/AmbientGlow"
 private const val ORIENTATION_CLASS = "Lapp/template/extension/xswipe/OrientationFollow"
 private const val AUDIO_BYPASS_CLASS = "Lapp/template/extension/xswipe/AudioFocusBypass;"
 private const val AUDIO_DUCK_CLASS = "Lapp/template/extension/xswipe/AudioDuck;"
+private const val AUDIO_ROUTER_CLASS = "Lapp/template/extension/xswipe/AudioFocusRouter;"
+private const val AUDIO_MODE_CLASS = "Lapp/template/extension/xswipe/AudioMode;"
 private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 private const val SETTINGS_CLASS = "Lapp/template/extension/xswipe/SwipeSettings;"
 private const val PIKO_SETTINGS_REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsRegistry;"
@@ -239,7 +241,7 @@ val followRotationPatch = patch(
 }
 */
 
-/** One AudioManager audio-focus call that is redirected to AudioFocusBypass. */
+/** One AudioManager audio-focus call that is redirected to AudioFocusRouter. */
 private class AudioFocusCall(
     val name: String,
     val parameters: List<String>,
@@ -282,37 +284,51 @@ private fun audioFocusCallOf(instruction: Any): AudioFocusCall? {
     return AUDIO_FOCUS_CALLS.firstOrNull { it.name == reference.name && it.parameters == parameters }
 }
 
-@Suppress("unused")
-val keepAudioPlayingPatch = patch(
-    name = "Keep audio playing",
-    description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Enabling it together with Duck other audio breaks ducking completely.",
-    default = false
-) {
-    compatibleWith(COMPATIBILITY_X)
+/** X's central audio-focus lease manager (the video player's focus calls). Names change every release. */
+private val AUDIO_LEASE_CLASSES = setOf("Lcom/x/audiofocus/e;", "Lcom/x/audiofocus/f;")
 
+/**
+ * Shared by "Keep audio playing" and "Duck other audio". Not selectable on its own (no name).
+ *
+ * Every call to AudioManager.requestAudioFocus / abandonAudioFocus in the whole app is redirected to
+ * AudioFocusRouter (matched by the framework call, never obfuscated). Each call is replaced in place
+ * by an invoke-static with the same registers (the receiver becomes the first argument), so the code
+ * after it is untouched. Calls made by the lease manager go to the "lease..." variants, which are the
+ * only ones that can duck; every other call can only be bypassed or left real.
+ *
+ * Nothing changes by itself: what the router does is decided at runtime by AudioMode, from the two
+ * switches in Piko settings (Swipe Patches > Audio). Because the rewrite lives in one shared patch,
+ * both audio patches can be selected together without fighting over the same calls.
+ */
+private val audioFocusRoutingPatch = bytecodePatch {
     dependsOn(xExtensionPatch)
 
     execute {
-        // Every call to AudioManager.requestAudioFocus / abandonAudioFocus in the whole app is
-        // redirected to AudioFocusBypass (matched by the framework call, never obfuscated), so no
-        // player, ad or library path can still ask the system for focus. Each call is replaced in
-        // place by an invoke-static with the same registers (the receiver becomes the first
-        // argument), so the code after it is untouched.
         var replaced = 0
 
         classDefForEach { classDef ->
-            // AudioFocusBypass makes the real calls itself when its switch is off; never rewrite those.
-            if (classDef.type == AUDIO_BYPASS_CLASS || classDef.type == AUDIO_DUCK_CLASS) return@classDefForEach
+            // The router, the bypass and the duck class make the real calls themselves; never rewrite those.
+            if (classDef.type == AUDIO_ROUTER_CLASS ||
+                classDef.type == AUDIO_BYPASS_CLASS ||
+                classDef.type == AUDIO_DUCK_CLASS
+            ) return@classDefForEach
             val hasCall = classDef.methods.any { method ->
                 method.implementation?.instructions?.any { audioFocusCallOf(it) != null } == true
             }
             if (!hasCall) return@classDefForEach
 
+            val isLease = classDef.type in AUDIO_LEASE_CLASSES
+
             for (method in mutableClassDefBy(classDef).methods) {
                 val instructions = method.implementation?.instructions?.toList() ?: continue
                 for ((index, instruction) in instructions.withIndex()) {
                     val call = audioFocusCallOf(instruction) ?: continue
-                    val target = "$AUDIO_BYPASS_CLASS->${call.staticSignature}"
+                    val signature = if (isLease) {
+                        "lease" + call.staticSignature.replaceFirstChar { it.uppercase() }
+                    } else {
+                        call.staticSignature
+                    }
+                    val target = "$AUDIO_ROUTER_CLASS->$signature"
                     val replacement = when (instruction) {
                         is FiveRegisterInstruction -> {
                             val registers = listOf(
@@ -335,7 +351,26 @@ val keepAudioPlayingPatch = patch(
         }
 
         // Fail loudly instead of producing an APK where nothing changed.
-        check(replaced > 0) { "Keep audio playing: no AudioManager audio-focus call found in this X version" }
+        check(replaced > 0) { "Audio focus routing: no AudioManager audio-focus call found in this X version" }
+    }
+}
+
+@Suppress("unused")
+val keepAudioPlayingPatch = patch(
+    name = "Keep audio playing",
+    description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Switch it on or off in Piko settings > Swipe Patches > Audio. It cannot run together with Duck other audio: turning one switch on turns the other one off.",
+    default = false
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch, audioFocusRoutingPatch)
+
+    execute {
+        // Tell the extension this patch is part of the build; the switch then decides at runtime.
+        ApplicationOnCreateFingerprint.method.addInstructions(
+            0,
+            "invoke-static {}, $AUDIO_MODE_CLASS->markKeepPatched()V"
+        )
     }
 }
 
@@ -356,58 +391,20 @@ private object LeaseReleaseFingerprint : Fingerprint(
 @Suppress("unused")
 val duckOtherAudioPatch = patch(
     name = "Duck other audio",
-    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Keep audio playing must be OFF for this to work: enabling both breaks ducking completely.",
+    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Switch it on or off in Piko settings > Swipe Patches > Audio. It cannot run together with Keep audio playing: turning one switch on turns the other one off.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
 
-    dependsOn(xExtensionPatch)
+    dependsOn(xExtensionPatch, audioFocusRoutingPatch)
 
     execute {
-        // Every call to AudioManager.requestAudioFocus / abandonAudioFocus in the whole app is
-        // redirected to AudioDuck, which re-issues them as ducking requests (matched by the framework call, never obfuscated), so no
-        // player, ad or library path can still ask the system for focus. Each call is replaced in
-        // place by an invoke-static with the same registers (the receiver becomes the first
-        // argument), so the code after it is untouched.
-        var replaced = 0
+        // Tell the extension this patch is part of the build; the switch then decides at runtime.
+        ApplicationOnCreateFingerprint.method.addInstructions(
+            0,
+            "invoke-static {}, $AUDIO_MODE_CLASS->markDuckPatched()V"
+        )
 
-        classDefForEach { classDef ->
-            // AudioFocusBypass makes the real calls itself when its switch is off; never rewrite those.
-            // Only the central lease manager: Spaces fallback, voice notes and Grok
-            // keep their own untouched focus calls.
-            if (classDef.type != "Lcom/x/audiofocus/e;" && classDef.type != "Lcom/x/audiofocus/f;") return@classDefForEach
-            val hasCall = classDef.methods.any { method ->
-                method.implementation?.instructions?.any { audioFocusCallOf(it) != null } == true
-            }
-            if (!hasCall) return@classDefForEach
-
-            for (method in mutableClassDefBy(classDef).methods) {
-                val instructions = method.implementation?.instructions?.toList() ?: continue
-                for ((index, instruction) in instructions.withIndex()) {
-                    val call = audioFocusCallOf(instruction) ?: continue
-                    val target = "$AUDIO_DUCK_CLASS->${call.staticSignature}"
-                    val replacement = when (instruction) {
-                        is FiveRegisterInstruction -> {
-                            val registers = listOf(
-                                instruction.registerC, instruction.registerD, instruction.registerE,
-                                instruction.registerF, instruction.registerG,
-                            ).take(instruction.registerCount)
-                            "invoke-static { ${registers.joinToString(", ") { "v$it" }} }, $target"
-                        }
-                        is RegisterRangeInstruction -> {
-                            val first = instruction.startRegister
-                            val last = first + instruction.registerCount - 1
-                            "invoke-static/range { v$first .. v$last }, $target"
-                        }
-                        else -> continue
-                    }
-                    method.replaceInstruction(index, replacement)
-                    replaced++
-                }
-            }
-        }
-
-        // Fail loudly instead of producing an APK where nothing changed.
         // Tell the extension which surface holds a lease, so it ducks only for
         // video alone and leaves Spaces completely alone.
         LeaseAcquireFingerprint.method.addInstructions(
@@ -422,19 +419,17 @@ val duckOtherAudioPatch = patch(
                 invoke-static {p0}, $AUDIO_DUCK_CLASS->onLeaseRelease(Ljava/lang/Object;)V
             """
         )
-
-        check(replaced > 0) { "Duck other audio: no AudioManager audio-focus call found in this X version" }
     }
 }
 
 /** Strings of the "Swipe Patches" section. Piko reads them by resource name. */
 private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_category_title" to "Swipe Patches",
-    "swipepatches_category_summary" to "Keep audio playing, export and import login token",
+    "swipepatches_category_summary" to "Keep audio playing, duck other audio, export and import login token",
     "swipepatches_group_video_title" to "Video viewer",
     "swipepatches_group_video_summary" to "Gestures and looks of the video viewer",
     "swipepatches_group_audio_title" to "Audio",
-    "swipepatches_group_audio_summary" to "How X video sound behaves with other apps",
+    "swipepatches_group_audio_summary" to "How X video sound behaves with other apps. Only one of the two switches can be on.",
     "swipepatches_swipe_title" to "Swipe to fullscreen",
     "swipepatches_swipe_summary" to "Swipe up on a video for fullscreen landscape, swipe down to go back",
     "swipepatches_haptic_title" to "Haptic feedback",
@@ -444,7 +439,9 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_rotation_title" to "Follow device rotation",
     "swipepatches_rotation_summary" to "Fullscreen landscape follows how the phone is held",
     "swipepatches_audio_title" to "Keep audio playing",
-    "swipepatches_audio_summary" to "Do not take audio focus from other apps or stop when they play audio",
+    "swipepatches_audio_summary" to "Do not take audio focus from other apps or stop when they play audio. Turns Duck other audio off.",
+    "swipepatches_duck_title" to "Duck other audio",
+    "swipepatches_duck_summary" to "Lower other apps while an X video plays instead of stopping them. Turns Keep audio playing off.",
     "swipepatches_group_account_title" to "Account",
     "swipepatches_group_account_summary" to "Move your signed-in account between profiles or devices",
     "swipepatches_export_token_title" to "Export login token",
@@ -473,7 +470,7 @@ private val swipeSettingsStringsPatch = resourcePatch {
 @Suppress("unused")
 val swipePatchesSettingsPatch = patch(
     name = "Patch settings",
-    description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
+    description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Keep audio playing and Duck other audio switches (mutually exclusive) and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)

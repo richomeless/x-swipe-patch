@@ -14,8 +14,8 @@ import java.lang.reflect.Method;
  * nothing is registered, nothing throws, and every feature simply stays on.
  *
  * register() is injected by the "Swipe Patches settings" patch at the start of SettingsRegistry.load(),
- * i.e. before the registry is frozen. enabled(id) is what each feature reads, at use time, so a switch
- * takes effect immediately without restarting X.
+ * i.e. before the registry is frozen. enabled(id) / value(id, fallback) are what each feature reads, at
+ * use time, so a switch takes effect immediately without restarting X.
  */
 public final class SwipeSettings {
     private SwipeSettings() { }
@@ -25,6 +25,7 @@ public final class SwipeSettings {
     public static final String AMBIENT = "swipepatches.ambient";
     public static final String ROTATION = "swipepatches.rotation";
     public static final String AUDIO = "swipepatches.keep_audio";
+    public static final String AUDIO_DUCK = "swipepatches.duck_audio";
 
     private static final String REGISTRY = "app.morphe.extension.crimera.settings.SettingsRegistry";
     private static final String SHARED_UTILS = "app.morphe.extension.shared.Utils";
@@ -43,14 +44,80 @@ public final class SwipeSettings {
     /** True when the switch is on. Defaults to on when the settings were not registered. */
     public static boolean enabled(String id) {
         try {
-            if (getBoolean == null) {
-                Class<?> reg = registryClass();
-                getBoolean = reg.getMethod("getBooleanOrDefault", String.class, boolean.class);
-            }
-            return (Boolean) getBoolean.invoke(null, id, Boolean.TRUE);
+            return (Boolean) getBooleanMethod().invoke(null, id, Boolean.TRUE);
         } catch (Throwable t) {
             return true;
         }
+    }
+
+    /**
+     * Value of the switch, or {@code fallback} when the switch does not exist (Piko's settings are not
+     * in this build, or register() did not run).
+     */
+    public static boolean value(String id, boolean fallback) {
+        try {
+            Class<?> reg = registryClass();
+            Object registered = reg.getMethod("isRegistered", String.class).invoke(null, id);
+            if (!(registered instanceof Boolean) || !((Boolean) registered)) return fallback;
+            return (Boolean) getBooleanMethod().invoke(null, id, Boolean.valueOf(fallback));
+        } catch (Throwable t) {
+            return fallback;
+        }
+    }
+
+    // ---------------------------------------------------------------- write (best effort)
+
+    /**
+     * Tries to store a switch value through Piko's registry (used to turn the opposite audio switch
+     * off). Returns true only when the new value reads back. Piko's write API is not public, so a few
+     * likely names are tried; nothing throws.
+     */
+    public static boolean set(String id, boolean newValue) {
+        try {
+            Class<?> reg = registryClass();
+            String[] registryNames = {"setBoolean", "putBoolean", "saveBoolean", "setBooleanValue"};
+            for (String name : registryNames) {
+                try {
+                    Method m = reg.getMethod(name, String.class, boolean.class);
+                    m.invoke(null, id, newValue);
+                    if (readsBack(id, newValue)) return true;
+                } catch (NoSuchMethodException ignored) {
+                    // try the next name
+                } catch (Throwable ignored) {
+                    // try the next name
+                }
+            }
+            Object setting = reg.getMethod("settingOrNull", String.class).invoke(null, id);
+            if (setting != null) {
+                String[] settingNames = {"save", "set", "setValue", "put"};
+                for (String name : settingNames) {
+                    for (Method m : setting.getClass().getMethods()) {
+                        if (!m.getName().equals(name) || m.getParameterTypes().length != 1) continue;
+                        try {
+                            m.invoke(setting, Boolean.valueOf(newValue));
+                            if (readsBack(id, newValue)) return true;
+                        } catch (Throwable ignored) {
+                            // try the next method
+                        }
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            try { android.util.Log.d("XSwipe", "settings: set failed: " + t); } catch (Throwable ignored) { }
+        }
+        return false;
+    }
+
+    private static boolean readsBack(String id, boolean expected) throws Exception {
+        boolean now = (Boolean) getBooleanMethod().invoke(null, id, Boolean.valueOf(!expected));
+        return now == expected;
+    }
+
+    private static Method getBooleanMethod() throws Exception {
+        if (getBoolean == null) {
+            getBoolean = registryClass().getMethod("getBooleanOrDefault", String.class, boolean.class);
+        }
+        return getBoolean;
     }
 
     // ---------------------------------------------------------------- register
@@ -68,13 +135,18 @@ public final class SwipeSettings {
             // Video toggles disabled 2026-12-20 with their patches (X 12.53 native
             // swipe to dismiss); kept here for possible revival.
             // group(reg, GROUP_VIDEO, "swipepatches_group_video_title", "swipepatches_group_video_summary", 100);
-            // toggle(reg, GROUP_VIDEO, SWIPE, "swipepatches_swipe_title", "swipepatches_swipe_summary", 100);
-            // toggle(reg, GROUP_VIDEO, HAPTIC, "swipepatches_haptic_title", "swipepatches_haptic_summary", 200);
-            // toggle(reg, GROUP_VIDEO, AMBIENT, "swipepatches_ambient_title", "swipepatches_ambient_summary", 300);
-            // toggle(reg, GROUP_VIDEO, ROTATION, "swipepatches_rotation_title", "swipepatches_rotation_summary", 400);
+            // toggle(reg, GROUP_VIDEO, SWIPE, "swipepatches_swipe_title", "swipepatches_swipe_summary", 100, true);
+            // toggle(reg, GROUP_VIDEO, HAPTIC, "swipepatches_haptic_title", "swipepatches_haptic_summary", 200, true);
+            // toggle(reg, GROUP_VIDEO, AMBIENT, "swipepatches_ambient_title", "swipepatches_ambient_summary", 300, true);
+            // toggle(reg, GROUP_VIDEO, ROTATION, "swipepatches_rotation_title", "swipepatches_rotation_summary", 400, true);
 
+            // The two audio switches contradict each other (see AudioMode): only one can be on.
+            // Defaults: Duck on, Keep off, unless Keep is the only audio patch in the build.
             group(reg, GROUP_AUDIO, "swipepatches_group_audio_title", "swipepatches_group_audio_summary", 200);
-            toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100);
+            toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100,
+                    AudioMode.keepDefault());
+            toggle(reg, GROUP_AUDIO, AUDIO_DUCK, "swipepatches_duck_title", "swipepatches_duck_summary", 200,
+                    AudioMode.duckDefault());
 
             group(reg, GROUP_ACCOUNT, "swipepatches_group_account_title", "swipepatches_group_account_summary", 300);
             action(reg, GROUP_ACCOUNT, "swipepatches.account.export_token",
@@ -93,11 +165,13 @@ public final class SwipeSettings {
                 CATEGORY, id, title, summary, ICON, order);
     }
 
-    private static void toggle(Class<?> reg, String parent, String id, String title, String summary, int order) throws Exception {
+    private static void toggle(Class<?> reg, String parent, String id, String title, String summary, int order,
+                               boolean defaultValue) throws Exception {
         call(reg, "registerToggle", new Class<?>[]{String.class, String.class, String.class, String.class, int.class},
                 parent, id, title, summary, order);
-        // default on (the patch was chosen), no app restart needed
-        call(reg, "configureToggle", new Class<?>[]{String.class, boolean.class, boolean.class}, id, Boolean.TRUE, Boolean.FALSE);
+        // no app restart needed
+        call(reg, "configureToggle", new Class<?>[]{String.class, boolean.class, boolean.class}, id,
+                Boolean.valueOf(defaultValue), Boolean.FALSE);
     }
 
     private static void action(Class<?> reg, String parent, String id, String title, String summary,
@@ -125,6 +199,7 @@ public final class SwipeSettings {
             "swipepatches_ambient_title", "swipepatches_ambient_summary",
             "swipepatches_rotation_title", "swipepatches_rotation_summary",
             "swipepatches_audio_title", "swipepatches_audio_summary",
+            "swipepatches_duck_title", "swipepatches_duck_summary",
             "swipepatches_group_account_title", "swipepatches_group_account_summary",
             "swipepatches_export_token_title", "swipepatches_export_token_summary",
             "swipepatches_import_token_title", "swipepatches_import_token_summary",

@@ -14,10 +14,11 @@ import java.util.Map;
  * the video pauses or closes. That is Android's AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK:
  * the system ducks the other app while we hold focus and restores it on abandon.
  *
- * The patch redirects every AudioManager focus call in X here, same as
- * AudioFocusBypass, but instead of swallowing the request it re-issues it as
- * a ducking request. X only asks for focus when a video actually plays with
- * sound, so muted timeline autoplay does not duck anything.
+ * The lease-manager focus calls of X are routed here by AudioFocusRouter when the
+ * "Duck other audio" switch is the active one (see AudioMode). Instead of swallowing the
+ * request (that is "Keep audio playing") it is re-issued as a ducking request. X only asks
+ * for focus when a video actually plays with sound, so muted timeline autoplay does not
+ * duck anything.
  */
 public final class AudioDuck {
     private AudioDuck() { }
@@ -66,6 +67,11 @@ public final class AudioDuck {
     /** Our ducking request for each original request object, so abandon matches. */
     private static final Map<AudioFocusRequest, AudioFocusRequest> OURS =
             Collections.synchronizedMap(new IdentityHashMap<>());
+
+    /** True when we issued a ducking request for this original request and have not given it back yet. */
+    public static boolean owns(AudioFocusRequest request) {
+        return request != null && OURS.containsKey(request);
+    }
 
     public static int requestAudioFocus(AudioManager am,
                                         AudioManager.OnAudioFocusChangeListener listener,
