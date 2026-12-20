@@ -64,7 +64,10 @@ public final class SwipeFullscreenPatch {
     /** True while X's video viewer is open, from its own handler lifecycle. */
     private static volatile boolean viewerOpen;
     private static volatile long viewerClosedAt;
+    /** True only when the swipe patch is applied; it is what maintains viewerOpen. */
+    private static volatile boolean viewerTrackingInstalled;
     static boolean isViewerOpen() { return viewerOpen; }
+    static boolean isViewerTrackingInstalled() { return viewerTrackingInstalled; }
     private static Method function1Invoke;
 
     private static WeakReference<Activity> currentActivity = new WeakReference<>(null);
@@ -139,6 +142,7 @@ public final class SwipeFullscreenPatch {
     }
 
     public static void install(Application app) {
+        viewerTrackingInstalled = true;
         try {
             app.registerActivityLifecycleCallbacks(new Lifecycle());
         } catch (Throwable ignored) {
@@ -696,10 +700,15 @@ public final class SwipeFullscreenPatch {
                         dbg("down: treated as double-tap, swipe ignored");
                         zoomGuardUntil = downTime + 4000;
                     }
-                    boolean menuOpen = overlayShowing(a);   // popup / dialog open: leave the touch to it
+                    // Outside the viewer there is no swipe to track: skip the popup
+                    // reflection check and the PixelCopy menu probe entirely, so a
+                    // timeline touch (e.g. the first scroll right after closing a
+                    // video) costs nothing. The move handler already refuses to
+                    // start a drag while the viewer is closed.
+                    boolean menuOpen = viewerOpen && overlayShowing(a);   // popup / dialog open: leave the touch to it
                     if (menuOpen) dbg("down: menu/popup open, swipe ignored");
-                    tracking = !doubleTapGesture && !menuOpen;
-                    menuProbe = 0;
+                    tracking = viewerOpen && !doubleTapGesture && !menuOpen;
+                    menuProbe = tracking ? 0 : 2;
                     gestureId++;
                     if (tracking) probeMenu(a);   // the three-dot bottom sheet is drawn inside the window
                     vt = VelocityTracker.obtain();

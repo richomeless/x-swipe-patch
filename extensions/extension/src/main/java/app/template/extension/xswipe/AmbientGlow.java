@@ -203,7 +203,9 @@ public final class AmbientGlow extends View {
             try {
                 // No viewer open: skip the whole view-tree walk (it ran twice a
                 // second on the main thread and janked open/close transitions).
-                if (!SwipeFullscreenPatch.isViewerOpen()) {
+                // Only when the swipe patch maintains the viewer flag: ambient
+                // alone (no swipe patch) keeps polling as before.
+                if (SwipeFullscreenPatch.isViewerTrackingInstalled() && !SwipeFullscreenPatch.isViewerOpen()) {
                     MAIN.postDelayed(this, 500);
                     return;
                 }
