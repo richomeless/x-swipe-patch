@@ -1,3 +1,9 @@
+## [1.7.26](https://github.com/richomeless/x-swipe-patch/compare/v1.7.25...v1.7.26) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** settings description matches the remaining patches ([0372ab2](https://github.com/richomeless/x-swipe-patch/commit/0372ab24297a615af1beb582e74df2e10eb6be09))
+
 ## [1.7.25](https://github.com/richomeless/x-swipe-patch/compare/v1.7.24...v1.7.25) (2026-12-20)
 
 ### 🐛 Bug Fixes
