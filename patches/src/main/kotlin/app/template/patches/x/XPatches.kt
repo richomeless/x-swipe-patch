@@ -200,11 +200,12 @@ val swipeFullscreenPatch = patch(
 }
 */
 
-/* Disabled 2026-12-20: X 12.53 added native swipe to dismiss; kept for possible revival.
+// Back on 2026-12-20 (issue #7): it only needs XApplication.onCreate, so it works on X 12.53 without the
+// retired swipe patch. Reach and blur are set in Piko settings > Swipe Patches > Video viewer.
 @Suppress("unused")
 val ambientModePatch = patch(
     name = "Ambient mode",
-    description = "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch.",
+    description = "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
@@ -218,7 +219,6 @@ val ambientModePatch = patch(
         )
     }
 }
-*/
 
 /* Disabled 2026-12-20: X 12.53 added native swipe to dismiss; kept for possible revival.
 @Suppress("unused")
@@ -403,9 +403,9 @@ val duckOtherAudioPatch = patch(
 /** Strings of the "Swipe Patches" section. Piko reads them by resource name. */
 private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_category_title" to "Swipe Patches",
-    "swipepatches_category_summary" to "Duck other audio, export and import login token",
+    "swipepatches_category_summary" to "Ambient mode, duck other audio, export and import login token",
     "swipepatches_group_video_title" to "Video viewer",
-    "swipepatches_group_video_summary" to "Gestures and looks of the video viewer",
+    "swipepatches_group_video_summary" to "Ambient glow around the video",
     "swipepatches_group_audio_title" to "Audio",
     "swipepatches_group_audio_summary" to "How X video sound behaves with other apps",
     "swipepatches_swipe_title" to "Swipe to fullscreen",
@@ -414,6 +414,17 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_haptic_summary" to "Vibrate while swiping",
     "swipepatches_ambient_title" to "Ambient mode",
     "swipepatches_ambient_summary" to "Soft glow around the video, using its own colours",
+    "swipepatches_ambient_reach_title" to "Ambient reach",
+    "swipepatches_ambient_reach_summary" to "How far the glow spreads around the video",
+    "swipepatches_ambient_blur_title" to "Ambient blur",
+    "swipepatches_ambient_blur_summary" to "How soft the glow is",
+    "swipepatches_reach_short" to "Short",
+    "swipepatches_reach_medium" to "Medium",
+    "swipepatches_reach_long" to "Long",
+    "swipepatches_reach_xlong" to "Extra long",
+    "swipepatches_blur_low" to "Low",
+    "swipepatches_blur_medium" to "Medium",
+    "swipepatches_blur_high" to "High",
     "swipepatches_rotation_title" to "Follow device rotation",
     "swipepatches_rotation_summary" to "Fullscreen landscape follows how the phone is held",
     "swipepatches_duck_title" to "Duck other audio",
@@ -446,7 +457,7 @@ private val swipeSettingsStringsPatch = resourcePatch {
 @Suppress("unused")
 val swipePatchesSettingsPatch = patch(
     name = "Patch settings",
-    description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Duck other audio switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
+    description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the Duck other audio switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
