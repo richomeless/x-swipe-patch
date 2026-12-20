@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.26",
+  "version": "1.7.27",
   "patches": [
     {
       "name": "Bypass country withheld restrictions",
@@ -198,7 +198,7 @@
     },
     {
       "name": "Swipe Patches settings",
-      "description": "Adds a settings section to Piko's settings (Piko NewX) with the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
+      "description": "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
       "default": true,
       "category": null,
       "compatiblePackages": [
