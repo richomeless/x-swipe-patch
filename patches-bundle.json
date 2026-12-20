@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T13:59:35",
-  "description": "## [1.7.33](https://github.com/richomeless/x-swipe-patch/compare/v1.7.32...v1.7.33) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Duck other audio abandon logging ([cc8c725](https://github.com/richomeless/x-swipe-patch/commit/cc8c7251ee5c9a94b0ba0ad2489c6bf64c44362b))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.33/patches-1.7.33.mpp",
+  "created_at": "2026-12-20T14:31:54",
+  "description": "## [1.7.34](https://github.com/richomeless/x-swipe-patch/compare/v1.7.33...v1.7.34) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Merge Keep audio playing into Duck other audio with working switch ([4c37ddb](https://github.com/richomeless/x-swipe-patch/commit/4c37ddb0b4c97b808300ab209b1f6203a9334a39))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.34/patches-1.7.34.mpp",
   "signature_download_url": "",
-  "version": "1.7.33"
+  "version": "1.7.34"
 }
