@@ -23,6 +23,7 @@ private const val EXTENSION_CLASS = "Lapp/template/extension/xswipe/SwipeFullscr
 private const val AMBIENT_CLASS = "Lapp/template/extension/xswipe/AmbientGlow"
 private const val ORIENTATION_CLASS = "Lapp/template/extension/xswipe/OrientationFollow"
 private const val AUDIO_BYPASS_CLASS = "Lapp/template/extension/xswipe/AudioFocusBypass;"
+private const val AUDIO_DUCK_CLASS = "Lapp/template/extension/xswipe/AudioDuck;"
 private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 private const val SETTINGS_CLASS = "Lapp/template/extension/xswipe/SwipeSettings;"
 private const val PIKO_SETTINGS_REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsRegistry;"
@@ -284,8 +285,8 @@ private fun audioFocusCallOf(instruction: Any): AudioFocusCall? {
 @Suppress("unused")
 val keepAudioPlayingPatch = patch(
     name = "Keep audio playing",
-    description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio.",
-    default = true
+    description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Do not enable together with Duck other audio.",
+    default = false
 ) {
     compatibleWith(COMPATIBILITY_X)
 
@@ -301,7 +302,7 @@ val keepAudioPlayingPatch = patch(
 
         classDefForEach { classDef ->
             // AudioFocusBypass makes the real calls itself when its switch is off; never rewrite those.
-            if (classDef.type == AUDIO_BYPASS_CLASS) return@classDefForEach
+            if (classDef.type == AUDIO_BYPASS_CLASS || classDef.type == AUDIO_DUCK_CLASS) return@classDefForEach
             val hasCall = classDef.methods.any { method ->
                 method.implementation?.instructions?.any { audioFocusCallOf(it) != null } == true
             }
@@ -335,6 +336,94 @@ val keepAudioPlayingPatch = patch(
 
         // Fail loudly instead of producing an APK where nothing changed.
         check(replaced > 0) { "Keep audio playing: no AudioManager audio-focus call found in this X version" }
+    }
+}
+
+private object LeaseAcquireFingerprint : Fingerprint(
+    definingClass = "Lcom/x/audiofocus/e;",
+    name = "b",
+    returnType = "Z",
+    parameters = listOf("Lkotlin/jvm/functions/Function1;"),
+)
+
+private object LeaseReleaseFingerprint : Fingerprint(
+    definingClass = "Lcom/x/audiofocus/e;",
+    name = "a",
+    returnType = "V",
+    parameters = listOf(),
+)
+
+@Suppress("unused")
+val duckOtherAudioPatch = patch(
+    name = "Duck other audio",
+    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Do not enable together with Keep audio playing.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        // Every call to AudioManager.requestAudioFocus / abandonAudioFocus in the whole app is
+        // redirected to AudioDuck, which re-issues them as ducking requests (matched by the framework call, never obfuscated), so no
+        // player, ad or library path can still ask the system for focus. Each call is replaced in
+        // place by an invoke-static with the same registers (the receiver becomes the first
+        // argument), so the code after it is untouched.
+        var replaced = 0
+
+        classDefForEach { classDef ->
+            // AudioFocusBypass makes the real calls itself when its switch is off; never rewrite those.
+            // Only the central lease manager: Spaces fallback, voice notes and Grok
+            // keep their own untouched focus calls.
+            if (classDef.type != "Lcom/x/audiofocus/e;" && classDef.type != "Lcom/x/audiofocus/f;") return@classDefForEach
+            val hasCall = classDef.methods.any { method ->
+                method.implementation?.instructions?.any { audioFocusCallOf(it) != null } == true
+            }
+            if (!hasCall) return@classDefForEach
+
+            for (method in mutableClassDefBy(classDef).methods) {
+                val instructions = method.implementation?.instructions?.toList() ?: continue
+                for ((index, instruction) in instructions.withIndex()) {
+                    val call = audioFocusCallOf(instruction) ?: continue
+                    val target = "$AUDIO_DUCK_CLASS->${call.staticSignature}"
+                    val replacement = when (instruction) {
+                        is FiveRegisterInstruction -> {
+                            val registers = listOf(
+                                instruction.registerC, instruction.registerD, instruction.registerE,
+                                instruction.registerF, instruction.registerG,
+                            ).take(instruction.registerCount)
+                            "invoke-static { ${registers.joinToString(", ") { "v$it" }} }, $target"
+                        }
+                        is RegisterRangeInstruction -> {
+                            val first = instruction.startRegister
+                            val last = first + instruction.registerCount - 1
+                            "invoke-static/range { v$first .. v$last }, $target"
+                        }
+                        else -> continue
+                    }
+                    method.replaceInstruction(index, replacement)
+                    replaced++
+                }
+            }
+        }
+
+        // Fail loudly instead of producing an APK where nothing changed.
+        // Tell the extension which surface holds a lease, so it ducks only for
+        // video alone and leaves Spaces completely alone.
+        LeaseAcquireFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static {p0}, $AUDIO_DUCK_CLASS->onLeaseAcquire(Ljava/lang/Object;)V
+            """
+        )
+        LeaseReleaseFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static {p0}, $AUDIO_DUCK_CLASS->onLeaseRelease(Ljava/lang/Object;)V
+            """
+        )
+
+        check(replaced > 0) { "Duck other audio: no AudioManager audio-focus call found in this X version" }
     }
 }
 
