@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T10:51:10",
-  "description": "## [1.7.30](https://github.com/richomeless/x-swipe-patch/compare/v1.7.29...v1.7.30) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Duck other audio patch, background audio lowers while a video plays with sound, Spaces untouched ([26e035c](https://github.com/richomeless/x-swipe-patch/commit/26e035ca15d3014bcc42ecc290560736d0165b0e))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.30/patches-1.7.30.mpp",
+  "created_at": "2026-12-20T11:01:10",
+  "description": "## [1.7.31](https://github.com/richomeless/x-swipe-patch/compare/v1.7.30...v1.7.31) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Duck other audio diagnostics logging ([99302a4](https://github.com/richomeless/x-swipe-patch/commit/99302a468a4b6a36b16ad84dea1c403c8ac3c3a2))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.31/patches-1.7.31.mpp",
   "signature_download_url": "",
-  "version": "1.7.30"
+  "version": "1.7.31"
 }
