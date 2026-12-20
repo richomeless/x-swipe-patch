@@ -1,3 +1,9 @@
+## [1.7.30](https://github.com/richomeless/x-swipe-patch/compare/v1.7.29...v1.7.30) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Duck other audio patch, background audio lowers while a video plays with sound, Spaces untouched ([26e035c](https://github.com/richomeless/x-swipe-patch/commit/26e035ca15d3014bcc42ecc290560736d0165b0e))
+
 ## [1.7.29](https://github.com/richomeless/x-swipe-patch/compare/v1.7.28...v1.7.29) (2026-12-20)
 
 ### 🐛 Bug Fixes
