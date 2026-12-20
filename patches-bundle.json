@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T03:44:23",
-  "description": "## [1.7.21](https://github.com/richomeless/x-swipe-patch/compare/v1.7.20...v1.7.21) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** stop ambient polling while viewer is closed ([8ccca1e](https://github.com/richomeless/x-swipe-patch/commit/8ccca1eb5b790139b57421dc2a3f79440fbe74b9))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.21/patches-1.7.21.mpp",
+  "created_at": "2026-12-20T03:58:29",
+  "description": "## [1.7.22](https://github.com/richomeless/x-swipe-patch/compare/v1.7.21...v1.7.22) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** no touch tracking outside the viewer, ambient works alone ([012d12b](https://github.com/richomeless/x-swipe-patch/commit/012d12b283894f666d0d0182be66dc33ceb58795))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.22/patches-1.7.22.mpp",
   "signature_download_url": "",
-  "version": "1.7.21"
+  "version": "1.7.22"
 }
