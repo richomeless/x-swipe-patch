@@ -1,3 +1,9 @@
+## [1.7.25](https://github.com/richomeless/x-swipe-patch/compare/v1.7.24...v1.7.25) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Mission accomplished - X 12.53 supports swipe to dismiss itself, our swipe patches are retired ([94407dc](https://github.com/richomeless/x-swipe-patch/commit/94407dc3b993753e60dbdc825dd948dbbec38c20))
+
 ## [1.7.24](https://github.com/richomeless/x-swipe-patch/compare/v1.7.23...v1.7.24) (2026-12-20)
 
 ### 🐛 Bug Fixes
