@@ -148,6 +148,7 @@ private fun disableVideoPlayerScrolling() {
     )
 }
 
+/* Disabled 2026-12-20: X 12.53 added native swipe to dismiss; kept for possible revival.
 @Suppress("unused")
 val swipeFullscreenPatch = patch(
     name = "Swipe to fullscreen",
@@ -195,7 +196,9 @@ val swipeFullscreenPatch = patch(
         disableVideoPlayerScrolling()
     }
 }
+*/
 
+/* Disabled 2026-12-20: X 12.53 added native swipe to dismiss; kept for possible revival.
 @Suppress("unused")
 val ambientModePatch = patch(
     name = "Ambient mode",
@@ -213,7 +216,9 @@ val ambientModePatch = patch(
         )
     }
 }
+*/
 
+/* Disabled 2026-12-20: X 12.53 added native swipe to dismiss; kept for possible revival.
 @Suppress("unused")
 val followRotationPatch = patch(
     name = "Follow device rotation",
@@ -231,6 +236,7 @@ val followRotationPatch = patch(
         )
     }
 }
+*/
 
 /** One AudioManager audio-focus call that is redirected to AudioFocusBypass. */
 private class AudioFocusCall(
@@ -511,6 +517,7 @@ private object PipParamsFingerprint : Fingerprint(
     ),
 )
 
+/* Disabled 2026-12-20: X 12.53 added native swipe to dismiss; kept for possible revival.
 @Suppress("unused")
 val pipShortVideosPatch = patch(
     name = "PiP for short videos",
@@ -542,6 +549,7 @@ val pipShortVideosPatch = patch(
         )
     }
 }
+*/
 
 /** Adds the LoginTokenActivity launcher entry. Not selectable on its own. */
 private val loginTokenManifestPatch = resourcePatch {

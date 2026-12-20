@@ -65,11 +65,13 @@ public final class SwipeSettings {
             call(reg, "registerCategory", new Class<?>[]{String.class, String.class, String.class, String.class, int.class},
                     CATEGORY, "swipepatches_category_title", "swipepatches_category_summary", ICON, 700);
 
-            group(reg, GROUP_VIDEO, "swipepatches_group_video_title", "swipepatches_group_video_summary", 100);
-            toggle(reg, GROUP_VIDEO, SWIPE, "swipepatches_swipe_title", "swipepatches_swipe_summary", 100);
-            toggle(reg, GROUP_VIDEO, HAPTIC, "swipepatches_haptic_title", "swipepatches_haptic_summary", 200);
-            toggle(reg, GROUP_VIDEO, AMBIENT, "swipepatches_ambient_title", "swipepatches_ambient_summary", 300);
-            toggle(reg, GROUP_VIDEO, ROTATION, "swipepatches_rotation_title", "swipepatches_rotation_summary", 400);
+            // Video toggles disabled 2026-12-20 with their patches (X 12.53 native
+            // swipe to dismiss); kept here for possible revival.
+            // group(reg, GROUP_VIDEO, "swipepatches_group_video_title", "swipepatches_group_video_summary", 100);
+            // toggle(reg, GROUP_VIDEO, SWIPE, "swipepatches_swipe_title", "swipepatches_swipe_summary", 100);
+            // toggle(reg, GROUP_VIDEO, HAPTIC, "swipepatches_haptic_title", "swipepatches_haptic_summary", 200);
+            // toggle(reg, GROUP_VIDEO, AMBIENT, "swipepatches_ambient_title", "swipepatches_ambient_summary", 300);
+            // toggle(reg, GROUP_VIDEO, ROTATION, "swipepatches_rotation_title", "swipepatches_rotation_summary", 400);
 
             group(reg, GROUP_AUDIO, "swipepatches_group_audio_title", "swipepatches_group_audio_summary", 200);
             toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100);
