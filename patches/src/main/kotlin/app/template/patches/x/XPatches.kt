@@ -22,7 +22,6 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 private const val EXTENSION_CLASS = "Lapp/template/extension/xswipe/SwipeFullscreenPatch"
 private const val AMBIENT_CLASS = "Lapp/template/extension/xswipe/AmbientGlow"
 private const val ORIENTATION_CLASS = "Lapp/template/extension/xswipe/OrientationFollow"
-private const val AUDIO_BYPASS_CLASS = "Lapp/template/extension/xswipe/AudioFocusBypass;"
 private const val AUDIO_DUCK_CLASS = "Lapp/template/extension/xswipe/AudioDuck;"
 private const val AUDIO_ROUTER_CLASS = "Lapp/template/extension/xswipe/AudioFocusRouter;"
 private const val AUDIO_MODE_CLASS = "Lapp/template/extension/xswipe/AudioMode;"
@@ -288,17 +287,16 @@ private fun audioFocusCallOf(instruction: Any): AudioFocusCall? {
 private val AUDIO_LEASE_CLASSES = setOf("Lcom/x/audiofocus/e;", "Lcom/x/audiofocus/f;")
 
 /**
- * Shared by "Keep audio playing" and "Duck other audio". Not selectable on its own (no name).
+ * Used by "Duck other audio". Not selectable on its own (no name).
  *
  * Every call to AudioManager.requestAudioFocus / abandonAudioFocus in the whole app is redirected to
  * AudioFocusRouter (matched by the framework call, never obfuscated). Each call is replaced in place
  * by an invoke-static with the same registers (the receiver becomes the first argument), so the code
  * after it is untouched. Calls made by the lease manager go to the "lease..." variants, which are the
- * only ones that can duck; every other call can only be bypassed or left real.
+ * only ones that can duck; every other call is simply passed through.
  *
- * Nothing changes by itself: what the router does is decided at runtime by AudioMode, from the two
- * switches in Piko settings (Swipe Patches > Audio). Because the rewrite lives in one shared patch,
- * both audio patches can be selected together without fighting over the same calls.
+ * Nothing changes by itself: what the router does is decided at runtime by AudioMode, from the
+ * switch in Piko settings (Swipe Patches > Audio).
  */
 private val audioFocusRoutingPatch = bytecodePatch {
     dependsOn(xExtensionPatch)
@@ -307,9 +305,8 @@ private val audioFocusRoutingPatch = bytecodePatch {
         var replaced = 0
 
         classDefForEach { classDef ->
-            // The router, the bypass and the duck class make the real calls themselves; never rewrite those.
+            // The router and the duck class make the real calls themselves; never rewrite those.
             if (classDef.type == AUDIO_ROUTER_CLASS ||
-                classDef.type == AUDIO_BYPASS_CLASS ||
                 classDef.type == AUDIO_DUCK_CLASS
             ) return@classDefForEach
             val hasCall = classDef.methods.any { method ->
@@ -355,25 +352,6 @@ private val audioFocusRoutingPatch = bytecodePatch {
     }
 }
 
-@Suppress("unused")
-val keepAudioPlayingPatch = patch(
-    name = "Keep audio playing",
-    description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Switch it on or off in Piko settings > Swipe Patches > Audio. It cannot run together with Duck other audio: turning one switch on turns the other one off.",
-    default = false
-) {
-    compatibleWith(COMPATIBILITY_X)
-
-    dependsOn(xExtensionPatch, audioFocusRoutingPatch)
-
-    execute {
-        // Tell the extension this patch is part of the build; the switch then decides at runtime.
-        ApplicationOnCreateFingerprint.method.addInstructions(
-            0,
-            "invoke-static {}, $AUDIO_MODE_CLASS->markKeepPatched()V"
-        )
-    }
-}
-
 private object LeaseAcquireFingerprint : Fingerprint(
     definingClass = "Lcom/x/audiofocus/e;",
     name = "b",
@@ -391,7 +369,7 @@ private object LeaseReleaseFingerprint : Fingerprint(
 @Suppress("unused")
 val duckOtherAudioPatch = patch(
     name = "Duck other audio",
-    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Switch it on or off in Piko settings > Swipe Patches > Audio. It cannot run together with Keep audio playing: turning one switch on turns the other one off.",
+    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Switch it on or off in Piko settings > Swipe Patches > Audio.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
@@ -425,11 +403,11 @@ val duckOtherAudioPatch = patch(
 /** Strings of the "Swipe Patches" section. Piko reads them by resource name. */
 private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_category_title" to "Swipe Patches",
-    "swipepatches_category_summary" to "Keep audio playing, duck other audio, export and import login token",
+    "swipepatches_category_summary" to "Duck other audio, export and import login token",
     "swipepatches_group_video_title" to "Video viewer",
     "swipepatches_group_video_summary" to "Gestures and looks of the video viewer",
     "swipepatches_group_audio_title" to "Audio",
-    "swipepatches_group_audio_summary" to "How X video sound behaves with other apps. Only one of the two switches can be on.",
+    "swipepatches_group_audio_summary" to "How X video sound behaves with other apps",
     "swipepatches_swipe_title" to "Swipe to fullscreen",
     "swipepatches_swipe_summary" to "Swipe up on a video for fullscreen landscape, swipe down to go back",
     "swipepatches_haptic_title" to "Haptic feedback",
@@ -438,10 +416,8 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_ambient_summary" to "Soft glow around the video, using its own colours",
     "swipepatches_rotation_title" to "Follow device rotation",
     "swipepatches_rotation_summary" to "Fullscreen landscape follows how the phone is held",
-    "swipepatches_audio_title" to "Keep audio playing",
-    "swipepatches_audio_summary" to "Do not take audio focus from other apps or stop when they play audio. Turns Duck other audio off.",
     "swipepatches_duck_title" to "Duck other audio",
-    "swipepatches_duck_summary" to "Lower other apps while an X video plays instead of stopping them. Turns Keep audio playing off.",
+    "swipepatches_duck_summary" to "Lower other apps while an X video plays instead of stopping them",
     "swipepatches_group_account_title" to "Account",
     "swipepatches_group_account_summary" to "Move your signed-in account between profiles or devices",
     "swipepatches_export_token_title" to "Export login token",
@@ -470,7 +446,7 @@ private val swipeSettingsStringsPatch = resourcePatch {
 @Suppress("unused")
 val swipePatchesSettingsPatch = patch(
     name = "Patch settings",
-    description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Keep audio playing and Duck other audio switches (mutually exclusive) and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
+    description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Duck other audio switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
@@ -478,31 +454,12 @@ val swipePatchesSettingsPatch = patch(
     dependsOn(xExtensionPatch, swipeSettingsStringsPatch)
 
     execute {
-        // Remember the visible activity, so a switch turned off by the other one can be un-ticked on screen.
-        ApplicationOnCreateFingerprint.method.addInstructions(
-            0,
-            "invoke-static/range {p0 .. p0}, $AUDIO_MODE_CLASS->install(Landroid/app/Application;)V"
-        )
+        // Nothing to patch up front: everything happens in finalize, once Piko's settings classes exist.
     }
 
     // finalize runs after every patch has executed, so Piko's settings classes are in the app by then
     // whatever order the patches are applied in.
     finalize {
-        // Mutually exclusive audio switches: Piko's settings screen calls Setting.save(value) every time a
-        // switch is flipped. Tell AudioMode first, so it turns the opposite audio switch off immediately.
-        // Soft on purpose: if Setting.save is not found, AudioMode still picks a single winner at runtime.
-        try {
-            val settingClass = mutableClassDefBy("Lapp/morphe/extension/shared/settings/Setting;")
-            settingClass.methods.singleOrNull { method ->
-                method.name == "save" && method.parameterTypes.size == 1
-            }?.addInstructions(
-                0,
-                "invoke-static/range {p0 .. p1}, $AUDIO_MODE_CLASS->onSettingSave(Ljava/lang/Object;Ljava/lang/Object;)V"
-            )
-        } catch (e: Exception) {
-            // Setting class not in this build: nothing to hook.
-        }
-
         val registry = try {
             mutableClassDefBy(PIKO_SETTINGS_REGISTRY)
         } catch (e: Exception) {

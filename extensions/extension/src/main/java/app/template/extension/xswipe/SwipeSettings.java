@@ -24,7 +24,6 @@ public final class SwipeSettings {
     public static final String HAPTIC = "swipepatches.haptic";
     public static final String AMBIENT = "swipepatches.ambient";
     public static final String ROTATION = "swipepatches.rotation";
-    public static final String AUDIO = "swipepatches.keep_audio";
     public static final String AUDIO_DUCK = "swipepatches.duck_audio";
 
     private static final String REGISTRY = "app.morphe.extension.crimera.settings.SettingsRegistry";
@@ -68,9 +67,8 @@ public final class SwipeSettings {
     // ---------------------------------------------------------------- write (best effort)
 
     /**
-     * Tries to store a switch value through Piko's registry (used to turn the opposite audio switch
-     * off). Returns true only when the new value reads back. Piko's write API is not public, so a few
-     * likely names are tried; nothing throws.
+     * Tries to store a switch value through Piko's registry. Returns true only when the new value reads
+     * back. Piko's write API is not public, so a few likely names are tried; nothing throws.
      */
     public static boolean set(String id, boolean newValue) {
         try {
@@ -140,13 +138,8 @@ public final class SwipeSettings {
             // toggle(reg, GROUP_VIDEO, AMBIENT, "swipepatches_ambient_title", "swipepatches_ambient_summary", 300, true);
             // toggle(reg, GROUP_VIDEO, ROTATION, "swipepatches_rotation_title", "swipepatches_rotation_summary", 400, true);
 
-            // The two audio switches contradict each other (see AudioMode): only one can be on.
-            // Defaults: Duck on, Keep off, unless Keep is the only audio patch in the build.
             group(reg, GROUP_AUDIO, "swipepatches_group_audio_title", "swipepatches_group_audio_summary", 200);
-            toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100,
-                    AudioMode.keepDefault());
-            toggle(reg, GROUP_AUDIO, AUDIO_DUCK, "swipepatches_duck_title", "swipepatches_duck_summary", 200,
-                    AudioMode.duckDefault());
+            toggle(reg, GROUP_AUDIO, AUDIO_DUCK, "swipepatches_duck_title", "swipepatches_duck_summary", 100, true);
 
             group(reg, GROUP_ACCOUNT, "swipepatches_group_account_title", "swipepatches_group_account_summary", 300);
             action(reg, GROUP_ACCOUNT, "swipepatches.account.export_token",
@@ -198,7 +191,6 @@ public final class SwipeSettings {
             "swipepatches_haptic_title", "swipepatches_haptic_summary",
             "swipepatches_ambient_title", "swipepatches_ambient_summary",
             "swipepatches_rotation_title", "swipepatches_rotation_summary",
-            "swipepatches_audio_title", "swipepatches_audio_summary",
             "swipepatches_duck_title", "swipepatches_duck_summary",
             "swipepatches_group_account_title", "swipepatches_group_account_summary",
             "swipepatches_export_token_title", "swipepatches_export_token_summary",
