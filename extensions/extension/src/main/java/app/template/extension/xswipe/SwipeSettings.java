@@ -37,6 +37,7 @@ public final class SwipeSettings {
 
     private static Class<?> registry;
     private static Method getBoolean;
+    private static volatile boolean loggedReadFailure;
 
     // ---------------------------------------------------------------- read
 
@@ -49,6 +50,10 @@ public final class SwipeSettings {
             }
             return (Boolean) getBoolean.invoke(null, id, Boolean.TRUE);
         } catch (Throwable t) {
+            if (!loggedReadFailure) {
+                loggedReadFailure = true;
+                try { android.util.Log.d("XSwipe", "settings: read failed for " + id + ": " + t); } catch (Throwable ignored) { }
+            }
             return true;
         }
     }

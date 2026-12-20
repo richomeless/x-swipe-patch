@@ -282,10 +282,11 @@ private fun audioFocusCallOf(instruction: Any): AudioFocusCall? {
     return AUDIO_FOCUS_CALLS.firstOrNull { it.name == reference.name && it.parameters == parameters }
 }
 
+/* Disabled 2026-12-20: merged into Duck other audio; kept for possible revival.
 @Suppress("unused")
 val keepAudioPlayingPatch = patch(
     name = "Keep audio playing",
-    description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Do not enable together with Duck other audio.",
+    description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Enabling it together with Duck other audio breaks ducking completely.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_X)
@@ -339,6 +340,8 @@ val keepAudioPlayingPatch = patch(
     }
 }
 
+*/
+
 private object LeaseAcquireFingerprint : Fingerprint(
     definingClass = "Lcom/x/audiofocus/e;",
     name = "b",
@@ -356,7 +359,7 @@ private object LeaseReleaseFingerprint : Fingerprint(
 @Suppress("unused")
 val duckOtherAudioPatch = patch(
     name = "Duck other audio",
-    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Do not enable together with Keep audio playing.",
+    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. X also keeps playing when another app starts audio. Spaces are never affected. The switch in X settings (Patch settings > Audio) turns it on and off.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
@@ -372,10 +375,10 @@ val duckOtherAudioPatch = patch(
         var replaced = 0
 
         classDefForEach { classDef ->
-            // AudioFocusBypass makes the real calls itself when its switch is off; never rewrite those.
-            // Only the central lease manager: Spaces fallback, voice notes and Grok
-            // keep their own untouched focus calls.
-            if (classDef.type != "Lcom/x/audiofocus/e;" && classDef.type != "Lcom/x/audiofocus/f;") return@classDefForEach
+            // Merged patch: every focus call in the app lands in AudioDuck, which
+            // decides by lease surface (duck for video alone, original for Spaces
+            // and friends, swallow elsewhere so X keeps playing).
+            if (classDef.type == AUDIO_BYPASS_CLASS || classDef.type == AUDIO_DUCK_CLASS) return@classDefForEach
             val hasCall = classDef.methods.any { method ->
                 method.implementation?.instructions?.any { audioFocusCallOf(it) != null } == true
             }
@@ -430,7 +433,7 @@ val duckOtherAudioPatch = patch(
 /** Strings of the "Swipe Patches" section. Piko reads them by resource name. */
 private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_category_title" to "Swipe Patches",
-    "swipepatches_category_summary" to "Keep audio playing, export and import login token",
+    "swipepatches_category_summary" to "Duck other audio, export and import login token",
     "swipepatches_group_video_title" to "Video viewer",
     "swipepatches_group_video_summary" to "Gestures and looks of the video viewer",
     "swipepatches_group_audio_title" to "Audio",
@@ -443,8 +446,8 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_ambient_summary" to "Soft glow around the video, using its own colours",
     "swipepatches_rotation_title" to "Follow device rotation",
     "swipepatches_rotation_summary" to "Fullscreen landscape follows how the phone is held",
-    "swipepatches_audio_title" to "Keep audio playing",
-    "swipepatches_audio_summary" to "Do not take audio focus from other apps or stop when they play audio",
+    "swipepatches_audio_title" to "Duck other audio",
+    "swipepatches_audio_summary" to "Lower other apps while a video plays with sound, and keep X playing when they start",
     "swipepatches_group_account_title" to "Account",
     "swipepatches_group_account_summary" to "Move your signed-in account between profiles or devices",
     "swipepatches_export_token_title" to "Export login token",

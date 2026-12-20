@@ -70,6 +70,15 @@ public final class AudioDuck {
     public static int requestAudioFocus(AudioManager am,
                                         AudioManager.OnAudioFocusChangeListener listener,
                                         int streamType, int durationHint) {
+        if (!SwipeSettings.enabled(SwipeSettings.AUDIO)) {
+            try { return am.requestAudioFocus(listener, streamType, durationHint); }
+            catch (Throwable t) { return AudioManager.AUDIOFOCUS_REQUEST_GRANTED; }
+        }
+        if (!videoOnly() && !SURFACES.isEmpty()) {
+            try { return am.requestAudioFocus(listener, streamType, durationHint); }
+            catch (Throwable t) { return AudioManager.AUDIOFOCUS_REQUEST_GRANTED; }
+        }
+        if (SURFACES.isEmpty()) return AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         try {
             return am.requestAudioFocus(listener, streamType,
                     AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
@@ -81,7 +90,13 @@ public final class AudioDuck {
     public static int requestAudioFocus(AudioManager am, AudioFocusRequest request) {
         lastAm = am;
         lastOriginal = request;
-        android.util.Log.d("XSwipe", "duck: focus request surfaces=" + SURFACES + " videoOnly=" + videoOnly());
+        android.util.Log.d("XSwipe", "duck: focus request surfaces=" + SURFACES + " videoOnly=" + videoOnly()
+                + " switch=" + SwipeSettings.enabled(SwipeSettings.AUDIO));
+        if (!SwipeSettings.enabled(SwipeSettings.AUDIO)) {
+            try { return am.requestAudioFocus(request); }
+            catch (Throwable t) { return AudioManager.AUDIOFOCUS_REQUEST_GRANTED; }
+        }
+        if (SURFACES.isEmpty()) return AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         if (!videoOnly()) {
             try { return am.requestAudioFocus(request); }
             catch (Throwable t) { return AudioManager.AUDIOFOCUS_REQUEST_GRANTED; }
