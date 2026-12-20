@@ -1,3 +1,9 @@
+## [1.8.1](https://github.com/richomeless/x-swipe-patch/compare/v1.8.0...v1.8.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** audio switches turn each other off instantly ([bfc0e86](https://github.com/richomeless/x-swipe-patch/commit/bfc0e862468eb09b30fcb94e240e594852c2bd7a))
+
 ## [1.8.0](https://github.com/richomeless/x-swipe-patch/compare/v1.7.35...v1.8.0) (2026-12-20)
 
 ### ✨ New Features
