@@ -39,6 +39,7 @@ public final class AudioDuck {
     }
 
     private static void onLeaseAcquire(String surface) {
+        android.util.Log.d("XSwipe", "duck: lease acquire " + surface + " active=" + SURFACES);
         if (surface == null) return;
         SURFACES.add(surface);
         // Spaces (or anything non-video) joined while we hold a ducking request:
@@ -52,6 +53,7 @@ public final class AudioDuck {
     public static void onLeaseRelease(Object lease) { onLeaseRelease(surfaceOf(lease)); }
 
     private static void onLeaseRelease(String surface) {
+        android.util.Log.d("XSwipe", "duck: lease release " + surface + " active=" + SURFACES);
         if (surface != null) SURFACES.remove(surface);
     }
 
@@ -79,6 +81,7 @@ public final class AudioDuck {
     public static int requestAudioFocus(AudioManager am, AudioFocusRequest request) {
         lastAm = am;
         lastOriginal = request;
+        android.util.Log.d("XSwipe", "duck: focus request surfaces=" + SURFACES + " videoOnly=" + videoOnly());
         if (!videoOnly()) {
             try { return am.requestAudioFocus(request); }
             catch (Throwable t) { return AudioManager.AUDIOFOCUS_REQUEST_GRANTED; }
