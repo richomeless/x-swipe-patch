@@ -477,9 +477,32 @@ val swipePatchesSettingsPatch = patch(
 
     dependsOn(xExtensionPatch, swipeSettingsStringsPatch)
 
+    execute {
+        // Remember the visible activity, so a switch turned off by the other one can be un-ticked on screen.
+        ApplicationOnCreateFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $AUDIO_MODE_CLASS->install(Landroid/app/Application;)V"
+        )
+    }
+
     // finalize runs after every patch has executed, so Piko's settings classes are in the app by then
     // whatever order the patches are applied in.
     finalize {
+        // Mutually exclusive audio switches: Piko's settings screen calls Setting.save(value) every time a
+        // switch is flipped. Tell AudioMode first, so it turns the opposite audio switch off immediately.
+        // Soft on purpose: if Setting.save is not found, AudioMode still picks a single winner at runtime.
+        try {
+            val settingClass = mutableClassDefBy("Lapp/morphe/extension/shared/settings/Setting;")
+            settingClass.methods.singleOrNull { method ->
+                method.name == "save" && method.parameterTypes.size == 1
+            }?.addInstructions(
+                0,
+                "invoke-static/range {p0 .. p1}, $AUDIO_MODE_CLASS->onSettingSave(Ljava/lang/Object;Ljava/lang/Object;)V"
+            )
+        } catch (e: Exception) {
+            // Setting class not in this build: nothing to hook.
+        }
+
         val registry = try {
             mutableClassDefBy(PIKO_SETTINGS_REGISTRY)
         } catch (e: Exception) {
