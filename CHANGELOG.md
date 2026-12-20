@@ -1,3 +1,9 @@
+## [1.7.34](https://github.com/richomeless/x-swipe-patch/compare/v1.7.33...v1.7.34) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Merge Keep audio playing into Duck other audio with working switch ([4c37ddb](https://github.com/richomeless/x-swipe-patch/commit/4c37ddb0b4c97b808300ab209b1f6203a9334a39))
+
 ## [1.7.33](https://github.com/richomeless/x-swipe-patch/compare/v1.7.32...v1.7.33) (2026-12-20)
 
 ### 🐛 Bug Fixes
