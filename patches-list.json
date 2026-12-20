@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.34",
+  "version": "1.7.35",
   "patches": [
     {
       "name": "Bypass country withheld restrictions",
@@ -117,7 +117,7 @@
     },
     {
       "name": "Duck other audio",
-      "description": "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. X also keeps playing when another app starts audio. Spaces are never affected. The switch in X settings (Patch settings > Audio) turns it on and off.",
+      "description": "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Keep audio playing must be OFF for this to work: enabling both breaks ducking completely.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -146,6 +146,33 @@
       "name": "Import/Export login token",
       "description": "Exports the signed-in account as JSON from Piko settings and imports it from the sign-in screen in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential.",
       "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep audio playing",
+      "description": "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Enabling it together with Duck other audio breaks ducking completely.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {

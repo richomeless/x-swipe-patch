@@ -1,3 +1,10 @@
+## [1.7.35](https://github.com/richomeless/x-swipe-patch/compare/v1.7.34...v1.7.35) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Duck other audio requires Keep audio playing off ([8627162](https://github.com/richomeless/x-swipe-patch/commit/862716217dae81b2f5d8662600cc9c5be9c9dc0e))
+* **Twitter:** Revert Duck merge, back to v1.7.33 behaviour ([131ffa7](https://github.com/richomeless/x-swipe-patch/commit/131ffa7e900b73696ce24d5c1c39744345d02aa7))
+
 ## [1.7.34](https://github.com/richomeless/x-swipe-patch/compare/v1.7.33...v1.7.34) (2026-12-20)
 
 ### 🐛 Bug Fixes
