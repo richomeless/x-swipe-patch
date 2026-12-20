@@ -1,3 +1,9 @@
+## [1.8.6](https://github.com/richomeless/x-swipe-patch/compare/v1.8.5...v1.8.6) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Ambient mode is back on X 12.53 with Reach and Blur settings, as requested in issue [#7](https://github.com/richomeless/x-swipe-patch/issues/7) ([b8cb1c0](https://github.com/richomeless/x-swipe-patch/commit/b8cb1c07172ec40fc0bd84a7fe2b1a54a661c795))
+
 ## [1.8.5](https://github.com/richomeless/x-swipe-patch/compare/v1.8.4...v1.8.5) (2026-12-20)
 
 ### 🐛 Bug Fixes
