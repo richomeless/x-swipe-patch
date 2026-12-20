@@ -6,6 +6,11 @@ Template repository for Morphe Patches.
 
 Patches for apps I like.
 
+> **Mission accomplished:** X 12.53 added native swipe to dismiss, so our swipe
+> patches are retired (disabled in code, kept for possible revival). What remains:
+> login token import/export, translate in text selection, keep audio playing,
+> withheld bypass, and the Google Maps patch.
+
 <!-- TODO: Update this about section with a brief introduction/summary about this repo and what it offers. -->
 
 ### How to use these patches
