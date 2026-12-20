@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.7.35** (`main`) · **7 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.8.0** (`main`) · **7 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -21,10 +21,10 @@
 | Patch | Details |
 |---|---|
 | **Bypass country withheld restrictions** | Routes X API traffic through an optional in-app SOCKS5/HTTP proxy without a system VPN, falls back to a relay API for withheld TweetTombstone notices, and clears client-side withheld_in_countries metadata.<br><sub>Options: Serverless API relay URL (no VPN), In-app proxy type, Proxy host, +6 more</sub> |
-| **Duck other audio** | When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Keep audio playing must be OFF for this to work: enabling both breaks ducking completely. |
+| **Duck other audio** | When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Switch it on or off in Piko settings &gt; Swipe Patches &gt; Audio. It cannot run together with Keep audio playing: turning one switch on turns the other one off. |
 | **Import/Export login token** | Exports the signed-in account as JSON from Piko settings and imports it from the sign-in screen in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential. |
-| **Keep audio playing** | X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Enabling it together with Duck other audio breaks ducking completely. |
-| **Patch settings** | Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build. |
+| **Keep audio playing** | X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Switch it on or off in Piko settings &gt; Swipe Patches &gt; Audio. It cannot run together with Duck other audio: turning one switch on turns the other one off. |
+| **Patch settings** | Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Keep audio playing and Duck other audio switches (mutually exclusive) and the login token export/import rows. Needs the Piko NewX settings patch in the same build. |
 | **Translate in text selection** | Adds a Translate button to the text-selection menu of posts (next to Copy and Ask Grok). It opens the selected text in Google Translate. |
 
 ---

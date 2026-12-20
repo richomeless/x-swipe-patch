@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/richomeless/x-swipe-patch/compare/v1.7.35...v1.8.0) (2026-12-20)
+
+### ✨ New Features
+
+* **Twitter:** working Keep audio playing switch, new Duck other audio switch (mutually exclusive) ([e6ef75b](https://github.com/richomeless/x-swipe-patch/commit/e6ef75bfe7f553f00f5b30a97c37b39c80280f41))
+
 ## [1.7.35](https://github.com/richomeless/x-swipe-patch/compare/v1.7.34...v1.7.35) (2026-12-20)
 
 ### 🐛 Bug Fixes
