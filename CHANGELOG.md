@@ -1,3 +1,9 @@
+## [1.7.23](https://github.com/richomeless/x-swipe-patch/compare/v1.7.22...v1.7.23) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** update patches for X 12.53.0-prod.01 ([1511194](https://github.com/richomeless/x-swipe-patch/commit/15111946b93ad4ffbac06994fff7d1d9b6461a4e))
+
 ## [1.7.22](https://github.com/richomeless/x-swipe-patch/compare/v1.7.21...v1.7.22) (2026-12-20)
 
 ### 🐛 Bug Fixes
