@@ -124,6 +124,14 @@ public final class SwipeSettings {
         }
     }
 
+    private static boolean readsBack(String id, boolean expected) {
+        try {
+            return (Boolean) getBooleanMethod().invoke(null, id, Boolean.valueOf(!expected)) == expected;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     // ---------------------------------------------------------------- register
 
     /** Injected at the start of SettingsRegistry.load(). Never throws. */
