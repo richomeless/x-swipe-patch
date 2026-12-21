@@ -175,7 +175,7 @@ public final class SwipeSettings {
             group(reg, GROUP_AUDIO, "swipepatches_group_audio_title", "swipepatches_group_audio_summary", 200);
             toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100);
 
-            action(reg, GROUP_VIDEO, "swipepatches.video.app_icon",
+            action(reg, CATEGORY, "swipepatches.video.app_icon",
                     "swipepatches_app_icon_title", "swipepatches_app_icon_summary", 320,
                     "Lapp/template/extension/xswipe/AppIconAction;");
 
