@@ -343,10 +343,10 @@ val keepAudioPlayingPatch = patch(
 */
 
 private object AppIconMonitorFingerprint : Fingerprint(
+    definingClass = "Lcom/x/appicon/impl/i;",
     name = "emit",
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;", "Lkotlin/coroutines/Continuation;"),
-    strings = listOf("subscriptions_feature_1001", "AppIconMonitor"),
 )
 
 @Suppress("unused")
