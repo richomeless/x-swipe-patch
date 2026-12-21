@@ -1,3 +1,9 @@
+## [1.8.7-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7-dev.1...v1.8.7-dev.2) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Unlock app icons quietly, picker in Patch settings ([769a6c3](https://github.com/richomeless/x-swipe-patch/commit/769a6c32026c87e9062ecb8fc25796cf860b2897))
+
 ## [1.8.7-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.8.6...v1.8.7-dev.1) (2026-12-21)
 
 ### 🐛 Bug Fixes
