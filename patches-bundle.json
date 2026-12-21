@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T10:21:06",
-  "description": "## [1.8.7-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7-dev.3...v1.8.7-dev.4) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Ambient mode glow stays pinned to the un-zoomed video edges when you zoom ([7443533](https://github.com/richomeless/x-swipe-patch/commit/7443533fb69253ee790d4d2b502d990d5702d746))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.8.7-dev.4/patches-1.8.7-dev.4.mpp",
+  "created_at": "2026-12-21T10:54:27",
+  "description": "## [1.8.7-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7-dev.4...v1.8.7-dev.5) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Ambient mode glow stays pinned to the un-zoomed video edges and keeps following the video live while zoomed ([2522144](https://github.com/richomeless/x-swipe-patch/commit/2522144980cd5e9fbdfb92352494c473cf0d105f))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.8.7-dev.5/patches-1.8.7-dev.5.mpp",
   "signature_download_url": "",
-  "version": "1.8.7-dev.4"
+  "version": "1.8.7-dev.5"
 }
