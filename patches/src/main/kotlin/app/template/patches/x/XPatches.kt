@@ -342,6 +342,33 @@ val keepAudioPlayingPatch = patch(
 
 */
 
+private object AppIconMonitorFingerprint : Fingerprint(
+    name = "emit",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;", "Lkotlin/coroutines/Continuation;"),
+    strings = listOf("subscriptions_feature_1001", "AppIconMonitor"),
+)
+
+@Suppress("unused")
+val unlockAppIconsPatch = patch(
+    name = "Unlock app icons",
+    description = "Use the X Premium custom app icons without a subscription. The chosen icon is no longer reset to default for non-subscribers. Pick the icon in Settings > Premium > App icon.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    execute {
+        // The monitor that resets the icon for non-subscribers: return Unit at once.
+        AppIconMonitorFingerprint.method.addInstructions(
+            0,
+            """
+                sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;
+                return-object v0
+            """
+        )
+    }
+}
+
 private object LeaseAcquireFingerprint : Fingerprint(
     definingClass = "Lcom/x/audiofocus/e;",
     name = "b",
