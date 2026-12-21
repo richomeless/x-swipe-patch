@@ -149,7 +149,7 @@ public final class AmbientGlow extends View {
     private long lastCheck, lastSample, lastNs;
     // video rectangle in window coordinates (already includes the drag transform)
     private float vx, vy, vw, vh, va = 1f;
-    // zoom state: only used to keep the colours of the un-zoomed frame; the glow itself always follows the video
+    // zoom state: the glow stays on the un-zoomed rectangle; its colours keep following the video live
     private boolean zoomed;
     // un-zoomed video rectangle (x, y, w, h): `rest` is the live one, `settled` the last one that stayed put for
     // SETTLE_MS, so the first frames of a pinch (still under the zoom threshold) never leak into it
@@ -378,18 +378,18 @@ public final class AmbientGlow extends View {
         lastVis.set(vis);
         vx = nx; vy = ny; vw = nw; vh = nh; va = na;
 
-        // while zoomed the sampled frame would be the zoomed crop: keep the colours of the un-zoomed frame
-        if (ms - lastSample >= 50 && !(zoomed && have)) {
+        // live: colours are read from the video every ~33 ms, also while it is zoomed
+        if (ms - lastSample >= 33) {
             lastSample = ms;
             sample(s);
         }
 
-        // ~60 fps: move the shown colours towards the sampled ones (time constant 0.08 s, in sync with the video)
+        // ~60 fps: move the shown colours towards the sampled ones (time constant 0.05 s, in sync with the video)
         boolean changed = false;
         float dt = lastNs == 0 ? 1f : (ns - lastNs) / 1e9f;
         if (have && dt >= 0.016f) {
             lastNs = ns;
-            float k = 1f - (float) Math.exp(-dt / 0.08f);
+            float k = 1f - (float) Math.exp(-dt / 0.05f);
             for (int i = 0; i < GW * GH; i++) {
                 int o = i * 3;
                 cur[o] += (target[o] - cur[o]) * k;
