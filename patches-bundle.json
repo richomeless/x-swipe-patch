@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T06:58:27",
-  "description": "## [1.8.7-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7-dev.1...v1.8.7-dev.2) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Unlock app icons quietly, picker in Patch settings ([769a6c3](https://github.com/richomeless/x-swipe-patch/commit/769a6c32026c87e9062ecb8fc25796cf860b2897))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.8.7-dev.2/patches-1.8.7-dev.2.mpp",
+  "created_at": "2026-12-21T07:04:17",
+  "description": "## [1.8.7-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7-dev.2...v1.8.7-dev.3) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** App icon row directly under Swipe Patches ([c5fddd8](https://github.com/richomeless/x-swipe-patch/commit/c5fddd8d0454dee43d730042d9e6c6a25361f777))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.8.7-dev.3/patches-1.8.7-dev.3.mpp",
   "signature_download_url": "",
-  "version": "1.8.7-dev.2"
+  "version": "1.8.7-dev.3"
 }
