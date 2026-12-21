@@ -1,3 +1,9 @@
+## [1.8.7-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7-dev.4...v1.8.7-dev.5) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Ambient mode glow stays pinned to the un-zoomed video edges and keeps following the video live while zoomed ([2522144](https://github.com/richomeless/x-swipe-patch/commit/2522144980cd5e9fbdfb92352494c473cf0d105f))
+
 ## [1.8.7-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7-dev.3...v1.8.7-dev.4) (2026-12-21)
 
 ### 🐛 Bug Fixes
