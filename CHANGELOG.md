@@ -1,3 +1,10 @@
+## [1.8.7-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.8.6...v1.8.7-dev.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Unlock app icons for non-subscribers ([da99890](https://github.com/richomeless/x-swipe-patch/commit/da998904eba69035a010692ccbe9cd481fccee33))
+* **Twitter:** Unlock app icons for non-subscribers ([191eb6b](https://github.com/richomeless/x-swipe-patch/commit/191eb6b8a97d5819f0f264532815bb78d7113258))
+
 ## [1.8.6](https://github.com/richomeless/x-swipe-patch/compare/v1.8.5...v1.8.6) (2026-12-20)
 
 ### 🐛 Bug Fixes
