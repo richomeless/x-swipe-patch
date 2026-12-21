@@ -1,13 +1,13 @@
 # X Swipe Patches
 
-Morphe patches for X (Twitter) and Google Maps, built around the things X
+Morphe patches for X (Twitter), built around the things X
 doesn't give you: ambient video glow, smarter audio, your login token in your
 own hands, and more.
 
 > **Mission accomplished:** X 12.53 added native swipe to dismiss, so our swipe
 > patches are retired (disabled in code, kept for possible revival). What remains:
 > login token import/export, translate in text selection, duck other audio,
-> ambient mode (back by request, issue #7), withheld bypass, and the Google Maps patch.
+> ambient mode (back by request, issue #7), and withheld bypass.
 
 ## How to use
 
@@ -32,8 +32,7 @@ once a change is confirmed on a real device.
   is lowered and restored when the video pauses or closes. Muted videos and
   Spaces are never affected.
 - **Unlock app icons** — use the Premium app icons without a subscription.
-  Pick yours in Piko settings > Swipe Patches > App icon. (Pre-release for now,
-  stable soon.)
+  Pick yours in Piko settings > Swipe Patches > App icon.
 - **Import/Export login token** — export your account token and import it on
   another profile or device, for example where normal sign-in is blocked.
   Treat the token like a password.
@@ -45,10 +44,6 @@ once a change is confirmed on a real device.
 - **Patch settings** — the in-app settings section for these patches. Requires
   the Piko NewX settings in the same build.
 
-### Google Maps
-
-- **Maps: no Live Update request** — stops Maps from asking for Live Update
-  notifications.
 
 ## Patches list
 
