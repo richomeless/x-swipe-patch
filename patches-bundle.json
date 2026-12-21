@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T21:42:06",
-  "description": "## [1.8.6](https://github.com/richomeless/x-swipe-patch/compare/v1.8.5...v1.8.6) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Ambient mode is back on X 12.53 with Reach and Blur settings, as requested in issue [#7](https://github.com/richomeless/x-swipe-patch/issues/7) ([b8cb1c0](https://github.com/richomeless/x-swipe-patch/commit/b8cb1c07172ec40fc0bd84a7fe2b1a54a661c795))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.8.6/patches-1.8.6.mpp",
+  "created_at": "2026-12-21T06:46:15",
+  "description": "## [1.8.7-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.8.6...v1.8.7-dev.1) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Unlock app icons for non-subscribers ([da99890](https://github.com/richomeless/x-swipe-patch/commit/da998904eba69035a010692ccbe9cd481fccee33))\n* **Twitter:** Unlock app icons for non-subscribers ([191eb6b](https://github.com/richomeless/x-swipe-patch/commit/191eb6b8a97d5819f0f264532815bb78d7113258))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.8.7-dev.1/patches-1.8.7-dev.1.mpp",
   "signature_download_url": "",
-  "version": "1.8.6"
+  "version": "1.8.7-dev.1"
 }
