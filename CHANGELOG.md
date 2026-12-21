@@ -1,3 +1,9 @@
+## [1.8.7-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7-dev.2...v1.8.7-dev.3) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** App icon row directly under Swipe Patches ([c5fddd8](https://github.com/richomeless/x-swipe-patch/commit/c5fddd8d0454dee43d730042d9e6c6a25361f777))
+
 ## [1.8.7-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7-dev.1...v1.8.7-dev.2) (2026-12-21)
 
 ### 🐛 Bug Fixes
