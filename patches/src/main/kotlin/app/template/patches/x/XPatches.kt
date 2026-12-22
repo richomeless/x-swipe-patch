@@ -15,6 +15,7 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -505,6 +506,8 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_audio_summary" to "Do not take audio focus from other apps or stop when they play audio",
     "swipepatches_app_icon_title" to "App icon",
     "swipepatches_app_icon_summary" to "Change the X app icon (Premium icons included)",
+    "swipepatches_anim_speed_title" to "Animation speed",
+    "swipepatches_anim_speed_summary" to "A separate speed for X, or follow the system. Restart X after changing",
     "swipepatches_group_account_title" to "Account",
     "swipepatches_group_account_summary" to "Move your signed-in account between profiles or devices",
     "swipepatches_export_token_title" to "Export login token",
@@ -530,6 +533,67 @@ private val swipeSettingsStringsPatch = resourcePatch {
     }
 }
 
+private const val ANIM_SPEED_CLASS = "Lapp/template/extension/xswipe/AnimSpeed;"
+
+private fun settingsGetFloatOf(instruction: Instruction): MethodReference? {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    if (reference.definingClass != "Landroid/provider/Settings\$Global;") return null
+    return reference.takeIf { it.name == "getFloat" }
+}
+
+@Suppress("unused")
+val animationSpeedPatch = patch(
+    name = "Own animation speed",
+    description = "X ignores the system animator duration scale and runs at 1x, or at the value set in the patch settings.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        ApplicationOnCreateFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $ANIM_SPEED_CLASS->install(Landroid/app/Application;)V"
+        )
+
+        var replaced = 0
+        classDefForEach { classDef ->
+            // AnimSpeed makes the real calls itself.
+            if (classDef.type == ANIM_SPEED_CLASS) return@classDefForEach
+            val hasCall = classDef.methods.any { method ->
+                method.implementation?.instructions?.any { settingsGetFloatOf(it) != null } == true
+            }
+            if (!hasCall) return@classDefForEach
+
+            for (method in mutableClassDefBy(classDef).methods) {
+                val instructions = method.implementation?.instructions?.toList() ?: continue
+                for ((index, instruction) in instructions.withIndex()) {
+                    val call = settingsGetFloatOf(instruction) ?: continue
+                    val parameters = call.parameterTypes.joinToString("")
+                    val target = "$ANIM_SPEED_CLASS->getFloat($parameters)F"
+                    val replacement = when (instruction) {
+                        is FiveRegisterInstruction -> {
+                            val registers = listOf(
+                                instruction.registerC, instruction.registerD, instruction.registerE,
+                            ).take(instruction.registerCount)
+                            "invoke-static { ${registers.joinToString(", ") { "v$it" }} }, $target"
+                        }
+                        is RegisterRangeInstruction -> {
+                            val first = instruction.startRegister
+                            "invoke-static/range { v$first .. v${first + instruction.registerCount - 1} }, $target"
+                        }
+                        else -> continue
+                    }
+                    method.replaceInstruction(index, replacement)
+                    replaced++
+                }
+            }
+        }
+        check(replaced > 0) { "Own animation speed: no Settings.Global.getFloat call found" }
+    }
+}
+
 @Suppress("unused")
 val swipePatchesSettingsPatch = patch(
     name = "Patch settings",
@@ -538,7 +602,7 @@ val swipePatchesSettingsPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_X)
 
-    dependsOn(xExtensionPatch, swipeSettingsStringsPatch)
+    dependsOn(xExtensionPatch, swipeSettingsStringsPatch, animationSpeedPatch)
 
     // finalize runs after every patch has executed, so Piko's settings classes are in the app by then
     // whatever order the patches are applied in.

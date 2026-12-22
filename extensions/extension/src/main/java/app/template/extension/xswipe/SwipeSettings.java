@@ -179,6 +179,10 @@ public final class SwipeSettings {
                     "swipepatches_app_icon_title", "swipepatches_app_icon_summary", 320,
                     "Lapp/template/extension/xswipe/AppIconAction;");
 
+            action(reg, CATEGORY, "swipepatches.anim_speed",
+                    "swipepatches_anim_speed_title", "swipepatches_anim_speed_summary", 330,
+                    "Lapp/template/extension/xswipe/AnimSpeed;");
+
             group(reg, GROUP_ACCOUNT, "swipepatches_group_account_title", "swipepatches_group_account_summary", 300);
             action(reg, GROUP_ACCOUNT, "swipepatches.account.export_token",
                     "swipepatches_export_token_title", "swipepatches_export_token_summary", 100,
@@ -261,6 +265,7 @@ public final class SwipeSettings {
             "swipepatches_rotation_title", "swipepatches_rotation_summary",
             "swipepatches_audio_title", "swipepatches_audio_summary",
             "swipepatches_app_icon_title", "swipepatches_app_icon_summary",
+            "swipepatches_anim_speed_title", "swipepatches_anim_speed_summary",
             "swipepatches_group_account_title", "swipepatches_group_account_summary",
             "swipepatches_export_token_title", "swipepatches_export_token_summary",
             "swipepatches_import_token_title", "swipepatches_import_token_summary",
