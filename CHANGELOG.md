@@ -1,3 +1,9 @@
+## [1.9.2](https://github.com/richomeless/x-swipe-patch/compare/v1.9.1...v1.9.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Drawer swipe guard also blocks flings ([066a9c8](https://github.com/richomeless/x-swipe-patch/commit/066a9c899926a558ed828daf9707f459a9a374bd))
+
 ## [1.9.1](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0...v1.9.1) (2026-12-22)
 
 ### 🐛 Bug Fixes
