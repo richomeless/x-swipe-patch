@@ -30,19 +30,16 @@ private object DrawerGuardAppFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
-private val drawerGuardExtensionPatch = bytecodePatch {
-    extendWith("extensions/extension.mpe")
-}
-
 @Suppress("unused")
 val drawerSwipeGuardPatch = bytecodePatch(
     name = "Drawer swipe guard",
     description = "The side menu opens by swipe only when the swipe starts in the left 40% of the screen and is nearly horizontal, so diagonal scrolling no longer opens it. The profile picture still opens it.",
     default = true
 ) {
+    category("Interface")
     compatibleWith(COMPATIBILITY_X)
 
-    dependsOn(drawerGuardExtensionPatch)
+    dependsOn(xExtensionPatch)
 
     execute {
         DrawerGuardAppFingerprint.method.addInstructions(
