@@ -1,3 +1,9 @@
+## [1.9.0-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.7...v1.9.0-dev.8) (2026-12-22)
+
+### ✨ New Features
+
+* **Twitter:** open mics first in Spaces, slide at normal speed, remove own animation speed ([df8fba8](https://github.com/richomeless/x-swipe-patch/commit/df8fba8e5dab2c59c18e9a7a561ff04683915c47))
+
 ## [1.9.0-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.6...v1.9.0-dev.7) (2026-12-22)
 
 ### 🐛 Bug Fixes

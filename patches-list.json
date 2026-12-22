@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.0-dev.7",
+  "version": "1.9.0-dev.8",
   "patches": [
     {
       "name": "Ambient mode",
@@ -224,9 +224,9 @@
       "options": []
     },
     {
-      "name": "Own animation speed",
-      "description": "X ignores the system animator duration scale and runs at 1x, or at the value set in the patch settings.",
-      "default": true,
+      "name": "Open mics first",
+      "description": "Experimental: in a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
