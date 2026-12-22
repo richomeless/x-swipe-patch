@@ -1,3 +1,9 @@
+## [1.9.0-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.5...v1.9.0-dev.6) (2026-12-22)
+
+### ✨ New Features
+
+* **Twitter:** sync Spaces mic with audio ([4de7049](https://github.com/richomeless/x-swipe-patch/commit/4de704920cbd4257a044b914322650e3ec051570))
+
 ## [1.9.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.4...v1.9.0-dev.5) (2026-12-22)
 
 ### 🐛 Bug Fixes

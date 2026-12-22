@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.9.0-dev.5** (`dev`) · **11 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.9.0-dev.6** (`dev`) · **11 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -27,7 +27,7 @@
 | **Own animation speed** | X ignores the system animator duration scale and runs at 1x, or at the value set in the patch settings. |
 | **Patch settings** | Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build. |
 | **Smooth Spaces movement** | Experimental: avatars in a Space slide to their new place instead of jumping. |
-| **Spaces event log** | Diagnostic only: saves Spaces events (including names and chat text) to a file in Downloads. |
+| **Sync Spaces mic with audio** | Experimental: when listening to a Space, mic on/off changes appear when the matching audio is heard. |
 | **Translate in text selection** | Adds a Translate button to the text-selection menu of posts (next to Copy and Ask Grok). It opens the selected text in Google Translate. |
 | **Unlock app icons** | Use the X Premium custom app icons without a subscription. The chosen icon is no longer reset to default for non-subscribers, and no analytics event is sent when you change it. Pick the icon in Piko settings &gt; Swipe Patches &gt; Video viewer &gt; App icon (needs the Patch settings patch). |
 
