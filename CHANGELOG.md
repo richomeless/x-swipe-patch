@@ -1,3 +1,9 @@
+## [1.9.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.1...v1.9.0-dev.2) (2026-12-22)
+
+### ✨ New Features
+
+* **Twitter:** own animation speed for X ([de68201](https://github.com/richomeless/x-swipe-patch/commit/de68201069aad496fe1c1ef52e073a579eeeae26))
+
 ## [1.9.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7-dev.5...v1.9.0-dev.1) (2026-12-22)
 
 ### ✨ New Features
