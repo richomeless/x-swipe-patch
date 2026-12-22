@@ -23,6 +23,17 @@ private object DrawerDragFingerprint : Fingerprint(
     parameters = listOf("F"),
 )
 
+/**
+ * q(F, source, continuation) animates the drawer after a release and picks open or closed from the
+ * velocity it is given. The gesture handlers call it with their own unfiltered velocity.
+ */
+private object DrawerFlingFingerprint : Fingerprint(
+    definingClass = DRAWER_STATE,
+    name = "q",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("F", "Lcom/x/ui/common/drawer/j;", "Lkotlin/coroutines/jvm/internal/ContinuationImpl;"),
+)
+
 private object DrawerGuardAppFingerprint : Fingerprint(
     definingClass = "Lcom/x/android/XApplication;",
     name = "onCreate",
@@ -48,7 +59,7 @@ val drawerSwipeGuardPatch = bytecodePatch(
         )
 
         // k is the open progress, 0 when closed.
-        listOf(DrawerSettleFingerprint, DrawerDragFingerprint).forEach {
+        listOf(DrawerSettleFingerprint, DrawerDragFingerprint, DrawerFlingFingerprint).forEach {
             it.method.addInstructions(
                 0,
                 """
