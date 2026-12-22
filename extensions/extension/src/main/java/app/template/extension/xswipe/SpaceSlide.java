@@ -7,7 +7,8 @@ import android.view.animation.DecelerateInterpolator;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Slides Spaces participant avatars to their new place instead of letting them jump.
@@ -15,7 +16,12 @@ import java.util.HashMap;
  */
 public final class SpaceSlide {
     private static final String TAG = "XSpaceSlide";
-    private static final HashMap<Object, Entry> ENTRIES = new HashMap<>();
+    private static final LinkedHashMap<Object, Entry> ENTRIES = new LinkedHashMap<Object, Entry>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Object, SpaceSlide.Entry> eldest) {
+            return size() > 300;
+        }
+    };
     private static Object currentKey;
 
     private static final class Entry {
