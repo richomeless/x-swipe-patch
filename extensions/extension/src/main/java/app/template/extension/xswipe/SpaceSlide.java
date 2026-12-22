@@ -26,6 +26,8 @@ public final class SpaceSlide {
 
     private static final class Entry {
         float x = Float.NaN, y;
+        int index = -1;
+        Object key;
         float tx, ty;
         Object stateX, stateY, positioned, layer;
         ValueAnimator animator;
@@ -50,6 +52,7 @@ public final class SpaceSlide {
             Entry entry = ENTRIES.get(currentKey);
             if (entry == null) {
                 entry = create(loader);
+                entry.key = currentKey;
                 ENTRIES.put(currentKey, entry);
             }
             Class<?> modifierClass = loader.loadClass("androidx.compose.ui.Modifier");
@@ -86,8 +89,13 @@ public final class SpaceSlide {
         long size = (Long) call(coordinates, "f");
         float x = Float.intBitsToFloat((int) (position >> 32));
         float y = Float.intBitsToFloat((int) position);
-        // Only a column change counts as a reorder: scrolling and sheet drags move y only.
-        boolean reordered = !Float.isNaN(e.x) && Math.abs(x - e.x) > (int) (size >> 32) / 2f;
+        // A column change, or a new place in the list: scrolling and sheet drags are neither.
+        int index = SpaceOrder.indexOf(e.key);
+        boolean listMoved = index != e.index && !Float.isNaN(e.x)
+                && Math.abs(y - e.y) > (int) size / 2f;
+        e.index = index;
+        boolean reordered = !Float.isNaN(e.x) && (listMoved
+                || Math.abs(x - e.x) > (int) (size >> 32) / 2f);
         float fromX = e.tx + e.x - x;
         float fromY = e.ty + e.y - y;
         e.x = x;
@@ -97,7 +105,12 @@ public final class SpaceSlide {
         if (e.animator != null) e.animator.cancel();
         translate(e, fromX, fromY);
         e.animator = ValueAnimator.ofFloat(1f, 0f);
-        e.animator.setDuration(350);
+        // Always normal speed, whatever the phone's animator scale is.
+        float scale = 1f;
+        try {
+            scale = (Float) ValueAnimator.class.getMethod("getDurationScale").invoke(null);
+        } catch (Throwable ignored) { }
+        e.animator.setDuration(scale > 0 ? (long) (350 / scale) : 350);
         e.animator.setInterpolator(new DecelerateInterpolator(1.5f));
         e.animator.addUpdateListener(a -> {
             float left = (Float) a.getAnimatedValue();

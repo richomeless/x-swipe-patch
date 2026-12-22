@@ -70,7 +70,7 @@ val spaceMicSyncPatch = patch(
     compatibleWith(COMPATIBILITY_X)
 
     // Brings in the shared extension code.
-    dependsOn(smoothSpacesPatch)
+    dependsOn(xExtensionPatch)
 
     execute {
         // The stream metadata carries the time it was sent.

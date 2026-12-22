@@ -80,7 +80,7 @@ private object ApplicationOnCreateFingerprint : Fingerprint(
  * Merges the extension (Java code) into the app once, for whichever of the patches below is
  * selected. Not selectable on its own (no name).
  */
-private val xExtensionPatch = bytecodePatch {
+internal val xExtensionPatch = bytecodePatch {
     extendWith("extensions/extension.mpe")
 }
 
@@ -533,67 +533,6 @@ private val swipeSettingsStringsPatch = resourcePatch {
     }
 }
 
-private const val ANIM_SPEED_CLASS = "Lapp/template/extension/xswipe/AnimSpeed;"
-
-private fun settingsGetFloatOf(instruction: Instruction): MethodReference? {
-    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return null
-    if (reference.definingClass != "Landroid/provider/Settings\$Global;") return null
-    return reference.takeIf { it.name == "getFloat" }
-}
-
-@Suppress("unused")
-val animationSpeedPatch = patch(
-    name = "Own animation speed",
-    description = "X ignores the system animator duration scale and runs at 1x, or at the value set in the patch settings.",
-    default = true
-) {
-    compatibleWith(COMPATIBILITY_X)
-
-    dependsOn(xExtensionPatch)
-
-    execute {
-        ApplicationOnCreateFingerprint.method.addInstructions(
-            0,
-            "invoke-static/range {p0 .. p0}, $ANIM_SPEED_CLASS->install(Landroid/app/Application;)V"
-        )
-
-        var replaced = 0
-        classDefForEach { classDef ->
-            // AnimSpeed makes the real calls itself.
-            if (classDef.type == ANIM_SPEED_CLASS) return@classDefForEach
-            val hasCall = classDef.methods.any { method ->
-                method.implementation?.instructions?.any { settingsGetFloatOf(it) != null } == true
-            }
-            if (!hasCall) return@classDefForEach
-
-            for (method in mutableClassDefBy(classDef).methods) {
-                val instructions = method.implementation?.instructions?.toList() ?: continue
-                for ((index, instruction) in instructions.withIndex()) {
-                    val call = settingsGetFloatOf(instruction) ?: continue
-                    val parameters = call.parameterTypes.joinToString("")
-                    val target = "$ANIM_SPEED_CLASS->getFloat($parameters)F"
-                    val replacement = when (instruction) {
-                        is FiveRegisterInstruction -> {
-                            val registers = listOf(
-                                instruction.registerC, instruction.registerD, instruction.registerE,
-                            ).take(instruction.registerCount)
-                            "invoke-static { ${registers.joinToString(", ") { "v$it" }} }, $target"
-                        }
-                        is RegisterRangeInstruction -> {
-                            val first = instruction.startRegister
-                            "invoke-static/range { v$first .. v${first + instruction.registerCount - 1} }, $target"
-                        }
-                        else -> continue
-                    }
-                    method.replaceInstruction(index, replacement)
-                    replaced++
-                }
-            }
-        }
-        check(replaced > 0) { "Own animation speed: no Settings.Global.getFloat call found" }
-    }
-}
-
 @Suppress("unused")
 val swipePatchesSettingsPatch = patch(
     name = "Patch settings",
@@ -602,7 +541,7 @@ val swipePatchesSettingsPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_X)
 
-    dependsOn(xExtensionPatch, swipeSettingsStringsPatch, animationSpeedPatch)
+    dependsOn(xExtensionPatch, swipeSettingsStringsPatch)
 
     // finalize runs after every patch has executed, so Piko's settings classes are in the app by then
     // whatever order the patches are applied in.
@@ -846,5 +785,46 @@ val smoothSpacesPatch = patch(
                 check-cast v$modifier, Landroidx/compose/ui/Modifier;
             """
         )
+    }
+}
+
+private const val SPACE_ORDER_CLASS = "Lapp/template/extension/xswipe/SpaceOrder;"
+
+@Suppress("unused")
+val speakerOrderPatch = patch(
+    name = "Open mics first",
+    description = "Experimental: in a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
+    default = false
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        var hooked = 0
+        // The room and its sheet split the participant list into rows with chunked().
+        for (method in mutableClassDefBy("Lcom/x/spaces/ui/room/b;").methods) {
+            val instructions = method.implementation?.instructions?.toList() ?: continue
+            for (index in instructions.indices.reversed()) {
+                val instruction = instructions[index]
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (reference.name != "chunked") continue
+                val list = when (instruction) {
+                    is FiveRegisterInstruction -> instruction.registerC
+                    is RegisterRangeInstruction -> instruction.startRegister
+                    else -> continue
+                }
+                method.addInstructions(
+                    index,
+                    """
+                        invoke-static/range {v$list .. v$list}, $SPACE_ORDER_CLASS->sort(Ljava/lang/Object;)Ljava/lang/Object;
+                        move-result-object v$list
+                        check-cast v$list, Ljava/util/List;
+                    """
+                )
+                hooked++
+            }
+        }
+        check(hooked > 0) { "Open mics first: participant list not found" }
     }
 }
