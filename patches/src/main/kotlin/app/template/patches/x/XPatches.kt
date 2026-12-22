@@ -736,3 +736,51 @@ val loginTokenPatch = patch(
         )
     }
 }
+
+/** One row of participant avatars in a Space, X 12.53.0-prod.01. */
+private object SpacesRowFingerprint : Fingerprint(
+    definingClass = "Lcom/x/spaces/ui/room/b;",
+    returnType = "V",
+    parameters = listOf(
+        "Ljava/util/List;", "I", "Z", "Z", "Ljava/lang/Long;", "Z",
+        "Lkotlin/jvm/functions/Function1;", "Lkotlinx/coroutines/flow/j;", "Ljava/lang/String;",
+        "Landroidx/compose/ui/Modifier;", "Landroidx/compose/runtime/Composer;", "I", "I",
+    ),
+)
+
+private const val SPACE_SLIDE_CLASS = "Lapp/template/extension/xswipe/SpaceSlide;"
+
+@Suppress("unused")
+val smoothSpacesPatch = patch(
+    name = "Smooth Spaces movement",
+    description = "Experimental: avatars in a Space slide to their new place instead of jumping.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        val method = SpacesRowFingerprint.method
+        val instructions = method.implementation!!.instructions.toList()
+        // The call that draws one cell: its first parameter is the participant, its seventh
+        // the cell's Modifier.
+        val index = instructions.indexOfFirst {
+            val reference = (it as? ReferenceInstruction)?.reference as? MethodReference
+            reference?.parameterTypes?.firstOrNull()?.toString() == "Lcom/x/spaces/model/u;"
+        }
+        require(index >= 0) { "Spaces participant cell not found" }
+        val user = (instructions[index] as RegisterRangeInstruction).startRegister
+        val modifier = user + 6
+
+        method.addInstructions(
+            index,
+            """
+                invoke-static/range {v$user .. v$user}, $SPACE_SLIDE_CLASS->user(Ljava/lang/Object;)V
+                invoke-static/range {v$modifier .. v$modifier}, $SPACE_SLIDE_CLASS->wrap(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v$modifier
+                check-cast v$modifier, Landroidx/compose/ui/Modifier;
+            """
+        )
+    }
+}
