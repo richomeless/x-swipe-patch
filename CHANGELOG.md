@@ -1,3 +1,9 @@
+## [1.9.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7-dev.5...v1.9.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* **Twitter:** smooth Spaces movement ([a968b9a](https://github.com/richomeless/x-swipe-patch/commit/a968b9a58045701f65adbc8ed0be19ad80ddcf00))
+
 ## [1.8.7-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7-dev.4...v1.8.7-dev.5) (2026-12-21)
 
 ### 🐛 Bug Fixes
