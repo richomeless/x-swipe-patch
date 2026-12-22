@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T05:39:33",
-  "description": "## [1.9.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.1...v1.9.0-dev.2) (2026-12-22)\n\n### ✨ New Features\n\n* **Twitter:** own animation speed for X ([de68201](https://github.com/richomeless/x-swipe-patch/commit/de68201069aad496fe1c1ef52e073a579eeeae26))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.9.0-dev.2/patches-1.9.0-dev.2.mpp",
+  "created_at": "2026-12-22T06:57:18",
+  "description": "## [1.9.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.2...v1.9.0-dev.3) (2026-12-22)\n\n### ✨ New Features\n\n* **Twitter:** Spaces event log ([8a5f6b3](https://github.com/richomeless/x-swipe-patch/commit/8a5f6b378f0acd6b47721e33e398b987c5f9ef87))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.9.0-dev.3/patches-1.9.0-dev.3.mpp",
   "signature_download_url": "",
-  "version": "1.9.0-dev.2"
+  "version": "1.9.0-dev.3"
 }
