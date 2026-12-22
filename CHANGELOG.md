@@ -1,3 +1,9 @@
+## [1.9.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.4...v1.9.0-dev.5) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** log Spaces stream metadata ([778091c](https://github.com/richomeless/x-swipe-patch/commit/778091c9b4f2273c287b551e1f5077c5e6e49ee3))
+
 ## [1.9.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.3...v1.9.0-dev.4) (2026-12-22)
 
 ### 🐛 Bug Fixes
