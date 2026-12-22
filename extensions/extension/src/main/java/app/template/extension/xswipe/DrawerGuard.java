@@ -3,6 +3,7 @@ package app.template.extension.xswipe;
 import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -18,6 +19,7 @@ import java.lang.reflect.Proxy;
  * and is within 20 degrees of horizontal. Closing the drawer and the avatar tap are untouched.
  */
 public final class DrawerGuard {
+    private static final String TAG = "XDrawerGuard"; // adb/aShell: logcat -d -s XDrawerGuard
     private static final float ZONE = 0.40f;
     private static final float MAX_SLOPE = 0.364f; // tan(20 degrees)
 
@@ -25,11 +27,13 @@ public final class DrawerGuard {
     private static boolean deciding;
     private static boolean rtl;
     private static float downX, downY;
+    private static boolean logged;
 
     private DrawerGuard() {
     }
 
     public static void install(Application app) {
+        Log.i(TAG, "installed");
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityResumed(Activity a) { wrap(a); }
             @Override public void onActivityCreated(Activity a, Bundle b) { }
@@ -46,7 +50,13 @@ public final class DrawerGuard {
      * opening). While the drawer is closed and the current gesture is not allowed, it gets 0.
      */
     public static float filter(float progress, float value) {
-        return !allowed && progress <= 0f && value > 0f ? 0f : value;
+        // Under half open counts as closed: the resting progress is not guaranteed to be exactly 0.
+        boolean block = !allowed && progress < 0.5f && value > 0f;
+        if (value > 0f && !logged) {
+            logged = true;
+            Log.i(TAG, "filter progress=" + progress + " allowed=" + allowed + " blocked=" + block);
+        }
+        return block ? 0f : value;
     }
 
     private static void wrap(Activity activity) {
@@ -60,7 +70,9 @@ public final class DrawerGuard {
                     Window.Callback.class.getClassLoader(),
                     new Class<?>[]{Window.Callback.class},
                     new Handler(window, original)));
-        } catch (Throwable ignored) {
+            Log.i(TAG, "wrapped " + activity.getClass().getName());
+        } catch (Throwable t) {
+            Log.w(TAG, "wrap failed", t);
         }
     }
 
@@ -74,6 +86,8 @@ public final class DrawerGuard {
             float fromEdge = rtl ? decor.getWidth() - downX : downX;
             deciding = fromEdge <= decor.getWidth() * ZONE;
             allowed = false;
+            logged = false;
+            Log.i(TAG, "down x=" + downX + " width=" + decor.getWidth() + " inZone=" + deciding);
         } else if (action == MotionEvent.ACTION_MOVE && deciding) {
             float dx = e.getX() - downX;
             float dy = Math.abs(e.getY() - downY);
@@ -83,6 +97,7 @@ public final class DrawerGuard {
             deciding = false;
             float opening = rtl ? -dx : dx;
             allowed = opening > 0f && dy <= opening * MAX_SLOPE;
+            Log.i(TAG, "decided dx=" + opening + " dy=" + dy + " allowed=" + allowed);
         }
     }
 
