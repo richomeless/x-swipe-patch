@@ -48,7 +48,7 @@ once a change is confirmed on a real device.
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.9.2](https://github.com/richomeless/x-swipe-patch/releases/tag/v1.9.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**11 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.9.3](https://github.com/richomeless/x-swipe-patch/releases/tag/v1.9.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**11 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

@@ -1,3 +1,9 @@
+## [1.9.3](https://github.com/richomeless/x-swipe-patch/compare/v1.9.2...v1.9.3) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Drawer swipe guard stricter gate and logging ([4cb2500](https://github.com/richomeless/x-swipe-patch/commit/4cb250094b26b993b304bd4bb1e9603c9a789dad))
+
 ## [1.9.2](https://github.com/richomeless/x-swipe-patch/compare/v1.9.1...v1.9.2) (2026-12-22)
 
 ### 🐛 Bug Fixes
