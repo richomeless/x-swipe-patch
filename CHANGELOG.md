@@ -1,3 +1,9 @@
+## [1.9.0-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.6...v1.9.0-dev.7) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** stop startup crash from Spaces mic sync, off by default ([e1147e6](https://github.com/richomeless/x-swipe-patch/commit/e1147e64a162613d1807b533a653fbcc4b0620f7))
+
 ## [1.9.0-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.5...v1.9.0-dev.6) (2026-12-22)
 
 ### ✨ New Features
