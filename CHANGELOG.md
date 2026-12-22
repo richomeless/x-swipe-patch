@@ -1,3 +1,9 @@
+## [1.9.1](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0...v1.9.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** stable release with Spaces patches and patch sections ([c6443d8](https://github.com/richomeless/x-swipe-patch/commit/c6443d8ba1254bcbbe52ed25a00df469ff692c6f))
+
 ## [1.9.0](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7...v1.9.0) (2026-12-22)
 
 ### ✨ New Features
