@@ -1,3 +1,9 @@
+## [1.9.0](https://github.com/richomeless/x-swipe-patch/compare/v1.8.7...v1.9.0) (2026-12-22)
+
+### ✨ New Features
+
+* **Twitter:** Drawer swipe guard, side menu opens by swipe only from the left 40% and near-horizontal ([9f83f52](https://github.com/richomeless/x-swipe-patch/commit/9f83f5212ffb72abe40874376ba614f87edef4a9))
+
 ## [1.8.7](https://github.com/richomeless/x-swipe-patch/compare/v1.8.6...v1.8.7) (2026-12-21)
 
 ### 🐛 Bug Fixes
