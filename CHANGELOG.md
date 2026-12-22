@@ -1,3 +1,9 @@
+## [1.9.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.2...v1.9.0-dev.3) (2026-12-22)
+
+### ✨ New Features
+
+* **Twitter:** Spaces event log ([8a5f6b3](https://github.com/richomeless/x-swipe-patch/commit/8a5f6b378f0acd6b47721e33e398b987c5f9ef87))
+
 ## [1.9.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.9.0-dev.1...v1.9.0-dev.2) (2026-12-22)
 
 ### ✨ New Features

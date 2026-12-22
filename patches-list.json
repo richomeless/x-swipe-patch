@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.0-dev.2",
+  "version": "1.9.0-dev.3",
   "patches": [
     {
       "name": "Ambient mode",
@@ -281,6 +281,33 @@
       "name": "Smooth Spaces movement",
       "description": "Experimental: avatars in a Space slide to their new place instead of jumping.",
       "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spaces event log",
+      "description": "Diagnostic only: saves Spaces events (including names and chat text) to a file in Downloads.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
