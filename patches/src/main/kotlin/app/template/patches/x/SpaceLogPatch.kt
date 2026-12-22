@@ -1,0 +1,41 @@
+package app.template.patches.x
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.Opcode
+
+private const val MESSAGE_CLASS = "Lcom/x/thrift/periscope/api/chatman/Message;"
+private const val SPACE_LOG_CLASS = "Lapp/template/extension/xswipe/SpaceLog;"
+
+@Suppress("unused")
+val spaceLogPatch = patch(
+    name = "Spaces event log",
+    description = "Diagnostic only: saves Spaces events (including names and chat text) to a file in Downloads.",
+    default = false
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    // Brings in the shared extension code.
+    dependsOn(smoothSpacesPatch)
+
+    execute {
+        var hooked = 0
+        for (method in mutableClassDefBy(MESSAGE_CLASS).methods) {
+            if (method.name != "<init>") continue
+            val instructions = method.implementation?.instructions?.toList() ?: continue
+            for (index in instructions.indices.reversed()) {
+                if (instructions[index].opcode != Opcode.RETURN_VOID) continue
+                // Replace keeps jump labels on the hook; the return is added back after it.
+                method.replaceInstruction(
+                    index,
+                    "invoke-static/range {p0 .. p0}, $SPACE_LOG_CLASS->message(Ljava/lang/Object;)V"
+                )
+                method.addInstructions(index + 1, "return-void")
+                hooked++
+            }
+        }
+        check(hooked > 0) { "Spaces event log: Message constructor not found" }
+    }
+}
