@@ -37,5 +37,13 @@ val spaceLogPatch = patch(
             }
         }
         check(hooked > 0) { "Spaces event log: Message constructor not found" }
+
+        // The decoder of incoming events reads the type of every message.
+        val getType = mutableClassDefBy(MESSAGE_CLASS).methods.first { it.name.startsWith("getType") }
+        getType.addInstructions(0, "invoke-static/range {p0 .. p0}, $SPACE_LOG_CLASS->message(Ljava/lang/Object;)V")
+
+        // One line at app start proves that file writing works.
+        val onCreate = mutableClassDefBy("Lcom/x/android/XApplication;").methods.first { it.name == "onCreate" }
+        onCreate.addInstructions(0, "invoke-static/range {p0 .. p0}, $SPACE_LOG_CLASS->message(Ljava/lang/Object;)V")
     }
 }

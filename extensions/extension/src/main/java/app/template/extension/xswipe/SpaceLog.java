@@ -23,6 +23,7 @@ public final class SpaceLog {
 
     public static void message(Object message) {
         final long now = System.currentTimeMillis();
+        Log.i(TAG, "hit " + message.getClass().getSimpleName());
         IO.execute(() -> write(now, message));
     }
 
@@ -37,14 +38,21 @@ public final class SpaceLog {
 
             Context context = (Context) Class.forName("android.app.ActivityThread")
                     .getMethod("currentApplication").invoke(null);
-            if (context == null) return;
+            if (context == null) {
+                Log.e(TAG, "no context");
+                return;
+            }
             ContentResolver resolver = context.getContentResolver();
             if (file == null) {
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.MediaColumns.DISPLAY_NAME, "x-space-log-" + now + ".txt");
                 values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
                 file = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                if (file == null) return;
+                if (file == null) {
+                    Log.e(TAG, "insert failed");
+                    return;
+                }
+                Log.i(TAG, "file created");
             }
             try (OutputStream out = resolver.openOutputStream(file, "wa")) {
                 out.write((now + " | " + text + "\n").getBytes(StandardCharsets.UTF_8));
