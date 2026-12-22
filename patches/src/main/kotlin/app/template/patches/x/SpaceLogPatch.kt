@@ -45,5 +45,28 @@ val spaceLogPatch = patch(
         // One line at app start proves that file writing works.
         val onCreate = mutableClassDefBy("Lcom/x/android/XApplication;").methods.first { it.name == "onCreate" }
         onCreate.addInstructions(0, "invoke-static/range {p0 .. p0}, $SPACE_LOG_CLASS->message(Ljava/lang/Object;)V")
+
+        // Listeners: speaking data arrives as timed metadata inside the audio stream.
+        val onMetadata = mutableClassDefBy("Lcom/x/spaces/audio/c;").methods.first { method ->
+            method.parameterTypes.map { it.toString() } == listOf("Landroidx/media3/common/c1;")
+        }
+        onMetadata.addInstructions(0, "invoke-static/range {p1 .. p1}, $SPACE_LOG_CLASS->message(Ljava/lang/Object;)V")
+
+        // Every new participant state (includes the mic state shown on screen).
+        var states = 0
+        for (method in mutableClassDefBy("Lcom/x/spaces/participant/r;").methods) {
+            if (method.name != "<init>") continue
+            val instructions = method.implementation?.instructions?.toList() ?: continue
+            for (index in instructions.indices.reversed()) {
+                if (instructions[index].opcode != Opcode.RETURN_VOID) continue
+                method.replaceInstruction(
+                    index,
+                    "invoke-static/range {p0 .. p0}, $SPACE_LOG_CLASS->message(Ljava/lang/Object;)V"
+                )
+                method.addInstructions(index + 1, "return-void")
+                states++
+            }
+        }
+        check(states > 0) { "Spaces event log: participant state not found" }
     }
 }
