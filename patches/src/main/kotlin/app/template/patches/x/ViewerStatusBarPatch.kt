@@ -1,0 +1,59 @@
+package app.template.patches.x
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+
+private const val BARS_CLASS = "Lapp/template/extension/xswipe/ViewerBars;"
+private const val CHROME_VISIBILITY = "Lcom/x/ui/immersive/chrome/x0;"
+
+/** A derived state of the video viewer that reads the chrome visibility (X 12.53.0-prod.01). */
+private object ViewerChromeReadFingerprint : Fingerprint(
+    definingClass = "Lcom/x/video/tab/gd;",
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf(),
+)
+
+private object ViewerBarsAppFingerprint : Fingerprint(
+    definingClass = "Lcom/x/android/XApplication;",
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf(),
+)
+
+@Suppress("unused")
+val viewerStatusBarPatch = bytecodePatch(
+    name = "Hide status bar with video controls",
+    description = "In the video viewer, the status bar hides when the controls hide and returns when they show.",
+    default = true
+) {
+    category("Video & audio")
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        ViewerBarsAppFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $BARS_CLASS->install(Landroid/app/Application;)V"
+        )
+
+        ViewerChromeReadFingerprint.method.apply {
+            val instructions = implementation!!.instructions.toList()
+            val cast = instructions.indexOfFirst {
+                it.opcode == Opcode.CHECK_CAST &&
+                    ((it as ReferenceInstruction).reference as TypeReference).type == CHROME_VISIBILITY
+            }
+            val register = (instructions[cast] as OneRegisterInstruction).registerA
+            addInstructions(
+                cast + 1,
+                "invoke-static/range {v$register .. v$register}, $BARS_CLASS->onChrome(Ljava/lang/Object;)V"
+            )
+        }
+    }
+}
