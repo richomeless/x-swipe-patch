@@ -1,3 +1,9 @@
+## [1.10.3-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.1...v1.10.3-dev.2) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** rename glass patch to Frosted glass navigation bar ([e7c3f05](https://github.com/richomeless/x-swipe-patch/commit/e7c3f0578d071af0f255919302d5e028888dc7d8))
+
 ## [1.10.3-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.10.2...v1.10.3-dev.1) (2026-12-23)
 
 ### 🐛 Bug Fixes
