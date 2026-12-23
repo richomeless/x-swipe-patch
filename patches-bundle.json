@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T20:52:19",
-  "description": "## [1.10.3-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.10.2...v1.10.3-dev.1) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Frosted glass Spaces - glass dock for the minimized Spaces bar, sync dev with main ([415724f](https://github.com/richomeless/x-swipe-patch/commit/415724f7064a8838177c98c271d86c118776ea61))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.3-dev.1/patches-1.10.3-dev.1.mpp",
+  "created_at": "2026-12-23T21:08:51",
+  "description": "## [1.10.3-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.1...v1.10.3-dev.2) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** rename glass patch to Frosted glass navigation bar ([e7c3f05](https://github.com/richomeless/x-swipe-patch/commit/e7c3f0578d071af0f255919302d5e028888dc7d8))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.3-dev.2/patches-1.10.3-dev.2.mpp",
   "signature_download_url": "",
-  "version": "1.10.3-dev.1"
+  "version": "1.10.3-dev.2"
 }
