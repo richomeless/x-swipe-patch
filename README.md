@@ -42,7 +42,7 @@ Experimental changes land in this source's **pre-release** channel first.
 - **Ambient mode** — soft glow around the player following the video's
   colours, with Reach & Blur settings. Back by request (issue #7).
 - **Duck other audio** — other apps get quieter instead of stopping when a
-  video plays with sound. ⚠️ *Keep audio playing* must stay **off**.
+  video plays with sound.
 - **Hide status bar with video controls** — status bar follows the controls.
 - **Swipe video to dismiss** — grab the video and throw it any way; it
   follows your finger. X is rolling this gesture out per account — this
