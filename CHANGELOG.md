@@ -1,3 +1,9 @@
+## [1.10.3-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.6...v1.10.3-dev.7) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** status bar restore sticks after swipe-dismiss, late chrome reads cannot re-hide it ([fb65ed3](https://github.com/richomeless/x-swipe-patch/commit/fb65ed31c7adcb6efa87fb056e3d86a214235b67))
+
 ## [1.10.3-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.5...v1.10.3-dev.6) (2026-12-23)
 
 ### 🐛 Bug Fixes
