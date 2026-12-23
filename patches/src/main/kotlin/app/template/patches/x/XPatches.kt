@@ -205,7 +205,7 @@ val swipeFullscreenPatch = patch(
 @Suppress("unused")
 val ambientModePatch = patch(
     name = "Ambient mode",
-    description = "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
+    description = "Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
     default = true
 ) {
     category("Video & audio")
@@ -883,5 +883,50 @@ val speakerOrderPatch = patch(
             }
         }
         check(hooked > 0) { "Open mics first: participant list not found" }
+    }
+}
+
+private const val GLASS_SPACES_CLASS = "Lapp/template/extension/xswipe/GlassSpaces;"
+
+/**
+ * Frosted-glass Spaces, X 12.53.0-prod.01.
+ *
+ * The minimized Spaces bar is already a glass surface in X's own code: it is
+ * a content slot inside the glass bottom-bar container, rendered with the
+ * dedicated "Dock" glass style (16dp backdrop blur, stronger tint than the
+ * nav pill), and that container only exists when
+ * android_x_lite_glass_bottom_nav_enabled is on. That switch rolls out per
+ * account, so on accounts without it the dock falls back to the legacy bar.
+ * Forcing the glass switches on (same technique as Swipe video to dismiss)
+ * gives the dock - and the header band / floating app bar - X's own glass.
+ *
+ * The expanded Spaces room has no glass modifier or switch in 12.53, so it
+ * is not changed by this patch.
+ */
+@Suppress("unused")
+val frostedGlassSpacesPatch = patch(
+    name = "Frosted glass Spaces",
+    description = "Turns on X's frosted-glass chrome for everyone: the minimized Spaces bar gets X's own glass dock style (backdrop blur over the timeline, like the bottom navigation bar), and the header gets the glass band. It forces X's glass feature switches on; every other feature switch is left untouched.",
+    default = true
+) {
+    category("Spaces")
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        // Same injection point as Swipe video to dismiss; unique label so
+        // both patches can be enabled together.
+        val forceTrue = """
+            invoke-static {p1}, $GLASS_SPACES_CLASS->isForced(Ljava/lang/String;)Z
+            move-result v0
+            if-eqz v0, :xs_glass_not_forced
+            const/4 v0, 0x1
+            return v0
+            :xs_glass_not_forced
+            nop
+        """
+        FeatureSwitchGetBooleanFingerprint.method.addInstructions(0, forceTrue)
+        FeatureSwitchPeekBooleanFingerprint.method.addInstructions(0, forceTrue)
     }
 }
