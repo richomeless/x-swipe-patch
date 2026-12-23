@@ -753,6 +753,7 @@ val swipeVideoToDismissPatch = patch(
     description = "Enables the any-direction swipe-to-dismiss video gesture (lean flights: grab the video, throw it any way, it follows your finger) on accounts where X has not enabled it yet. It forces X's shared-element transition feature switches on; every other feature switch is left untouched.",
     default = true
 ) {
+    category("Video & audio")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)
