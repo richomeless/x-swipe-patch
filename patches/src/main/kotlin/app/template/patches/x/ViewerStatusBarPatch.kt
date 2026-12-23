@@ -50,6 +50,18 @@ private object ViewerChromeDerivedFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
+/**
+ * Merged viewer-event handler (tag 7); its invoke receives every viewer event,
+ * including FeedDismissed (swipe/back) and CloseClicked, so exiting the viewer
+ * while the chrome is hidden restores the status bar immediately.
+ */
+private object ViewerEventFingerprint : Fingerprint(
+    definingClass = "Landroidx/compose/material3/g3;",
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+)
+
 private object ViewerBarsAppFingerprint : Fingerprint(
     definingClass = "Lcom/x/android/XApplication;",
     name = "onCreate",
@@ -72,6 +84,11 @@ val viewerStatusBarPatch = bytecodePatch(
         ViewerBarsAppFingerprint.method.addInstructions(
             0,
             "invoke-static/range {p0 .. p0}, $BARS_CLASS->install(Landroid/app/Application;)V"
+        )
+
+        ViewerEventFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range {p1 .. p1}, $BARS_CLASS->onViewerEvent(Ljava/lang/Object;)V"
         )
 
         ViewerChromeReadFingerprint.method.apply {

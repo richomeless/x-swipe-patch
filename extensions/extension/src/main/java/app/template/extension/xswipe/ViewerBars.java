@@ -55,6 +55,15 @@ public final class ViewerBars {
         });
     }
 
+    /** Viewer exit events (FeedDismissed s8 / CloseClicked q8, X 12.53): restore at once. */
+    public static void onViewerEvent(Object event) {
+        if (event == null) return;
+        String name = event.getClass().getName();
+        if ("com.x.video.tab.s8".equals(name) || "com.x.video.tab.q8".equals(name)) {
+            MAIN.post(() -> { chromeHidden = false; show(); });
+        }
+    }
+
     private static void hide() {
         Activity a = resumed.get();
         if (a == null) return;
@@ -97,7 +106,8 @@ public final class ViewerBars {
      * While the chrome stays hidden, keep re-hiding: the system or X can bring the bar
      * back, and the chrome read that told us HIDDEN may not fire again until it changes.
      * The viewer can also close while its controls are hidden; then no VISIBLE ever
-     * arrives, so restore the bar once no large video surface has been seen for ~2s.
+     * arrives, so restore the bar once no large video surface has been seen for ~1.2s. Both dimensions must
+     * be large: a full-width timeline video after swipe-dismiss must not count as the viewer.
      */
     private static final Runnable WATCH = new Runnable() {
         @Override public void run() {
@@ -106,7 +116,7 @@ public final class ViewerBars {
             if (a == null) return;
             View decor = a.getWindow().getDecorView();
             misses = hasVideoSurface(decor, decor.getWidth(), decor.getHeight()) ? 0 : misses + 1;
-            if (misses >= 7) {
+            if (misses >= 4) {
                 chromeHidden = false;
                 show();
                 return;
@@ -119,7 +129,7 @@ public final class ViewerBars {
     /** Any large shown video surface; deliberately looser than ViewerRules' viewer test. */
     private static boolean hasVideoSurface(View v, int width, int height) {
         if ((v instanceof SurfaceView || v instanceof TextureView) && v.isShown()
-                && (v.getWidth() >= width * 0.6f || v.getHeight() >= height * 0.6f)) {
+                && v.getWidth() >= width * 0.9f && v.getHeight() >= height * 0.6f) {
             return true;
         }
         if (v instanceof ViewGroup) {
