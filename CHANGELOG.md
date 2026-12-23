@@ -1,3 +1,9 @@
+## [1.10.3-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.10...v1.10.3-dev.11) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** status bar returns at throw start so the timeline does not shift ([93e5924](https://github.com/richomeless/x-swipe-patch/commit/93e5924e79dd7e17cdba9735363ddc3b3b6624f2))
+
 ## [1.10.3-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.9...v1.10.3-dev.10) (2026-12-23)
 
 ### 🐛 Bug Fixes
