@@ -1,3 +1,9 @@
+## [1.10.3-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.8...v1.10.3-dev.9) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** revert status bar restore to previous version ([efca255](https://github.com/richomeless/x-swipe-patch/commit/efca255a6f684b49152eb0be048283e79ac73d1f))
+
 ## [1.10.3-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.7...v1.10.3-dev.8) (2026-12-23)
 
 ### 🐛 Bug Fixes
