@@ -46,16 +46,31 @@ private object ViewerTopBarFingerprint : Fingerprint(
 private const val BARS_CLASS = "Lapp/template/extension/xswipe/ViewerBars;"
 
 /**
- * FeedDismissed event (swipe/back exit). Created at the dismiss decision, i.e.
- * at the start of the throw flight — hooking its constructor lets us restore
- * the bars then, masked by the animation like the photo viewer, instead of
- * after landing when the returning inset visibly shifts the timeline down.
+ * FeedDismissed event (swipe/back exit), created by the dismiss callback
+ * after the throw flight. Backup restore point for back/close exits; on its
+ * own it was too late for single-video posts, whose short flight to a large
+ * inline rect ends before the returning inset, shifting the timeline.
  */
 private object FeedDismissedFingerprint : Fingerprint(
     definingClass = "Lcom/x/video/tab/s8;",
     name = "<init>",
     returnType = "V",
     parameters = listOf("Lcom/x/video/tab/c2;"),
+)
+
+/**
+ * Merged onReleased handler for the video pull-to-dismiss (tag 18, receiver
+ * is the pull controller d4). It decides dismiss vs snap-back and launches
+ * the flight; hooking its return lets the extension restore the bars at the
+ * decision, before the flight, masked by the whole animation like the
+ * photo viewer. The extension checks the tag/receiver/dismissing flag, so
+ * other merged cases and snap-backs are untouched.
+ */
+private object PullReleasedFingerprint : Fingerprint(
+    definingClass = "Lcom/x/ui/common/media/editor/captions/tray/i;",
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
 )
 
 private object ViewerBarsAppFingerprint : Fingerprint(
@@ -85,6 +100,22 @@ val viewerStatusBarPatch = bytecodePatch(
         FeedDismissedFingerprint.method.apply {
             val last = implementation!!.instructions.toList().lastIndex
             addInstructions(last, "invoke-static {}, $BARS_CLASS->showBarsEarly()V")
+        }
+
+        PullReleasedFingerprint.method.apply {
+            // Insert before every return so the decision check runs however
+            // the merged handler exits. Descending order keeps indices valid.
+            val returns = implementation!!.instructions.toList()
+                .mapIndexedNotNull { index, instruction ->
+                    index.takeIf { instruction.opcode == Opcode.RETURN_OBJECT }
+                }
+            check(returns.isNotEmpty()) { "No return found in onReleased handler" }
+            returns.asReversed().forEach { index ->
+                addInstructions(
+                    index,
+                    "invoke-static/range {p0 .. p0}, $BARS_CLASS->onPullReleased(Ljava/lang/Object;)V"
+                )
+            }
         }
 
         ViewerTopBarFingerprint.method.apply {
