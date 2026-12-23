@@ -1,3 +1,9 @@
+## [1.10.3-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.4...v1.10.3-dev.5) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Hide status bar hooks every viewer entry path and hides harder ([15e1a3c](https://github.com/richomeless/x-swipe-patch/commit/15e1a3c613fdd8324047936387b227deb405966b))
+
 ## [1.10.3-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.3...v1.10.3-dev.4) (2026-12-23)
 
 ### 🐛 Bug Fixes
