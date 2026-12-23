@@ -1,3 +1,9 @@
+## [1.10.3-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.10.2...v1.10.3-dev.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Frosted glass Spaces - glass dock for the minimized Spaces bar, sync dev with main ([415724f](https://github.com/richomeless/x-swipe-patch/commit/415724f7064a8838177c98c271d86c118776ea61))
+
 ## [1.10.2](https://github.com/richomeless/x-swipe-patch/compare/v1.10.1...v1.10.2) (2026-12-23)
 
 ### 🐛 Bug Fixes

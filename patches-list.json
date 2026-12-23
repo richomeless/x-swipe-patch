@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.2",
+  "version": "1.10.3-dev.1",
   "patches": [
     {
       "name": "Ambient mode",
-      "description": "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
+      "description": "Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
       "default": true,
       "category": "Video & audio",
       "compatiblePackages": [
@@ -147,6 +147,33 @@
       "description": "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Keep audio playing must be OFF for this to work: enabling both breaks ducking completely.",
       "default": true,
       "category": "Video & audio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Frosted glass Spaces",
+      "description": "Turns on X's frosted-glass chrome for everyone: the minimized Spaces bar gets X's own glass dock style (backdrop blur over the timeline, like the bottom navigation bar), and the header gets the glass band. It forces X's glass feature switches on; every other feature switch is left untouched.",
+      "default": true,
+      "category": "Spaces",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
