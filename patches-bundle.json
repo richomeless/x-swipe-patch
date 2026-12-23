@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T20:18:55",
-  "description": "## [1.10.2](https://github.com/richomeless/x-swipe-patch/compare/v1.10.1...v1.10.2) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Swipe video to dismiss patch moves to the Video & audio section ([fe13c00](https://github.com/richomeless/x-swipe-patch/commit/fe13c00f7a0aa23307b318e7ec23c756c799b75a))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.2/patches-1.10.2.mpp",
+  "created_at": "2026-12-23T20:52:19",
+  "description": "## [1.10.3-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.10.2...v1.10.3-dev.1) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Frosted glass Spaces - glass dock for the minimized Spaces bar, sync dev with main ([415724f](https://github.com/richomeless/x-swipe-patch/commit/415724f7064a8838177c98c271d86c118776ea61))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.3-dev.1/patches-1.10.3-dev.1.mpp",
   "signature_download_url": "",
-  "version": "1.10.2"
+  "version": "1.10.3-dev.1"
 }
