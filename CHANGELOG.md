@@ -1,3 +1,9 @@
+## [1.10.3-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.9...v1.10.3-dev.10) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Hide status bar with video controls like the photo viewer ([43298ee](https://github.com/richomeless/x-swipe-patch/commit/43298ee356060519f81d7f150da6305df444168b))
+
 ## [1.10.3-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.8...v1.10.3-dev.9) (2026-12-23)
 
 ### 🐛 Bug Fixes
