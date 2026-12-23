@@ -1,3 +1,9 @@
+## [1.10.3-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.5...v1.10.3-dev.6) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** status bar returns after swipe-dismissing the video ([1486530](https://github.com/richomeless/x-swipe-patch/commit/1486530668daf84c6dcfa99d20b257bdc2ca80e5))
+
 ## [1.10.3-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.4...v1.10.3-dev.5) (2026-12-23)
 
 ### 🐛 Bug Fixes
