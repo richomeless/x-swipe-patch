@@ -5,6 +5,8 @@ import android.app.Application;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.SurfaceView;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -18,6 +20,7 @@ public final class ViewerBars {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static WeakReference<Activity> resumed = new WeakReference<>(null);
     private static WeakReference<Window> hiddenIn = new WeakReference<>(null);
+    private static boolean chromeHidden;
     private static int misses;
 
     private ViewerBars() {
@@ -26,7 +29,7 @@ public final class ViewerBars {
     public static void install(Application app) {
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityResumed(Activity a) { resumed = new WeakReference<>(a); }
-            @Override public void onActivityPaused(Activity a) { show(); }
+            @Override public void onActivityPaused(Activity a) { chromeHidden = false; show(); }
             @Override public void onActivityCreated(Activity a, Bundle b) { }
             @Override public void onActivityStarted(Activity a) { }
             @Override public void onActivityStopped(Activity a) { }
@@ -39,22 +42,27 @@ public final class ViewerBars {
     public static void onChrome(Object visibility) {
         final boolean hide = visibility instanceof Enum && "HIDDEN".equals(((Enum<?>) visibility).name());
         MAIN.post(() -> {
-            if (hide) hide(); else show();
+            chromeHidden = hide;
+            if (hide) {
+                misses = 0;
+                hide();
+                MAIN.removeCallbacks(WATCH);
+                MAIN.postDelayed(WATCH, 300);
+            } else {
+                show();
+            }
         });
     }
 
     private static void hide() {
         Activity a = resumed.get();
-        if (a == null || hiddenIn.get() != null) return;
+        if (a == null) return;
         Window window = a.getWindow();
         WindowInsetsController c = window.getInsetsController();
         if (c == null) return;
         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         c.hide(WindowInsets.Type.statusBars());
         hiddenIn = new WeakReference<>(window);
-        misses = 0;
-        MAIN.removeCallbacks(WATCH);
-        MAIN.postDelayed(WATCH, 300);
     }
 
     private static void show() {
@@ -66,24 +74,39 @@ public final class ViewerBars {
         if (c != null) c.show(WindowInsets.Type.statusBars());
     }
 
-    /** The viewer can close while its controls are hidden; then no VISIBLE ever arrives. */
+    /**
+     * While the chrome stays hidden, keep re-hiding: the system or X can bring the bar
+     * back, and the chrome read that told us HIDDEN may not fire again until it changes.
+     * The viewer can also close while its controls are hidden; then no VISIBLE ever
+     * arrives, so restore the bar once no large video surface has been seen for ~2s.
+     */
     private static final Runnable WATCH = new Runnable() {
         @Override public void run() {
-            Window window = hiddenIn.get();
-            if (window == null) return;
-            View decor = window.getDecorView();
-            // Two misses in a row: the video surface is briefly gone while paging between videos.
-            misses = hasViewer(decor, decor.getWidth(), decor.getHeight()) ? 0 : misses + 1;
-            if (misses >= 2) show(); else MAIN.postDelayed(this, 300);
+            if (!chromeHidden) return;
+            Activity a = resumed.get();
+            if (a == null) return;
+            View decor = a.getWindow().getDecorView();
+            misses = hasVideoSurface(decor, decor.getWidth(), decor.getHeight()) ? 0 : misses + 1;
+            if (misses >= 7) {
+                chromeHidden = false;
+                show();
+                return;
+            }
+            hide();
+            MAIN.postDelayed(this, 300);
         }
     };
 
-    private static boolean hasViewer(View v, int width, int height) {
-        if (ViewerRules.isViewerSurface(v, width, height)) return true;
+    /** Any large shown video surface; deliberately looser than ViewerRules' viewer test. */
+    private static boolean hasVideoSurface(View v, int width, int height) {
+        if ((v instanceof SurfaceView || v instanceof TextureView) && v.isShown()
+                && (v.getWidth() >= width * 0.6f || v.getHeight() >= height * 0.6f)) {
+            return true;
+        }
         if (v instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) v;
             for (int i = 0; i < group.getChildCount(); i++) {
-                if (hasViewer(group.getChildAt(i), width, height)) return true;
+                if (hasVideoSurface(group.getChildAt(i), width, height)) return true;
             }
         }
         return false;

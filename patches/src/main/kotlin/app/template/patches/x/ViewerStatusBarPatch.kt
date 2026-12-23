@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val BARS_CLASS = "Lapp/template/extension/xswipe/ViewerBars;"
@@ -17,6 +18,17 @@ private object ViewerChromeReadFingerprint : Fingerprint(
     name = "invoke",
     returnType = "Ljava/lang/Object;",
     parameters = listOf(),
+)
+
+/**
+ * The per-page viewer composable; it reads the chrome visibility on every recomposition,
+ * unlike the derived state above, which only re-runs when something reads it.
+ */
+private object ViewerPageChromeFingerprint : Fingerprint(
+    definingClass = "Lcom/x/video/tab/nc;",
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
 )
 
 private object ViewerBarsAppFingerprint : Fingerprint(
@@ -52,6 +64,21 @@ val viewerStatusBarPatch = bytecodePatch(
             val register = (instructions[cast] as OneRegisterInstruction).registerA
             addInstructions(
                 cast + 1,
+                "invoke-static/range {v$register .. v$register}, $BARS_CLASS->onChrome(Ljava/lang/Object;)V"
+            )
+        }
+
+        ViewerPageChromeFingerprint.method.apply {
+            val instructions = implementation!!.instructions.toList()
+            // `this.a.invoke() == x0.VISIBLE`: the register loaded just before the
+            // sget-object of VISIBLE holds the current chrome visibility.
+            val sget = instructions.indexOfFirst {
+                it.opcode == Opcode.SGET_OBJECT &&
+                    ((it as ReferenceInstruction).reference as FieldReference).definingClass == CHROME_VISIBILITY
+            }
+            val register = (instructions[sget - 1] as OneRegisterInstruction).registerA
+            addInstructions(
+                sget,
                 "invoke-static/range {v$register .. v$register}, $BARS_CLASS->onChrome(Ljava/lang/Object;)V"
             )
         }
