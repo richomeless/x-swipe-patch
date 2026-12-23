@@ -406,7 +406,7 @@ private object LeaseReleaseFingerprint : Fingerprint(
 @Suppress("unused")
 val duckOtherAudioPatch = patch(
     name = "Duck other audio",
-    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Keep audio playing must be OFF for this to work: enabling both breaks ducking completely.",
+    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes.",
     default = true
 ) {
     category("Video & audio")
@@ -481,7 +481,7 @@ val duckOtherAudioPatch = patch(
 /** Strings of the "Swipe Patches" section. Piko reads them by resource name. */
 private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_category_title" to "Swipe Patches",
-    "swipepatches_category_summary" to "Ambient mode, keep audio playing, export and import login token",
+    "swipepatches_category_summary" to "Ambient mode, app icon, export and import login token",
     "swipepatches_group_video_title" to "Video viewer",
     "swipepatches_group_video_summary" to "Ambient glow around the video",
     "swipepatches_group_audio_title" to "Audio",
@@ -537,7 +537,7 @@ private val swipeSettingsStringsPatch = resourcePatch {
 @Suppress("unused")
 val swipePatchesSettingsPatch = patch(
     name = "Patch settings",
-    description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
+    description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the app icon row and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
     default = true
 ) {
     category("Interface")
