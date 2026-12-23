@@ -31,6 +31,25 @@ private object ViewerPageChromeFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
 )
 
+/**
+ * Another per-page viewer composable (the other entry path into the immersive viewer);
+ * same chrome read pattern as nc: Function0.invoke() compared against x0.VISIBLE.
+ */
+private object ViewerPageChrome2Fingerprint : Fingerprint(
+    definingClass = "Lcom/x/video/tab/ic;",
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+)
+
+/** Derived state reading the same chrome visibility (case 0 of a merged lambda). */
+private object ViewerChromeDerivedFingerprint : Fingerprint(
+    definingClass = "Lcom/x/video/tab/bc;",
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf(),
+)
+
 private object ViewerBarsAppFingerprint : Fingerprint(
     definingClass = "Lcom/x/android/XApplication;",
     name = "onCreate",
@@ -68,7 +87,11 @@ val viewerStatusBarPatch = bytecodePatch(
             )
         }
 
-        ViewerPageChromeFingerprint.method.apply {
+        listOf(
+            ViewerPageChromeFingerprint,
+            ViewerPageChrome2Fingerprint,
+            ViewerChromeDerivedFingerprint,
+        ).forEach { fingerprint -> fingerprint.method.apply {
             val instructions = implementation!!.instructions.toList()
             // `this.a.invoke() == x0.VISIBLE`: the register loaded just before the
             // sget-object of VISIBLE holds the current chrome visibility.
@@ -81,6 +104,6 @@ val viewerStatusBarPatch = bytecodePatch(
                 sget,
                 "invoke-static/range {v$register .. v$register}, $BARS_CLASS->onChrome(Ljava/lang/Object;)V"
             )
-        }
+        } }
     }
 }

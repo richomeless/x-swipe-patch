@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 
 import java.lang.ref.WeakReference;
 
@@ -58,11 +59,24 @@ public final class ViewerBars {
         Activity a = resumed.get();
         if (a == null) return;
         Window window = a.getWindow();
-        WindowInsetsController c = window.getInsetsController();
-        if (c == null) return;
-        c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        c.hide(WindowInsets.Type.statusBars());
         hiddenIn = new WeakReference<>(window);
+        // Belt and braces: insets controller alone did not hide the icons on the
+        // test device, so also set the legacy fullscreen flag + systemUiVisibility,
+        // applied on the decor view once it is attached/focused.
+        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        View decor = window.getDecorView();
+        decor.post(() -> {
+            decor.setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            WindowInsetsController c = window.getInsetsController();
+            if (c != null) {
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(WindowInsets.Type.statusBars());
+            }
+        });
     }
 
     private static void show() {
@@ -70,8 +84,13 @@ public final class ViewerBars {
         Window window = hiddenIn.get();
         hiddenIn = new WeakReference<>(null);
         if (window == null) return;
-        WindowInsetsController c = window.getInsetsController();
-        if (c != null) c.show(WindowInsets.Type.statusBars());
+        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        View decor = window.getDecorView();
+        decor.post(() -> {
+            decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            WindowInsetsController c = window.getInsetsController();
+            if (c != null) c.show(WindowInsets.Type.statusBars());
+        });
     }
 
     /**
