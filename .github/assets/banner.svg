@@ -24,6 +24,7 @@
     <clipPath id="round"><rect width="1280" height="420" rx="28"/></clipPath>
   </defs>
   <style>
+      @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&amp;display=swap');
     .tw { animation: twinkle 3s ease-in-out infinite; }
     @keyframes twinkle { 0%,100% { opacity:.22 } 50% { opacity:1 } }
     .sp { animation: sparkle 3.6s ease-in-out infinite; }
@@ -104,8 +105,8 @@
       </g>
       <path d="M545,164 A98,27 -16 0 0 735,112" fill="none" stroke="url(#ringGrad)" stroke-width="10" stroke-linecap="round"/>
     </g>
-    <g class="fadeUp" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif">
-      <text x="640" y="272" font-size="63" font-weight="800" letter-spacing="1" fill="url(#titleGrad)">X SWIPE PATCHES</text>
+    <g class="fadeUp" text-anchor="middle" font-family="'Orbitron','Arial Black','Segoe UI',sans-serif">
+      <text x="640" y="272" font-size="58" font-weight="800" letter-spacing="5" fill="url(#titleGrad)">X SWIPE PATCHES</text>
       <text x="640" y="320" font-size="23" fill="#B9D4F5">Morphe patches for X — the things X doesn't give you</text>
     </g>
     <rect width="1280" height="420" rx="28" fill="none" stroke="#9CC8FF" stroke-opacity="0.30" stroke-width="2"/>
