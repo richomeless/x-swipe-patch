@@ -725,6 +725,56 @@ private val loginTokenManifestPatch = resourcePatch {
     }
 }
 
+private const val SWIPE_DISMISS_CLASS = "Lapp/template/extension/xswipe/SwipeVideoDismiss;"
+private const val FEATURE_SWITCHES_IMPL = "Lcom/x/featureswitches/FeatureSwitchesRepositoryImpl;"
+
+/**
+ * Boolean feature-switch reads, X 12.53.0-prod.01. The interface
+ * (Lcom/x/featureswitches/FeatureSwitchesRepository;) is not obfuscated and its
+ * implementation keeps the same method names, so both reads are matched by name.
+ */
+private object FeatureSwitchGetBooleanFingerprint : Fingerprint(
+    definingClass = FEATURE_SWITCHES_IMPL,
+    name = "getBoolean",
+    returnType = "Z",
+    parameters = listOf("Ljava/lang/String;", "Z"),
+)
+
+private object FeatureSwitchPeekBooleanFingerprint : Fingerprint(
+    definingClass = FEATURE_SWITCHES_IMPL,
+    name = "peekBoolean",
+    returnType = "Z",
+    parameters = listOf("Ljava/lang/String;", "Z"),
+)
+
+@Suppress("unused")
+val swipeVideoToDismissPatch = patch(
+    name = "Swipe video to dismiss",
+    description = "Enables the any-direction swipe-to-dismiss video gesture (lean flights: grab the video, throw it any way, it follows your finger) on accounts where X has not enabled it yet. It forces X's shared-element transition feature switches on; every other feature switch is left untouched.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        // At the very start of both boolean switch reads: if the key (p1) is one of
+        // the shared-element switches, return true before X looks at the server
+        // value. v0 is a free local in both methods (4 registers, 3 ins).
+        val forceTrue = """
+            invoke-static {p1}, $SWIPE_DISMISS_CLASS->isForced(Ljava/lang/String;)Z
+            move-result v0
+            if-eqz v0, :xs_switch_not_forced
+            const/4 v0, 0x1
+            return v0
+            :xs_switch_not_forced
+            nop
+        """
+        FeatureSwitchGetBooleanFingerprint.method.addInstructions(0, forceTrue)
+        FeatureSwitchPeekBooleanFingerprint.method.addInstructions(0, forceTrue)
+    }
+}
+
 @Suppress("unused")
 val loginTokenPatch = patch(
     name = "Import/Export login token",
