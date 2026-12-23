@@ -1,3 +1,9 @@
+## [1.10.3-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.12...v1.10.3-dev.13) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** revert throw-release hook that crashed single videos, back to dev.11 behavior ([0db160a](https://github.com/richomeless/x-swipe-patch/commit/0db160aa406746eb0cd57e538e24374fcb0c131c))
+
 ## [1.10.3-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.11...v1.10.3-dev.12) (2026-12-23)
 
 ### 🐛 Bug Fixes
