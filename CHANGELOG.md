@@ -1,3 +1,9 @@
+## [1.10.3-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.11...v1.10.3-dev.12) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** status bar returns at throw release so single videos do not shift the timeline ([b92554d](https://github.com/richomeless/x-swipe-patch/commit/b92554dc9edd7ab5d40701b63496295fc95094d1))
+
 ## [1.10.3-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.10...v1.10.3-dev.11) (2026-12-23)
 
 ### 🐛 Bug Fixes
