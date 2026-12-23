@@ -118,7 +118,7 @@ personal relay costs effectively nothing on the free tier.
 ## 📦 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.10.1](https://github.com/richomeless/x-swipe-patch/releases/tag/v1.10.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**13 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.10.2](https://github.com/richomeless/x-swipe-patch/releases/tag/v1.10.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**13 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

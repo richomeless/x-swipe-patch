@@ -1,3 +1,9 @@
+## [1.10.2](https://github.com/richomeless/x-swipe-patch/compare/v1.10.1...v1.10.2) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Swipe video to dismiss patch moves to the Video & audio section ([fe13c00](https://github.com/richomeless/x-swipe-patch/commit/fe13c00f7a0aa23307b318e7ec23c756c799b75a))
+
 ## [1.10.1](https://github.com/richomeless/x-swipe-patch/compare/v1.10.0...v1.10.1) (2026-12-23)
 
 ### 🐛 Bug Fixes

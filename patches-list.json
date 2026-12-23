@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "patches": [
     {
       "name": "Ambient mode",
@@ -335,7 +335,7 @@
       "name": "Swipe video to dismiss",
       "description": "Enables the any-direction swipe-to-dismiss video gesture (lean flights: grab the video, throw it any way, it follows your finger) on accounts where X has not enabled it yet. It forces X's shared-element transition feature switches on; every other feature switch is left untouched.",
       "default": true,
-      "category": null,
+      "category": "Video & audio",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
