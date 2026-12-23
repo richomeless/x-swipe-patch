@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T21:08:51",
-  "description": "## [1.10.3-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.1...v1.10.3-dev.2) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** rename glass patch to Frosted glass navigation bar ([e7c3f05](https://github.com/richomeless/x-swipe-patch/commit/e7c3f0578d071af0f255919302d5e028888dc7d8))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.3-dev.2/patches-1.10.3-dev.2.mpp",
+  "created_at": "2026-12-23T21:39:47",
+  "description": "## [1.10.3-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.2...v1.10.3-dev.3) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** remove Keep audio playing remnants from descriptions and settings ([1b939f6](https://github.com/richomeless/x-swipe-patch/commit/1b939f6cc5ee0a0f9dba3466944516be7381fcf4))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.3-dev.3/patches-1.10.3-dev.3.mpp",
   "signature_download_url": "",
-  "version": "1.10.3-dev.2"
+  "version": "1.10.3-dev.3"
 }
