@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T22:40:39",
-  "description": "## [1.10.3-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.8...v1.10.3-dev.9) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** revert status bar restore to previous version ([efca255](https://github.com/richomeless/x-swipe-patch/commit/efca255a6f684b49152eb0be048283e79ac73d1f))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.3-dev.9/patches-1.10.3-dev.9.mpp",
+  "created_at": "2026-12-23T22:52:48",
+  "description": "## [1.10.3-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.9...v1.10.3-dev.10) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Hide status bar with video controls like the photo viewer ([43298ee](https://github.com/richomeless/x-swipe-patch/commit/43298ee356060519f81d7f150da6305df444168b))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.3-dev.10/patches-1.10.3-dev.10.mpp",
   "signature_download_url": "",
-  "version": "1.10.3-dev.9"
+  "version": "1.10.3-dev.10"
 }
