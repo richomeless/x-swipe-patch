@@ -23,6 +23,10 @@ public final class ViewerBars {
     private static WeakReference<Window> hiddenIn = new WeakReference<>(null);
     private static boolean chromeHidden;
     private static int misses;
+    // Exit latch: after FeedDismissed/CloseClicked, the exiting viewer can still
+    // recompose and report chrome HIDDEN; without this, that late read re-hides
+    // the bar in the main UI and restarts the watch (icons only returned on scroll).
+    private static volatile long suppressHideUntil;
 
     private ViewerBars() {
     }
@@ -42,7 +46,9 @@ public final class ViewerBars {
     /** Called with X's chrome visibility (HIDDEN or VISIBLE) whenever the viewer re-reads it. */
     public static void onChrome(Object visibility) {
         final boolean hide = visibility instanceof Enum && "HIDDEN".equals(((Enum<?>) visibility).name());
+        if (hide && System.currentTimeMillis() < suppressHideUntil) return;
         MAIN.post(() -> {
+            if (hide && System.currentTimeMillis() < suppressHideUntil) return;
             chromeHidden = hide;
             if (hide) {
                 misses = 0;
@@ -60,7 +66,8 @@ public final class ViewerBars {
         if (event == null) return;
         String name = event.getClass().getName();
         if ("com.x.video.tab.s8".equals(name) || "com.x.video.tab.q8".equals(name)) {
-            MAIN.post(() -> { chromeHidden = false; show(); });
+            suppressHideUntil = System.currentTimeMillis() + 2500;
+            MAIN.post(() -> { chromeHidden = false; misses = 0; show(); });
         }
     }
 
@@ -112,6 +119,11 @@ public final class ViewerBars {
     private static final Runnable WATCH = new Runnable() {
         @Override public void run() {
             if (!chromeHidden) return;
+            if (System.currentTimeMillis() < suppressHideUntil) {
+                chromeHidden = false;
+                show();
+                return;
+            }
             Activity a = resumed.get();
             if (a == null) return;
             View decor = a.getWindow().getDecorView();
