@@ -1,3 +1,9 @@
+## [1.10.3-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.2...v1.10.3-dev.3) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** remove Keep audio playing remnants from descriptions and settings ([1b939f6](https://github.com/richomeless/x-swipe-patch/commit/1b939f6cc5ee0a0f9dba3466944516be7381fcf4))
+
 ## [1.10.3-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.1...v1.10.3-dev.2) (2026-12-23)
 
 ### 🐛 Bug Fixes
