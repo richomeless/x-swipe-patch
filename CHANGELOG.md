@@ -1,3 +1,9 @@
+## [1.10.1](https://github.com/richomeless/x-swipe-patch/compare/v1.10.0...v1.10.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Swipe video to dismiss - enable the any-direction throw for everyone ([cd01833](https://github.com/richomeless/x-swipe-patch/commit/cd0183387b2d9b3f0b54e30f96f102b9c29eb698))
+
 ## [1.10.0](https://github.com/richomeless/x-swipe-patch/compare/v1.9.3...v1.10.0) (2026-12-23)
 
 ### ✨ New Features
