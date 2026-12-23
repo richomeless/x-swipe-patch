@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T22:02:02",
-  "description": "## [1.10.3-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.4...v1.10.3-dev.5) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Hide status bar hooks every viewer entry path and hides harder ([15e1a3c](https://github.com/richomeless/x-swipe-patch/commit/15e1a3c613fdd8324047936387b227deb405966b))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.3-dev.5/patches-1.10.3-dev.5.mpp",
+  "created_at": "2026-12-23T22:11:00",
+  "description": "## [1.10.3-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.5...v1.10.3-dev.6) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** status bar returns after swipe-dismissing the video ([1486530](https://github.com/richomeless/x-swipe-patch/commit/1486530668daf84c6dcfa99d20b257bdc2ca80e5))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.3-dev.6/patches-1.10.3-dev.6.mpp",
   "signature_download_url": "",
-  "version": "1.10.3-dev.5"
+  "version": "1.10.3-dev.6"
 }
