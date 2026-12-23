@@ -43,6 +43,28 @@ private object ViewerTopBarFingerprint : Fingerprint(
     ),
 )
 
+private const val BARS_CLASS = "Lapp/template/extension/xswipe/ViewerBars;"
+
+/**
+ * FeedDismissed event (swipe/back exit). Created at the dismiss decision, i.e.
+ * at the start of the throw flight — hooking its constructor lets us restore
+ * the bars then, masked by the animation like the photo viewer, instead of
+ * after landing when the returning inset visibly shifts the timeline down.
+ */
+private object FeedDismissedFingerprint : Fingerprint(
+    definingClass = "Lcom/x/video/tab/s8;",
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf("Lcom/x/video/tab/c2;"),
+)
+
+private object ViewerBarsAppFingerprint : Fingerprint(
+    definingClass = "Lcom/x/android/XApplication;",
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf(),
+)
+
 @Suppress("unused")
 val viewerStatusBarPatch = bytecodePatch(
     name = "Hide status bar with video controls",
@@ -52,7 +74,19 @@ val viewerStatusBarPatch = bytecodePatch(
     category("Video & audio")
     compatibleWith(COMPATIBILITY_X)
 
+    dependsOn(xExtensionPatch)
+
     execute {
+        ViewerBarsAppFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $BARS_CLASS->install(Landroid/app/Application;)V"
+        )
+
+        FeedDismissedFingerprint.method.apply {
+            val last = implementation!!.instructions.toList().lastIndex
+            addInstructions(last, "invoke-static {}, $BARS_CLASS->showBarsEarly()V")
+        }
+
         ViewerTopBarFingerprint.method.apply {
             val instructions = implementation!!.instructions.toList()
             val invoke = instructions.indexOfFirst {
