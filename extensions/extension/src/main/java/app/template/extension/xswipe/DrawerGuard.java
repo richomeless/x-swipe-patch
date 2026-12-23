@@ -74,7 +74,6 @@ public final class DrawerGuard {
             rtl = decor.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             deciding = true;
             allowed = false;
-            logged = false;
         } else if (action == MotionEvent.ACTION_MOVE && deciding) {
             float dx = e.getX() - downX;
             float dy = Math.abs(e.getY() - downY);
