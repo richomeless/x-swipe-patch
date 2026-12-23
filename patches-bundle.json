@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T22:32:23",
-  "description": "## [1.10.3-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.7...v1.10.3-dev.8) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** status bar returns after swipe-dismiss by tracking the fullscreen surface leaving its bounds ([65e9031](https://github.com/richomeless/x-swipe-patch/commit/65e90315cd5ff2f37639a22c82a3e34bc3c02aeb))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.3-dev.8/patches-1.10.3-dev.8.mpp",
+  "created_at": "2026-12-23T22:40:39",
+  "description": "## [1.10.3-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.8...v1.10.3-dev.9) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** revert status bar restore to previous version ([efca255](https://github.com/richomeless/x-swipe-patch/commit/efca255a6f684b49152eb0be048283e79ac73d1f))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.3-dev.9/patches-1.10.3-dev.9.mpp",
   "signature_download_url": "",
-  "version": "1.10.3-dev.8"
+  "version": "1.10.3-dev.9"
 }
