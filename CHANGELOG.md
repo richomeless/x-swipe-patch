@@ -1,3 +1,13 @@
+## [1.10.0](https://github.com/richomeless/x-swipe-patch/compare/v1.9.3...v1.10.0) (2026-12-23)
+
+### ✨ New Features
+
+* **Twitter:** Modern side menu, hide status bar with video controls ([b2c41b6](https://github.com/richomeless/x-swipe-patch/commit/b2c41b6c2aa61765ac87287d9c3598fc2aab2fff))
+
+### 🐛 Bug Fixes
+
+* **Twitter:** build error in DrawerGuard ([58bf574](https://github.com/richomeless/x-swipe-patch/commit/58bf5740ff9c805686137d7f3fbb26806f3fa495))
+
 ## [1.9.3](https://github.com/richomeless/x-swipe-patch/compare/v1.9.2...v1.9.3) (2026-12-22)
 
 ### 🐛 Bug Fixes
