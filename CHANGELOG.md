@@ -1,3 +1,9 @@
+## [1.10.3-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.7...v1.10.3-dev.8) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** status bar returns after swipe-dismiss by tracking the fullscreen surface leaving its bounds ([65e9031](https://github.com/richomeless/x-swipe-patch/commit/65e90315cd5ff2f37639a22c82a3e34bc3c02aeb))
+
 ## [1.10.3-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.6...v1.10.3-dev.7) (2026-12-23)
 
 ### 🐛 Bug Fixes
