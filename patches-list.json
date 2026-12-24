@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.3",
+  "version": "1.10.4-dev.1",
   "patches": [
     {
       "name": "Ambient mode",
@@ -173,6 +173,33 @@
       "name": "Frosted glass navigation bar",
       "description": "Turns on X's frosted glass navigation bar and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet.",
       "default": true,
+      "category": "Spaces",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hosts on their own row",
+      "description": "Experimental: in a Space, the host and co-hosts get a centered first row of their own.",
+      "default": false,
       "category": "Spaces",
       "compatiblePackages": [
         {
