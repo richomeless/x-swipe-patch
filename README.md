@@ -43,7 +43,6 @@ Experimental changes land in this source's **pre-release** channel first.
   colours, with Reach & Blur settings. Back by request (issue #7).
 - **Duck other audio** — other apps get quieter instead of stopping when a
   video plays with sound.
-- **Hide status bar with video controls** — status bar follows the controls.
 - **Swipe video to dismiss** — grab the video and throw it any way; it
   follows your finger. X is rolling this gesture out per account — this
   turns it on for everyone.
@@ -56,10 +55,9 @@ Experimental changes land in this source's **pre-release** channel first.
 - **Unlock app icons** — Premium icons without a subscription, no reset,
   no analytics event. Pick yours in Piko settings → Swipe Patches →
   Video viewer → App icon.
-- **Frosted glass navigation bar** *(pre-release)* — X's frosted glass
-  bottom navigation bar and header, with the minimized Spaces bar glassed
-  too, for accounts where X has not enabled them yet. Enable this source's
-  pre-release channel in Morphe to try it.
+- **Frosted glass navigation bar** — X's frosted glass bottom navigation
+  bar and header, with the minimized Spaces bar glassed too, for accounts
+  where X has not enabled them yet.
 - **Patch settings** — this bundle's in-app settings section.
 
 ## 🔑 Account & access

@@ -205,7 +205,7 @@ val swipeFullscreenPatch = patch(
 @Suppress("unused")
 val ambientModePatch = patch(
     name = "Ambient mode",
-    description = "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
+    description = "Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
     default = true
 ) {
     category("Video & audio")
@@ -406,7 +406,7 @@ private object LeaseReleaseFingerprint : Fingerprint(
 @Suppress("unused")
 val duckOtherAudioPatch = patch(
     name = "Duck other audio",
-    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Keep audio playing must be OFF for this to work: enabling both breaks ducking completely.",
+    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes.",
     default = true
 ) {
     category("Video & audio")
@@ -481,7 +481,7 @@ val duckOtherAudioPatch = patch(
 /** Strings of the "Swipe Patches" section. Piko reads them by resource name. */
 private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_category_title" to "Swipe Patches",
-    "swipepatches_category_summary" to "Ambient mode, keep audio playing, export and import login token",
+    "swipepatches_category_summary" to "Ambient mode, app icon, export and import login token",
     "swipepatches_group_video_title" to "Video viewer",
     "swipepatches_group_video_summary" to "Ambient glow around the video",
     "swipepatches_group_audio_title" to "Audio",
@@ -537,7 +537,7 @@ private val swipeSettingsStringsPatch = resourcePatch {
 @Suppress("unused")
 val swipePatchesSettingsPatch = patch(
     name = "Patch settings",
-    description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
+    description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the app icon row and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
     default = true
 ) {
     category("Interface")
@@ -883,5 +883,50 @@ val speakerOrderPatch = patch(
             }
         }
         check(hooked > 0) { "Open mics first: participant list not found" }
+    }
+}
+
+private const val GLASS_SPACES_CLASS = "Lapp/template/extension/xswipe/GlassSpaces;"
+
+/**
+ * Frosted-glass Spaces, X 12.53.0-prod.01.
+ *
+ * The minimized Spaces bar is already a glass surface in X's own code: it is
+ * a content slot inside the glass bottom-bar container, rendered with the
+ * dedicated "Dock" glass style (16dp backdrop blur, stronger tint than the
+ * nav pill), and that container only exists when
+ * android_x_lite_glass_bottom_nav_enabled is on. That switch rolls out per
+ * account, so on accounts without it the dock falls back to the legacy bar.
+ * Forcing the glass switches on (same technique as Swipe video to dismiss)
+ * gives the dock - and the header band / floating app bar - X's own glass.
+ *
+ * The expanded Spaces room has no glass modifier or switch in 12.53, so it
+ * is not changed by this patch.
+ */
+@Suppress("unused")
+val frostedGlassSpacesPatch = patch(
+    name = "Frosted glass navigation bar",
+    description = "Turns on X's frosted glass navigation bar and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet.",
+    default = true
+) {
+    category("Spaces")
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        // Same injection point as Swipe video to dismiss; unique label so
+        // both patches can be enabled together.
+        val forceTrue = """
+            invoke-static {p1}, $GLASS_SPACES_CLASS->isForced(Ljava/lang/String;)Z
+            move-result v0
+            if-eqz v0, :xs_glass_not_forced
+            const/4 v0, 0x1
+            return v0
+            :xs_glass_not_forced
+            nop
+        """
+        FeatureSwitchGetBooleanFingerprint.method.addInstructions(0, forceTrue)
+        FeatureSwitchPeekBooleanFingerprint.method.addInstructions(0, forceTrue)
     }
 }
