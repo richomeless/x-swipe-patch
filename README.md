@@ -5,6 +5,9 @@
 **Morphe patches for X — the things X doesn't give you.**
 *Designed to be applied together with the [Piko patches](https://github.com/crimera/piko).*
 
+**Always kept in sync with Piko patch pre-release — patch them together
+with confidence. ☄️**
+
 <a href="https://morphe.software/add-source?github=richomeless/x-swipe-patch">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
@@ -12,7 +15,7 @@
 </div>
 
 This bundle started with swipe-to-dismiss in X's video viewer. **X 12.53
-shipped it natively** — mission accomplished, swipe patches retired. What
+shipped it natively** — **Mission accomplished**, swipe patches retired. What
 stayed is everything else X still doesn't give you.
 
 ## 🚀 How to use
@@ -40,7 +43,9 @@ Experimental changes land in this source's **pre-release** channel first.
   colours, with Reach & Blur settings. Back by request (issue #7).
 - **Duck other audio** — other apps get quieter instead of stopping when a
   video plays with sound.
-- **Hide status bar with video controls** — status bar follows the controls.
+- **Swipe video to dismiss** — grab the video and throw it any way; it
+  follows your finger. X is rolling this gesture out per account — this
+  turns it on for everyone.
 
 ## 🧭 Interface
 
@@ -48,7 +53,11 @@ Experimental changes land in this source's **pre-release** channel first.
   (or your profile pic) opens it, no more accidental diagonal opens.
 - **Translate in text selection** — Translate button next to Copy / Ask Grok.
 - **Unlock app icons** — Premium icons without a subscription, no reset,
-  no analytics event.
+  no analytics event. Pick yours in Piko settings → Swipe Patches →
+  Video viewer → App icon.
+- **Frosted glass navigation bar** — X's frosted glass bottom navigation
+  bar and header, with the minimized Spaces bar glassed too, for accounts
+  where X has not enabled them yet.
 - **Patch settings** — this bundle's in-app settings section.
 
 ## 🔑 Account & access
@@ -118,7 +127,7 @@ personal relay costs effectively nothing on the free tier.
 ## 📦 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.10.3-dev.17](https://github.com/richomeless/x-swipe-patch/releases/tag/v1.10.3-dev.17)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**13 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.10.3](https://github.com/richomeless/x-swipe-patch/releases/tag/v1.10.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**13 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
