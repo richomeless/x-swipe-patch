@@ -18,8 +18,11 @@ private const val ROOM_CLASS = "Lcom/x/spaces/ui/room/b;"
 private const val PARTICIPANT = "Lcom/x/spaces/model/u;"
 private const val MODIFIER = "Landroidx/compose/ui/Modifier;"
 private const val COMPOSER = "Landroidx/compose/runtime/Composer;"
-private const val ANIMATE_CLASS = "Landroidx/compose/animation/core/j;"
-private const val ANIMATE_STATE = "Landroidx/compose/animation/core/h;"
+private const val TRANSITIONS = "Landroidx/compose/animation/core/g;"
+private const val INFINITE = "Landroidx/compose/animation/core/r0;"
+private const val SPEC = "Landroidx/compose/animation/core/n0;"
+private const val STATE = "Landroidx/compose/animation/core/o0;"
+private const val COMPOSER_IMPL = "Landroidx/compose/runtime/r0;"
 private const val SCALE_CLASS = "Landroidx/compose/ui/draw/j;"
 private const val PULSE = "xsPulse"
 
@@ -79,45 +82,66 @@ val spaceAvatarPulsePatch = patch(
             0x9, // public static
             null,
             null,
-            ImmutableMethodImplementation(13, emptyList(), emptyList(), emptyList())
+            ImmutableMethodImplementation(16, emptyList(), emptyList(), emptyList())
         ).toMutable()
 
-        // e = muted, g = audio level (0..1).
-        // Scale follows the level itself: 1.0 + 0.2 * clamp((level - 0.02) / 0.18, 0, 1). Muted: 1.0.
+        // e = muted, f = talking.
+        // While talking the scale runs 1.0 <-> 1.16, 280 ms each way, like X's own talking icon.
+        // Each branch has its own group, because the animation exists only while talking.
         pulse.addInstructions(
             0,
             """
-                const/high16 v0, 0x3f800000
-                iget-boolean v1, p1, $PARTICIPANT->e:Z
-                if-nez v1, :animate
-                iget v1, p1, $PARTICIPANT->g:F
-                const v2, 0x3ca3d70a
-                sub-float v1, v1, v2
-                const v2, 0x3e3851ec
-                div-float v1, v1, v2
+                const/high16 v8, 0x3f800000
+                move-object v9, p2
+                check-cast v9, $COMPOSER_IMPL
+                iget-boolean v0, p1, $PARTICIPANT->e:Z
+                if-nez v0, :idle
+                iget-boolean v0, p1, $PARTICIPANT->f:Z
+                if-eqz v0, :idle
+
+                const v0, 0x5853a001
+                invoke-virtual { v9, v0 }, $COMPOSER_IMPL->n0(I)V
+                const-string v0, "xsPulse"
                 const/4 v2, 0x0
-                invoke-static { v1, v2 }, Ljava/lang/Math;->max(FF)F
-                move-result v1
-                invoke-static { v1, v0 }, Ljava/lang/Math;->min(FF)F
-                move-result v1
-                const v2, 0x3e4ccccd
-                mul-float v1, v1, v2
-                add-float v0, v1, v0
-                :animate
+                invoke-static { v0, p2, v2 }, $TRANSITIONS->p(Ljava/lang/String;${COMPOSER}I)$INFINITE
+                move-result-object v10
+                const/16 v0, 0x118
                 const/4 v1, 0x0
-                const/4 v2, 0x0
-                const/4 v3, 0x0
-                move-object/from16 v4, p2
-                const/4 v5, 0x0
-                const/16 v6, 0x1a
-                invoke-static/range { v0 .. v6 }, $ANIMATE_CLASS->b(FLandroidx/compose/animation/core/o;Ljava/lang/String;Lkotlin/jvm/functions/Function1;${COMPOSER}II)$ANIMATE_STATE
+                sget-object v2, Landroidx/compose/animation/core/f0;->d:Landroidx/compose/animation/core/x;
+                const/4 v3, 0x2
+                invoke-static { v0, v1, v2, v3 }, $TRANSITIONS->t(IILandroidx/compose/animation/core/d0;I)Landroidx/compose/animation/core/r2;
                 move-result-object v0
-                invoke-virtual { v0 }, $ANIMATE_STATE->getValue()Ljava/lang/Object;
+                sget-object v1, Landroidx/compose/animation/core/c1;->Reverse:Landroidx/compose/animation/core/c1;
+                const-wide/16 v2, 0x0
+                const/4 v4, 0x4
+                invoke-static { v0, v1, v2, v3, v4 }, $TRANSITIONS->n(Landroidx/compose/animation/core/c0;Landroidx/compose/animation/core/c1;JI)$SPEC
+                move-result-object v3
+                move-object v0, v10
+                const/high16 v1, 0x3f800000
+                const v2, 0x3f947ae1
+                const-string v4, "xsPulseScale"
+                move-object/from16 v5, p2
+                const/16 v6, 0x71b8
+                const/4 v7, 0x0
+                invoke-static/range { v0 .. v7 }, $TRANSITIONS->d(${INFINITE}FF${SPEC}Ljava/lang/String;${COMPOSER}II)$STATE
+                move-result-object v0
+                invoke-virtual { v0 }, $STATE->getValue()Ljava/lang/Object;
                 move-result-object v0
                 check-cast v0, Ljava/lang/Float;
                 invoke-virtual { v0 }, Ljava/lang/Float;->floatValue()F
-                move-result v0
-                invoke-static { p0, v0, v0 }, $SCALE_CLASS->j(${MODIFIER}FF)$MODIFIER
+                move-result v8
+                const/4 v0, 0x0
+                invoke-virtual { v9, v0 }, $COMPOSER_IMPL->u(Z)V
+                goto :apply
+
+                :idle
+                const v0, 0x5853a002
+                invoke-virtual { v9, v0 }, $COMPOSER_IMPL->n0(I)V
+                const/4 v0, 0x0
+                invoke-virtual { v9, v0 }, $COMPOSER_IMPL->u(Z)V
+
+                :apply
+                invoke-static { p0, v8, v8 }, $SCALE_CLASS->j(${MODIFIER}FF)$MODIFIER
                 move-result-object v0
                 return-object v0
             """
