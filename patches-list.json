@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.2",
+  "version": "1.10.3",
   "patches": [
     {
       "name": "Ambient mode",
-      "description": "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
+      "description": "Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
       "default": true,
       "category": "Video & audio",
       "compatiblePackages": [
@@ -144,7 +144,7 @@
     },
     {
       "name": "Duck other audio",
-      "description": "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Keep audio playing must be OFF for this to work: enabling both breaks ducking completely.",
+      "description": "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes.",
       "default": true,
       "category": "Video & audio",
       "compatiblePackages": [
@@ -170,10 +170,10 @@
       "options": []
     },
     {
-      "name": "Hide status bar with video controls",
-      "description": "In the video viewer, the status bar hides when the controls hide and returns when they show.",
+      "name": "Frosted glass navigation bar",
+      "description": "Turns on X's frosted glass navigation bar and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet.",
       "default": true,
-      "category": "Video & audio",
+      "category": "Spaces",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
@@ -279,7 +279,7 @@
     },
     {
       "name": "Patch settings",
-      "description": "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
+      "description": "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the app icon row and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
