@@ -1,3 +1,9 @@
+## [1.10.3-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.13...v1.10.3-dev.14) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** restore bars at throw decision for smooth single-video dismiss ([6e06940](https://github.com/richomeless/x-swipe-patch/commit/6e06940e1a65f5c83aaa3bd71070c5048d42ff15))
+
 ## [1.10.3-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.12...v1.10.3-dev.13) (2026-12-23)
 
 ### 🐛 Bug Fixes
