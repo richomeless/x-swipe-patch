@@ -1,3 +1,9 @@
+## [1.10.3-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.14...v1.10.3-dev.15) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** hide status bar in landscape video too ([7da377b](https://github.com/richomeless/x-swipe-patch/commit/7da377bdef38922302ee184b37badae45a45bd7c))
+
 ## [1.10.3-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.13...v1.10.3-dev.14) (2026-12-24)
 
 ### 🐛 Bug Fixes
