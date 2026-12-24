@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-24T20:40:06",
-  "description": "## [1.11.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.11.0-dev.4...v1.11.0-dev.5) (2026-12-24)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Smooth Spaces movement description is no longer experimental ([5158fd5](https://github.com/richomeless/x-swipe-patch/commit/5158fd5cc484f7caa08d303bf1b2566385dca472))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.11.0-dev.5/patches-1.11.0-dev.5.mpp",
+  "created_at": "2026-12-24T21:01:41",
+  "description": "## [1.11.0](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4...v1.11.0) (2026-12-24)\n\n### ✨ New Features\n\n* **Twitter:** Hosts on their own row, Speaker avatar pulse and Smooth video seek bar ([0c80f9d](https://github.com/richomeless/x-swipe-patch/commit/0c80f9db01c169e496ee824990ace96bcdbb96a6))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.11.0/patches-1.11.0.mpp",
   "signature_download_url": "",
-  "version": "1.11.0-dev.5"
+  "version": "1.11.0"
 }
