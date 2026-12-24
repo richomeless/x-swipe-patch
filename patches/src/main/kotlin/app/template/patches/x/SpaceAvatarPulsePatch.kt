@@ -83,7 +83,7 @@ val spaceAvatarPulsePatch = patch(
         ).toMutable()
 
         // e = muted, f = talking, g = audio level (0..1).
-        // Talking: 1.03 + 0.09 * sqrt(min(level / 0.3, 1)). Otherwise 1.0.
+        // Talking: 1.02 + 0.23 * clamp((level - 0.01) / 0.19, 0, 1). Otherwise 1.0.
         pulse.addInstructions(
             0,
             """
@@ -93,20 +93,18 @@ val spaceAvatarPulsePatch = patch(
                 iget-boolean v1, p1, $PARTICIPANT->f:Z
                 if-eqz v1, :animate
                 iget v1, p1, $PARTICIPANT->g:F
-                const v2, 0x3e99999a
+                const v2, 0x3c23d70a
+                sub-float v1, v1, v2
+                const v2, 0x3e428f5c
                 div-float v1, v1, v2
                 const/4 v2, 0x0
                 invoke-static { v1, v2 }, Ljava/lang/Math;->max(FF)F
                 move-result v1
                 invoke-static { v1, v0 }, Ljava/lang/Math;->min(FF)F
                 move-result v1
-                float-to-double v2, v1
-                invoke-static { v2, v3 }, Ljava/lang/Math;->sqrt(D)D
-                move-result-wide v2
-                double-to-float v1, v2
-                const v2, 0x3db851ec
+                const v2, 0x3e6b851f
                 mul-float v1, v1, v2
-                const v2, 0x3f83d70a
+                const v2, 0x3f828f5c
                 add-float v0, v1, v2
                 :animate
                 const/4 v1, 0x0
