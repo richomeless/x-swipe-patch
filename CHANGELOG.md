@@ -1,3 +1,9 @@
+## [1.10.4-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4-dev.3...v1.10.4-dev.4) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** delayed mic reorder, stage order, instant avatar pulse ([745de09](https://github.com/richomeless/x-swipe-patch/commit/745de0901209dbbaa9ebc1ce7f6a22d7078f51c2))
+
 ## [1.10.4-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4-dev.2...v1.10.4-dev.3) (2026-12-24)
 
 ### 🐛 Bug Fixes
