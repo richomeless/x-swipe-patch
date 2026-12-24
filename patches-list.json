@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.11.0-dev.2",
+  "version": "1.11.0-dev.3",
   "patches": [
     {
       "name": "Ambient mode",
@@ -173,6 +173,33 @@
       "name": "Floating frosted glass navigation bar",
       "description": "Turns on X's frosted glass navigation bar (floating, like the iOS 27 navigation bar) and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet.",
       "default": true,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force progressive blur",
+      "description": "For low-end phones where X disables blur by default: enable this to force the full progressive blur effect. May affect performance and battery on weak devices.",
+      "default": false,
       "category": "Interface",
       "compatiblePackages": [
         {

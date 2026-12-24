@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0-dev.2** (`dev`) · **16 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0-dev.3** (`dev`) · **17 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -14,6 +14,7 @@
 | **Bypass country withheld restrictions** | Routes X API traffic through an optional in-app SOCKS5/HTTP proxy without a system VPN, falls back to a relay API for withheld TweetTombstone notices, and clears client-side withheld_in_countries metadata.<br><sub>Options: Serverless API relay URL (no VPN), In-app proxy type, Proxy host, +6 more</sub> |
 | **Duck other audio** | When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. |
 | **Floating frosted glass navigation bar** | Turns on X's frosted glass navigation bar (floating, like the iOS 27 navigation bar) and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet. |
+| **Force progressive blur** | For low-end phones where X disables blur by default: enable this to force the full progressive blur effect. May affect performance and battery on weak devices. |
 | **Hosts on their own row** | Experimental: in a Space, the host and co-hosts get a centered first row of their own. |
 | **Import/Export login token** | Exports the signed-in account as JSON from Piko settings and imports it from the sign-in screen in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential. |
 | **Modern side menu** | Turns on X's newer side menu, where the page slides aside to reveal it. Diagonal swipes no longer open it: only a nearly horizontal swipe or the profile picture does. |
