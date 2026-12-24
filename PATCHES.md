@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.10.4-dev.1** (`dev`) · **14 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.10.4-dev.2** (`dev`) · **15 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -20,6 +20,7 @@
 | **Open mics first** | Experimental: in a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts. |
 | **Patch settings** | Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the app icon row and the login token export/import rows. Needs the Piko NewX settings patch in the same build. |
 | **Smooth Spaces movement** | Experimental: avatars in a Space slide to their new place instead of jumping. |
+| **Speaker avatar pulse** | Experimental: in a Space, a speaker's picture grows and shrinks with their voice. |
 | **Swipe video to dismiss** | Enables the any-direction swipe-to-dismiss video gesture (lean flights: grab the video, throw it any way, it follows your finger) on accounts where X has not enabled it yet. It forces X's shared-element transition feature switches on; every other feature switch is left untouched. |
 | **Sync Spaces mic with audio** | Experimental: when listening to a Space, mic on/off changes appear when the matching audio is heard. |
 | **Translate in text selection** | Adds a Translate button to the text-selection menu of posts (next to Copy and Ask Grok). It opens the selected text in Google Translate. |

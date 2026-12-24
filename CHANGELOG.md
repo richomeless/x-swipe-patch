@@ -1,3 +1,9 @@
+## [1.10.4-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4-dev.1...v1.10.4-dev.2) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** add "Speaker avatar pulse" Spaces patch ([11792d9](https://github.com/richomeless/x-swipe-patch/commit/11792d9111952897b58e930b0fedb9bd85b597f7))
+
 ## [1.10.4-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3...v1.10.4-dev.1) (2026-12-24)
 
 ### 🐛 Bug Fixes
