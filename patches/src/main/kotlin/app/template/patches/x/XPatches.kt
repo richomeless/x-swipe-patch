@@ -811,7 +811,7 @@ private const val SPACE_SLIDE_CLASS = "Lapp/template/extension/xswipe/SpaceSlide
 @Suppress("unused")
 val smoothSpacesPatch = patch(
     name = "Smooth Spaces movement",
-    description = "Experimental: avatars in a Space slide to their new place instead of jumping.",
+    description = "Avatars in a Space slide to their new place instead of jumping.",
     default = true
 ) {
     category("Spaces")
