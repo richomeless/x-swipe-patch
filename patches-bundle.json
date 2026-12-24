@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-24T02:29:20",
-  "description": "## [1.10.4-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4-dev.4...v1.10.4-dev.5) (2026-12-24)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** pulse speaker avatar smoothly while talking ([6c8f5fb](https://github.com/richomeless/x-swipe-patch/commit/6c8f5fb6b4666d9b69d4b732ba08e40c2d2ad5bd))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.4-dev.5/patches-1.10.4-dev.5.mpp",
+  "created_at": "2026-12-24T09:44:06",
+  "description": "## [1.11.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4-dev.5...v1.11.0-dev.1) (2026-12-24)\n\n### ✨ New Features\n\n* **Twitter:** smooth seek bar, voice-level avatar pulse, floating glass bar name ([9554c49](https://github.com/richomeless/x-swipe-patch/commit/9554c49503d8c74d92eaa0e45fa7684b8ef4c986))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.11.0-dev.1/patches-1.11.0-dev.1.mpp",
   "signature_download_url": "",
-  "version": "1.10.4-dev.5"
+  "version": "1.11.0-dev.1"
 }
