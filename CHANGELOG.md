@@ -1,3 +1,9 @@
+## [1.10.4-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4-dev.4...v1.10.4-dev.5) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** pulse speaker avatar smoothly while talking ([6c8f5fb](https://github.com/richomeless/x-swipe-patch/commit/6c8f5fb6b4666d9b69d4b732ba08e40c2d2ad5bd))
+
 ## [1.10.4-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4-dev.3...v1.10.4-dev.4) (2026-12-24)
 
 ### 🐛 Bug Fixes
