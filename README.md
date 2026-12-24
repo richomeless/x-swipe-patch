@@ -58,6 +58,12 @@ Experimental changes land in this source's **pre-release** channel first.
 - **Frosted glass navigation bar** — X's frosted glass bottom navigation
   bar and header, with the minimized Spaces bar glassed too, for accounts
   where X has not enabled them yet.
+- **Force progressive blur** — full frosted-glass blur on devices X
+  classifies as too weak for it (core count, visible RAM, or its low-end
+  SoC list), where glass surfaces otherwise fall back to opaque. Pair it
+  with Frosted glass navigation bar. *Off by default* — enable it if your
+  device shows no blur; it may affect performance and battery on weak
+  devices, and is not yet verified on a device that lacks blur.
 - **Patch settings** — this bundle's in-app settings section.
 
 ## 🔑 Account & access
