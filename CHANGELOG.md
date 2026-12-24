@@ -1,3 +1,9 @@
+## [1.11.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.11.0-dev.4...v1.11.0-dev.5) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Smooth Spaces movement description is no longer experimental ([5158fd5](https://github.com/richomeless/x-swipe-patch/commit/5158fd5cc484f7caa08d303bf1b2566385dca472))
+
 ## [1.11.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.11.0-dev.3...v1.11.0-dev.4) (2026-12-24)
 
 ### 🐛 Bug Fixes
