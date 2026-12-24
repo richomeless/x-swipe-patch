@@ -58,6 +58,22 @@ private object FeedDismissedFingerprint : Fingerprint(
     parameters = listOf("Lcom/x/video/tab/c2;"),
 )
 
+/**
+ * Nested-scroll pull connection (X 12.53). Its fling handler k0 runs the
+ * release decision synchronously (the merged tray handler sets the pull
+ * state's dismissing flag and launches the throw flight), then returns.
+ * Hooking only k0's returns — p0 is the connection itself, type-stable on
+ * every path, 6 registers — lets us restore the bars at the decision,
+ * masked by the whole flight. (dev.12 hooked returns inside the merged
+ * tray handler instead, where p0 changes type per tag, and crashed.)
+ */
+private object PullReleaseFingerprint : Fingerprint(
+    definingClass = "Lcom/x/video/tab/w3;",
+    name = "k0",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("J", "Lkotlin/coroutines/Continuation;"),
+)
+
 private object ViewerBarsAppFingerprint : Fingerprint(
     definingClass = "Lcom/x/android/XApplication;",
     name = "onCreate",
@@ -81,6 +97,19 @@ val viewerStatusBarPatch = bytecodePatch(
             0,
             "invoke-static/range {p0 .. p0}, $BARS_CLASS->install(Landroid/app/Application;)V"
         )
+
+        PullReleaseFingerprint.method.apply {
+            val instructions = implementation!!.instructions.toList()
+            // Insert before every return, last first so indices stay valid.
+            instructions.indices.reversed()
+                .filter { instructions[it].opcode == Opcode.RETURN_OBJECT }
+                .forEach { index ->
+                    addInstructions(
+                        index,
+                        "invoke-static/range {p0 .. p0}, $BARS_CLASS->onPullRelease(Ljava/lang/Object;)V"
+                    )
+                }
+        }
 
         FeedDismissedFingerprint.method.apply {
             val last = implementation!!.instructions.toList().lastIndex

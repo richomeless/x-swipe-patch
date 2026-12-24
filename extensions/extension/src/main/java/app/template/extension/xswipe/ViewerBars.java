@@ -44,19 +44,45 @@ public final class ViewerBars {
         });
     }
 
-    /** Called when FeedDismissed is created: restore the bars at flight start. */
+    /** Called when FeedDismissed is created: restore the bars. */
     public static void showBarsEarly() {
-        MAIN.post(() -> {
-          try {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            showBars();
+        } else {
+            MAIN.post(ViewerBars::showBars);
+        }
+    }
+
+    /**
+     * Called at the end of the nested-scroll fling handler, after the
+     * release decision ran synchronously. If the pull state says the throw
+     * will dismiss (dismissing flag true), restore the bars now so the
+     * returning inset is masked by the whole flight; on snap-back the flag
+     * is false and nothing happens. Stateless and fully guarded.
+     */
+    public static void onPullRelease(Object pullConnection) {
+        try {
+            Object pullState = pullConnection.getClass().getField("a").get(pullConnection);
+            Object dismissing = pullState.getClass().getField("g").get(pullState);
+            Object value = dismissing.getClass().getMethod("getValue").invoke(dismissing);
+            if (Boolean.TRUE.equals(value)) {
+                showBarsEarly();
+            }
+        } catch (Throwable ignored) {
+            // Never crash the host app for a cosmetic bar restore.
+        }
+    }
+
+    private static void showBars() {
+        try {
             Activity a = resumed.get();
             if (a == null) return;
             Window window = a.getWindow();
             if (window == null) return;
             WindowInsetsController c = window.getInsetsController();
             if (c != null) c.show(WindowInsets.Type.systemBars());
-          } catch (Throwable ignored) {
+        } catch (Throwable ignored) {
             // Never crash the host app for a cosmetic bar restore.
-          }
-        });
+        }
     }
 }
