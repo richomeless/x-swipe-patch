@@ -1,3 +1,9 @@
+## [1.10.3-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.15...v1.10.3-dev.16) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** restore bars at the throw decision itself ([cfe4a47](https://github.com/richomeless/x-swipe-patch/commit/cfe4a472f2e918893c3da80f5e756681c8e1ed41))
+
 ## [1.10.3-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.14...v1.10.3-dev.15) (2026-12-24)
 
 ### 🐛 Bug Fixes
