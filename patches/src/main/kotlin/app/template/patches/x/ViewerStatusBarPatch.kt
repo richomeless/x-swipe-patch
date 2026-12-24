@@ -7,6 +7,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
@@ -111,6 +112,21 @@ private object PullReleaseFingerprint : Fingerprint(
     parameters = listOf("J", "Lkotlin/coroutines/Continuation;"),
 )
 
+/**
+ * Merged release handler. The only places in the app that set the pull
+ * state's dismissing flag (v3.g) to true are two sites in this method —
+ * the throw decision, before the flight coroutine launches. Inserting a
+ * no-arg invoke-static right after each setValue restores the bars at the
+ * decision itself. No registers are read or written and no return paths
+ * are touched (dev.12 hooked every return here and crashed).
+ */
+private object PullDecisionFingerprint : Fingerprint(
+    definingClass = "Lcom/x/ui/common/media/editor/captions/tray/i;",
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+)
+
 private object ViewerBarsAppFingerprint : Fingerprint(
     definingClass = "Lcom/x/android/XApplication;",
     name = "onCreate",
@@ -134,6 +150,33 @@ val viewerStatusBarPatch = bytecodePatch(
             0,
             "invoke-static/range {p0 .. p0}, $BARS_CLASS->install(Landroid/app/Application;)V"
         )
+
+        PullDecisionFingerprint.method.apply {
+            val instructions = implementation!!.instructions.toList()
+            val insertAt = mutableListOf<Int>()
+            instructions.forEachIndexed { index, instruction ->
+                val isDismissingField = instruction.opcode == Opcode.IGET_OBJECT &&
+                    ((instruction as ReferenceInstruction).reference as FieldReference).let { ref ->
+                        ref.definingClass == "Lcom/x/video/tab/v3;" && ref.name == "g"
+                    }
+                if (isDismissingField) {
+                    // Next invoke is a2.setValue(Boolean.TRUE) — insert after it.
+                    val setValue = (index + 1 until minOf(index + 5, instructions.size))
+                        .firstOrNull { j ->
+                            instructions[j].opcode == Opcode.INVOKE_VIRTUAL &&
+                                ((instructions[j] as ReferenceInstruction).reference as MethodReference).let { ref ->
+                                    ref.definingClass == "Landroidx/compose/runtime/a2;" &&
+                                        ref.name == "setValue"
+                                }
+                        }
+                    if (setValue != null) insertAt.add(setValue + 1)
+                }
+            }
+            check(insertAt.isNotEmpty()) { "Dismiss decision sites not found" }
+            insertAt.reversed().forEach { index ->
+                addInstructions(index, "invoke-static {}, $BARS_CLASS->showBarsEarly()V")
+            }
+        }
 
         PullReleaseFingerprint.method.apply {
             val instructions = implementation!!.instructions.toList()
