@@ -1,3 +1,9 @@
+## [1.10.4-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4-dev.2...v1.10.4-dev.3) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** more sensitive speaker avatar pulse ([7ad2aa6](https://github.com/richomeless/x-swipe-patch/commit/7ad2aa6c968500b899e51cf10bbafcf9a41b1bde))
+
 ## [1.10.4-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4-dev.1...v1.10.4-dev.2) (2026-12-24)
 
 ### 🐛 Bug Fixes
