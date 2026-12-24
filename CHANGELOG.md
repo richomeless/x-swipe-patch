@@ -1,3 +1,9 @@
+## [1.11.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.11.0-dev.3...v1.11.0-dev.4) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Remove Force progressive blur patch ([8190057](https://github.com/richomeless/x-swipe-patch/commit/81900573e8191191c9839cbcb5f5ef3e4c1ae0ec))
+
 ## [1.11.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.11.0-dev.2...v1.11.0-dev.3) (2026-12-24)
 
 ### 🐛 Bug Fixes
