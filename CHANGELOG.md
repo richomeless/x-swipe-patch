@@ -1,3 +1,9 @@
+## [1.11.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.11.0-dev.1...v1.11.0-dev.2) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Swipe video to dismiss - force the remaining lean flight switches ([51221c2](https://github.com/richomeless/x-swipe-patch/commit/51221c2b5a0ba914aede004342ad5528a93b5771))
+
 ## [1.11.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4-dev.5...v1.11.0-dev.1) (2026-12-24)
 
 ### ✨ New Features
