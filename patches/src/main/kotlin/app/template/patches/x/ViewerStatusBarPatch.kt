@@ -43,6 +43,43 @@ private object ViewerTopBarFingerprint : Fingerprint(
     ),
 )
 
+/**
+ * The viewer's top bar proper. de.I above returns early unless orientation
+ * is VERTICAL, so in landscape it never composes and bars never hide there.
+ * This top bar composes in both orientations (it reads e1.HORIZONTAL for
+ * padding), with the same hardcoded false flag — flip it too.
+ */
+private object TopBarFingerprint : Fingerprint(
+    definingClass = "Lcom/x/video/tab/topbar/e;",
+    name = "a",
+    returnType = "V",
+    parameters = listOf(
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lcom/x/ui/immersive/chrome/w0;",
+        "Lcom/x/video/tab/clip/g;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Z",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lcom/x/subscriptions/m0;",
+        "Landroidx/compose/ui/Modifier;",
+        "Z",
+        "Lcom/x/video/tab/h2;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlinx/coroutines/flow/e3;",
+        "Landroidx/compose/runtime/Composer;",
+        "I",
+    ),
+)
+
 private const val BARS_CLASS = "Lapp/template/extension/xswipe/ViewerBars;"
 
 /**
@@ -116,25 +153,26 @@ val viewerStatusBarPatch = bytecodePatch(
             addInstructions(last, "invoke-static {}, $BARS_CLASS->showBarsEarly()V")
         }
 
-        ViewerTopBarFingerprint.method.apply {
-            val instructions = implementation!!.instructions.toList()
-            val invoke = instructions.indexOfFirst {
-                (it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                    ((it as ReferenceInstruction).reference as MethodReference).let { ref ->
-                        ref.definingClass == "Lcom/x/ui/immersive/chrome/b;" && ref.name == "d"
-                    }
+        listOf(ViewerTopBarFingerprint, TopBarFingerprint).forEach { fingerprint ->
+            fingerprint.method.apply {
+                val instructions = implementation!!.instructions.toList()
+                val invoke = instructions.indexOfFirst {
+                    (it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                        ((it as ReferenceInstruction).reference as MethodReference).let { ref ->
+                            ref.definingClass == "Lcom/x/ui/immersive/chrome/b;" && ref.name == "d"
+                        }
+                }
+                check(invoke >= 0) { "Immersive chrome call not found in video top bar" }
+                val flagRegister = when (val instruction = instructions[invoke]) {
+                    is FiveRegisterInstruction -> instruction.registerC
+                    is RegisterRangeInstruction -> instruction.startRegister
+                    else -> error("Unexpected chrome call instruction: $instruction")
+                }
+                // Flip "hide system bars" to true, exactly like the photo viewer.
+                // X's own DisposableEffect then hides the bars with the controls and
+                // restores them when the viewer leaves composition.
+                addInstructions(invoke, "const/4 v$flagRegister, 0x1")
             }
-            check(invoke >= 0) { "Immersive chrome call not found in video top bar" }
-            val flagRegister = when (val instruction = instructions[invoke]) {
-                is FiveRegisterInstruction -> instruction.registerC
-                is RegisterRangeInstruction -> instruction.startRegister
-                else -> error("Unexpected chrome call instruction: $instruction")
-            }
-            // Flip "hide system bars" to true, exactly like the photo viewer.
-            // X's own DisposableEffect then hides the bars with the controls and
-            // restores them when the viewer leaves composition — no extension
-            // state machine (the old ViewerBars hooks are retired).
-            addInstructions(invoke, "const/4 v$flagRegister, 0x1")
         }
     }
 }
