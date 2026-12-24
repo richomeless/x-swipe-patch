@@ -909,7 +909,7 @@ val frostedGlassSpacesPatch = patch(
     description = "Turns on X's frosted glass navigation bar and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet.",
     default = true
 ) {
-    category("Spaces")
+    category("Interface")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)

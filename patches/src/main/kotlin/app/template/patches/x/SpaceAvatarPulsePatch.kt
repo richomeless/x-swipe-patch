@@ -82,30 +82,27 @@ val spaceAvatarPulsePatch = patch(
             ImmutableMethodImplementation(13, emptyList(), emptyList(), emptyList())
         ).toMutable()
 
-        // e = muted, f = talking, g = audio level (0..1).
-        // Talking: 1.02 + 0.23 * clamp((level - 0.01) / 0.19, 0, 1). Otherwise 1.0.
+        // e = muted, g = audio level (0..1).
+        // Scale follows the level itself: 1.0 + 0.2 * clamp((level - 0.02) / 0.18, 0, 1). Muted: 1.0.
         pulse.addInstructions(
             0,
             """
                 const/high16 v0, 0x3f800000
                 iget-boolean v1, p1, $PARTICIPANT->e:Z
                 if-nez v1, :animate
-                iget-boolean v1, p1, $PARTICIPANT->f:Z
-                if-eqz v1, :animate
                 iget v1, p1, $PARTICIPANT->g:F
-                const v2, 0x3c23d70a
+                const v2, 0x3ca3d70a
                 sub-float v1, v1, v2
-                const v2, 0x3e428f5c
+                const v2, 0x3e3851ec
                 div-float v1, v1, v2
                 const/4 v2, 0x0
                 invoke-static { v1, v2 }, Ljava/lang/Math;->max(FF)F
                 move-result v1
                 invoke-static { v1, v0 }, Ljava/lang/Math;->min(FF)F
                 move-result v1
-                const v2, 0x3e6b851f
+                const v2, 0x3e4ccccd
                 mul-float v1, v1, v2
-                const v2, 0x3f828f5c
-                add-float v0, v1, v2
+                add-float v0, v1, v0
                 :animate
                 const/4 v1, 0x0
                 const/4 v2, 0x0
