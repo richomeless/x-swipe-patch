@@ -1,3 +1,9 @@
+## [1.11.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4-dev.5...v1.11.0-dev.1) (2026-12-24)
+
+### ✨ New Features
+
+* **Twitter:** smooth seek bar, voice-level avatar pulse, floating glass bar name ([9554c49](https://github.com/richomeless/x-swipe-patch/commit/9554c49503d8c74d92eaa0e45fa7684b8ef4c986))
+
 ## [1.10.4-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4-dev.4...v1.10.4-dev.5) (2026-12-24)
 
 ### 🐛 Bug Fixes
