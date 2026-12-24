@@ -966,7 +966,8 @@ private object BlurLevelFingerprint : Fingerprint(
     ),
 )
 
-/* Disabled 2026-12-24 at user request; hidden from Morphe list, kept for possible revival.
+/* Stable 1.11.0: Spaces host row, speaker avatar pulse and smooth seek bar.
+   Disabled 2026-12-24 at user request; hidden from Morphe list, kept for possible revival.
 @Suppress("unused")
 val forceProgressiveBlurPatch = patch(
     name = "Force progressive blur",
