@@ -1,3 +1,9 @@
+## [1.10.3-dev.17](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.16...v1.10.3-dev.17) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** disable Hide status bar patch until a root-cause fix exists ([e0e8036](https://github.com/richomeless/x-swipe-patch/commit/e0e803697314e7ae29b338e5d3ccd22376b723ca))
+
 ## [1.10.3-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.10.3-dev.15...v1.10.3-dev.16) (2026-12-24)
 
 ### 🐛 Bug Fixes
