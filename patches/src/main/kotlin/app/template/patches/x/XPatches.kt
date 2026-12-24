@@ -905,8 +905,8 @@ private const val GLASS_SPACES_CLASS = "Lapp/template/extension/xswipe/GlassSpac
  */
 @Suppress("unused")
 val frostedGlassSpacesPatch = patch(
-    name = "Frosted glass navigation bar",
-    description = "Turns on X's frosted glass navigation bar and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet.",
+    name = "Floating frosted glass navigation bar",
+    description = "Turns on X's frosted glass navigation bar (floating, like the iOS 27 navigation bar) and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet.",
     default = true
 ) {
     category("Interface")
