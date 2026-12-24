@@ -10,6 +10,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
+/* Disabled 2026-12-24 at user decision: timeline shifts down when the status bar
+   returns after throw-dismissing a single-video post, and no root-cause fix
+   was found yet. Hidden from the Morphe list; kept for revival when a
+   root-cause solution exists.
+
 /**
  * The video viewer's top bar (X 12.53.0-prod.01). It calls the immersive chrome
  * layer `com.x.ui.immersive.chrome.b.d(boolean, ...)` with the "hide system bars"
@@ -219,3 +224,4 @@ val viewerStatusBarPatch = bytecodePatch(
         }
     }
 }
+*/
