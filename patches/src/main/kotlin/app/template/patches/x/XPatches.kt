@@ -966,7 +966,8 @@ private object BlurLevelFingerprint : Fingerprint(
     ),
 )
 
-/* Disabled 2026-12-24 at user request; hidden from Morphe list, kept for possible revival.
+/* Nearly horizontal swipe switches home timelines (dev).
+   Disabled 2026-12-24 at user request; hidden from Morphe list, kept for possible revival.
 @Suppress("unused")
 val forceProgressiveBlurPatch = patch(
     name = "Force progressive blur",
