@@ -62,7 +62,7 @@ public final class DrawerGuard {
      * slanted gesture, and only while resting on a page so a moving pager can still settle.
      */
     public static boolean blocksPager(Object state, float offset) {
-        return pagerBlocked && Math.abs(offset) < 0.01f && homePagers.containsKey(state);
+        return pagerBlocked && homePagers.containsKey(state);
     }
 
     private static void wrap(Activity activity) {
@@ -98,7 +98,6 @@ public final class DrawerGuard {
             float dy = Math.abs(e.getY() - downY);
             // One touch slop, so this is decided before the pager starts to move.
             if (Math.hypot(dx, dy) >= ViewConfiguration.get(decor.getContext()).getScaledTouchSlop()) {
-                pagerDeciding = false;
                 pagerBlocked = dy > dx * MAX_SLOPE;
             }
         }
