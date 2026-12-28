@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.3-dev.5** (`dev`) · **17 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.3-dev.6** (`dev`) · **18 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -15,6 +15,7 @@
 | **Duck Spaces for video** | Experimental: while you listen to a Space, unmuting a video lowers the Space to 20% volume so the video is clear. Muting or closing the video brings the Space back to full volume. |
 | **Duck other audio** | When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. |
 | **Floating frosted glass navigation bar** | Turns on X's frosted glass navigation bar (floating, like the iOS 27 navigation bar) and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet. |
+| **Hide bars in landscape fullscreen** | In landscape fullscreen, the status bar and navigation bar hide with the video controls, so the video fills the whole screen. Portrait is unchanged. |
 | **Hosts on their own row** | Experimental: in a Space, the host and co-hosts get a centered first row of their own. |
 | **Import/Export login token** | Exports the signed-in account as JSON from Piko settings and imports it from the sign-in screen in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential. |
 | **Modern side menu** | Turns on X's newer side menu, where the page slides aside to reveal it. Diagonal swipes no longer open it: only a nearly horizontal swipe or the profile picture does. The same rule applies to swiping between the home timelines. |

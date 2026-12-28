@@ -1,3 +1,10 @@
+## [1.13.3-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.5...v1.13.3-dev.6) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* Hide bars in landscape fullscreen and smooth seek bar jitter ([449889d](https://github.com/richomeless/x-swipe-patch/commit/449889df1e53433cbd422f96d65ebe063798769d))
+* Hide bars in landscape fullscreen and smooth seek bar jitter ([528e835](https://github.com/richomeless/x-swipe-patch/commit/528e835ae751e9dbbd8b0277ef2bfe6be1123883))
+
 ## [1.13.3-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.4...v1.13.3-dev.5) (2026-12-28)
 
 ### 🐛 Bug Fixes
