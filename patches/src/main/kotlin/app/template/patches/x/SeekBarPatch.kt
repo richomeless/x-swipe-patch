@@ -106,10 +106,14 @@ val smoothSeekBarPatch = patch(
         // Normal playback: linear tween whose duration matches the observed
         // progress-step interval, so the bar moves at constant speed instead
         // of surging and stalling behind an ease-out chase. The shown value
-        // never goes below the previous one, so backward progress corrections
-        // hold briefly instead of trembling. Large deltas (tap/skip/new
-        // video) keep the original 300 ms ease-out glide, clamp-exempt and
-        // latched until arrival or two normal steps. Dragging snaps.
+        // never goes below the previous one for small backward corrections,
+        // so they hold briefly instead of trembling. Large tap/skip deltas
+        // keep the original 300 ms ease-out glide, clamp-exempt and latched
+        // until arrival or two normal steps. A large backward jump landing
+        // near zero is a new video (or a loop restart), not a skip: it snaps
+        // straight to the actual progress and resets all state, otherwise
+        // the clamp/latch would leave the bar stuck at the previous video's
+        // position. Dragging snaps.
         seek.addInstructions(
             0,
             """
@@ -175,6 +179,44 @@ val smoothSeekBarPatch = patch(
                 sget-wide v11, $CHROME_CLASS->xsLastTime:J
                 sub-long v11, v9, v11
                 long-to-int v8, v11
+
+                # New video / loop restart: a backward jump landing near
+                # zero snaps to the actual progress and resets state (EMA,
+                # clamp, latch) instead of gliding or holding the previous
+                # video's position. Two shapes: landing within 2% after
+                # dropping more than 1%, or landing within 5% after
+                # dropping more than 10% (first report already a moment in).
+                const v0, 0x3ca3d70a
+                cmpg-float v15, p0, v0
+                if-gtz v15, :near_zero_wide
+                const v0, 0xbc23d70a
+                cmpg-float v15, v3, v0
+                if-ltz v15, :snap_reset
+                goto :not_new_video
+
+                :near_zero_wide
+                const v0, 0x3d4ccccd
+                cmpg-float v15, p0, v0
+                if-gtz v15, :not_new_video
+                const v0, 0xbdcccccd
+                cmpg-float v15, v3, v0
+                if-gez v15, :not_new_video
+
+                :snap_reset
+                sput p0, $CHROME_CLASS->xsLastTarget:F
+                sput p0, $CHROME_CLASS->xsLastShown:F
+                const/4 v0, 0x0
+                sput v0, $CHROME_CLASS->xsEmaStep:F
+                sput-boolean v0, $CHROME_CLASS->xsJumping:Z
+                sput v0, $CHROME_CLASS->xsNormalSteps:I
+                const/4 v0, 0x1
+                sput-boolean v0, $CHROME_CLASS->xsInit:Z
+                sput-wide v9, $CHROME_CLASS->xsLastTime:J
+                invoke-static {}, Landroidx/compose/animation/core/g;->r()Landroidx/compose/animation/core/r1;
+                move-result-object v1
+                goto :animate
+
+                :not_new_video
                 const/4 v0, 0x0
                 cmpg-float v0, v4, v0
                 if-eqz v0, :spec
@@ -314,6 +356,15 @@ val smoothSeekBarPatch = patch(
                 sget v15, $CHROME_CLASS->xsLastShown:F
                 cmpg-float v0, v14, v15
                 if-gez v0, :store_shown
+                # Only small backward corrections hold. If the actual
+                # progress is far below the shown value (new video whose
+                # first report missed the near-zero snap, or a backward
+                # glide whose latch already cleared), follow the animated
+                # value instead of freezing at the old position.
+                sub-float v4, v15, p0
+                const v3, 0x3d4ccccd
+                cmpg-float v0, v4, v3
+                if-gtz v0, :store_shown
                 move v14, v15
 
                 :store_shown
