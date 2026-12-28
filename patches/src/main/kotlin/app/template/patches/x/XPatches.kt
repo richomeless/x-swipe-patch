@@ -25,6 +25,7 @@ private const val AMBIENT_CLASS = "Lapp/template/extension/xswipe/AmbientGlow"
 private const val ORIENTATION_CLASS = "Lapp/template/extension/xswipe/OrientationFollow"
 private const val AUDIO_BYPASS_CLASS = "Lapp/template/extension/xswipe/AudioFocusBypass;"
 private const val AUDIO_DUCK_CLASS = "Lapp/template/extension/xswipe/AudioDuck;"
+private const val DUCK_SPACES_CLASS = "Lapp/template/extension/xswipe/DuckSpaces;"
 private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 private const val SETTINGS_CLASS = "Lapp/template/extension/xswipe/SwipeSettings;"
 private const val PIKO_SETTINGS_REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsRegistry;"
@@ -208,7 +209,7 @@ val ambientModePatch = patch(
     description = "Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
     default = false
 ) {
-    category("Video & audio")
+    category("Experimental")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)
@@ -1007,3 +1008,66 @@ val forceProgressiveBlurPatch = patch(
     }
 }
 */
+
+
+// Spaces listener playback is HLS through a dedicated ExoPlayer handed to
+// com.x.spaces.audio.c (classes13); video audibility flips go through
+// com.x.media.playback.audiofocus.j (classes2). Names are X 12.53 obfuscation.
+private object SpacesPlayerCreatedFingerprint : Fingerprint(
+    definingClass = "Lcom/x/spaces/audio/c;",
+    name = "h",
+    returnType = "V",
+    parameters = listOf("Landroidx/media3/exoplayer/j0;"),
+)
+
+private object SpacesPlayerReleasedFingerprint : Fingerprint(
+    definingClass = "Lcom/x/spaces/audio/c;",
+    name = "d",
+    returnType = "V",
+    parameters = listOf("Landroidx/media3/exoplayer/j0;"),
+)
+
+private object VideoAudibleFingerprint : Fingerprint(
+    definingClass = "Lcom/x/media/playback/audiofocus/j;",
+    name = "b",
+    returnType = "V",
+    parameters = listOf("Lcom/x/media/playback/audiofocus/d;", "Z"),
+)
+
+private object VideoTrackerGoneFingerprint : Fingerprint(
+    definingClass = "Lcom/x/media/playback/audiofocus/j;",
+    name = "c",
+    returnType = "V",
+    parameters = listOf("Lcom/x/media/playback/audiofocus/d;"),
+)
+
+@Suppress("unused")
+val duckSpacesForVideoPatch = patch(
+    name = "Duck Spaces for video",
+    description = "Experimental: while you listen to a Space, unmuting a video lowers the Space to 20% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
+    default = false
+) {
+    category("Experimental")
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        SpacesPlayerCreatedFingerprint.method.addInstructions(
+            0,
+            "invoke-static {p1}, $DUCK_SPACES_CLASS->registerSpacesPlayer(Ljava/lang/Object;)V"
+        )
+        SpacesPlayerReleasedFingerprint.method.addInstructions(
+            0,
+            "invoke-static {p1}, $DUCK_SPACES_CLASS->unregisterSpacesPlayer(Ljava/lang/Object;)V"
+        )
+        VideoAudibleFingerprint.method.addInstructions(
+            0,
+            "invoke-static {p1, p2}, $DUCK_SPACES_CLASS->onVideoAudible(Ljava/lang/Object;Z)V"
+        )
+        VideoTrackerGoneFingerprint.method.addInstructions(
+            0,
+            "invoke-static {p1}, $DUCK_SPACES_CLASS->onVideoTrackerGone(Ljava/lang/Object;)V"
+        )
+    }
+}
