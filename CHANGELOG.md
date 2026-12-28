@@ -1,3 +1,9 @@
+## [1.13.3-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.13.0-dev.2...v1.13.3-dev.1) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Nearly horizontal swipe switches home timelines ([41924a7](https://github.com/richomeless/x-swipe-patch/commit/41924a7fff0851b646246f7a8ed397ae484dc8bc))
+
 ## [1.13.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-28)
 
 ### ✨ New Features
