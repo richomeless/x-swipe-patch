@@ -2,9 +2,6 @@ package app.template.patches.x
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -39,30 +36,6 @@ private object DrawerFlingFingerprint : Fingerprint(
     name = "q",
     returnType = "Ljava/lang/Object;",
     parameters = listOf("F", "Lcom/x/ui/common/drawer/j;", "Lkotlin/coroutines/jvm/internal/ContinuationImpl;"),
-)
-
-private const val PAGER = "Landroidx/compose/foundation/pager"
-private const val PAGER_STATE = "$PAGER/j0;"
-
-/** Draws the home timeline tabs and their pager; the second parameter is its PagerState. */
-private object HomeTabsFingerprint : Fingerprint(
-    definingClass = "Lcom/x/home/tabbed/a;",
-    name = "p",
-    returnType = "V",
-    parameters = listOf(
-        "Lcom/arkivanov/decompose/router/pages/a;", PAGER_STATE,
-        "Lkotlin/jvm/functions/Function1;", "Lkotlin/jvm/functions/Function1;",
-        "Z", "Z", "Z", "Z", "Z", "Lcom/x/ui/common/tabs/d0;", "Lkotlin/jvm/functions/Function0;",
-        "Landroidx/compose/ui/Modifier;", "Landroidx/compose/runtime/Composer;", "I", "I",
-    ),
-)
-
-/** Every pager drag and fling delta goes through this lambda (v13 = PagerState, v14 = delta). */
-private object PagerScrollFingerprint : Fingerprint(
-    definingClass = "$PAGER/f0;",
-    name = "invoke",
-    returnType = "Ljava/lang/Object;",
-    parameters = listOf("Ljava/lang/Object;"),
 )
 
 private const val UNDERLAY_SWITCH = "x_android_navigation_drawer_underlay_enabled"
@@ -113,34 +86,6 @@ val drawerSwipeGuardPatch = bytecodePatch(
             val result = name + 2
             val register = (instructions[result] as OneRegisterInstruction).registerA
             addInstructions(result + 1, "const/16 v$register, 0x1")
-        }
-
-        HomeTabsFingerprint.method.addInstructions(
-            0,
-            "invoke-static/range {p1 .. p1}, $GUARD_CLASS->watchPager(Ljava/lang/Object;)V"
-        )
-
-        PagerScrollFingerprint.method.apply {
-            val index = implementation!!.instructions.toList().indexOfFirst {
-                val reference = (it as? ReferenceInstruction)?.reference as? MethodReference
-                reference?.definingClass == "Ljava/lang/Float;" && reference.name == "floatValue"
-            }
-            // Returning the delta as consumed leaves nothing over for an overscroll stretch.
-            addInstructionsWithLabels(
-                index,
-                """
-                    iget-object v0, v13, $PAGER_STATE->e:$PAGER/c0;
-                    iget-object v0, v0, $PAGER/c0;->d:Ljava/lang/Object;
-                    check-cast v0, Landroidx/compose/runtime/w1;
-                    invoke-virtual {v0}, Landroidx/compose/runtime/w1;->j()F
-                    move-result v0
-                    invoke-static {v13, v0}, $GUARD_CLASS->blocksPager(Ljava/lang/Object;F)Z
-                    move-result v0
-                    if-eqz v0, :scroll
-                    return-object v14
-                """,
-                ExternalLabel("scroll", getInstruction(index))
-            )
         }
 
         // k is the open progress, 0 when closed.
