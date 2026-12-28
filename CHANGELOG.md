@@ -1,3 +1,9 @@
+## [1.13.3-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.4...v1.13.3-dev.5) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* Rename Experimental section to Xperimental so it sorts last ([6d721c5](https://github.com/richomeless/x-swipe-patch/commit/6d721c586f18ec06af85b1f37b9d034d49fcb554))
+
 ## [1.13.3-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.3...v1.13.3-dev.4) (2026-12-28)
 
 ### 🐛 Bug Fixes
