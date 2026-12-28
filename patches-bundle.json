@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T17:55:40",
-  "description": "## [1.13.3-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.1...v1.13.3-dev.2) (2026-12-28)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Keep watching swipe angle for the whole gesture ([6494fa8](https://github.com/richomeless/x-swipe-patch/commit/6494fa8f6a26dbca7f690afd3b7afb9b5bdda598))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.2/patches-1.13.3-dev.2.mpp",
+  "created_at": "2026-12-28T18:37:45",
+  "description": "## [1.13.3-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.3...v1.13.3-dev.4) (2026-12-28)\n\n### 🐛 Bug Fixes\n\n* Duck Spaces for video patch in Experimental section ([730f6c0](https://github.com/richomeless/x-swipe-patch/commit/730f6c0e9d7441343627e284fd08fe0fedc29ad5))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.4/patches-1.13.3-dev.4.mpp",
   "signature_download_url": "",
-  "version": "1.13.3-dev.2"
+  "version": "1.13.3-dev.4"
 }
