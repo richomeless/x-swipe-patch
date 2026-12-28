@@ -62,7 +62,7 @@ private object DrawerGuardAppFingerprint : Fingerprint(
 @Suppress("unused")
 val drawerSwipeGuardPatch = bytecodePatch(
     name = "Modern side menu",
-    description = "Turns on X's newer side menu, where the page slides aside to reveal it. Diagonal swipes no longer open it: only a nearly horizontal swipe or the profile picture does. The same rule applies to swiping between the home timelines.",
+    description = "Turns on X's newer side menu, where the page slides aside to reveal it. Diagonal swipes no longer open it: only a nearly horizontal swipe or the profile picture does.",
     default = true
 ) {
     category("Interface")
