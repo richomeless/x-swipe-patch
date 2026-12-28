@@ -24,9 +24,7 @@ public final class DrawerGuard {
     private static boolean deciding;
     private static boolean rtl;
     private static float downX, downY;
-    private static boolean pagerDeciding, pagerBlocked;
-    private static final java.util.Map<Object, Boolean> homePagers = new java.util.WeakHashMap<>();
-
+    
     private DrawerGuard() {
     }
 
@@ -50,19 +48,6 @@ public final class DrawerGuard {
         // Under half open counts as closed: the resting progress is not guaranteed to be exactly 0.
         boolean block = !allowed && progress < 0.5f && value > 0f;
         return block ? 0f : value;
-    }
-
-    /** Called while the home timeline tabs are composed, with their PagerState. */
-    public static void watchPager(Object state) {
-        homePagers.put(state, Boolean.TRUE);
-    }
-
-    /**
-     * Whether a pager must ignore this scroll delta. Only the home timelines, only after a
-     * slanted gesture, and only while resting on a page so a moving pager can still settle.
-     */
-    public static boolean blocksPager(Object state, float offset) {
-        return pagerBlocked && Math.abs(offset) < 0.01f && homePagers.containsKey(state);
     }
 
     private static void wrap(Activity activity) {
@@ -89,20 +74,7 @@ public final class DrawerGuard {
             rtl = decor.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             deciding = true;
             allowed = false;
-            pagerDeciding = true;
-            pagerBlocked = false;
-            return;
-        }
-        if (action == MotionEvent.ACTION_MOVE && pagerDeciding) {
-            float dx = Math.abs(e.getX() - downX);
-            float dy = Math.abs(e.getY() - downY);
-            // One touch slop, so this is decided before the pager starts to move.
-            if (Math.hypot(dx, dy) >= ViewConfiguration.get(decor.getContext()).getScaledTouchSlop()) {
-                pagerDeciding = false;
-                pagerBlocked = dy > dx * MAX_SLOPE;
-            }
-        }
-        if (action == MotionEvent.ACTION_MOVE && deciding) {
+        } else if (action == MotionEvent.ACTION_MOVE && deciding) {
             float dx = e.getX() - downX;
             float dy = Math.abs(e.getY() - downY);
             // Twice the touch slop: the first few pixels of a thumb swipe give a noisy angle.
