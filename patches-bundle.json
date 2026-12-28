@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T22:49:29",
-  "description": "## [1.13.3-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.5...v1.13.3-dev.6) (2026-12-28)\n\n### 🐛 Bug Fixes\n\n* Hide bars in landscape fullscreen and smooth seek bar jitter ([449889d](https://github.com/richomeless/x-swipe-patch/commit/449889df1e53433cbd422f96d65ebe063798769d))\n* Hide bars in landscape fullscreen and smooth seek bar jitter ([528e835](https://github.com/richomeless/x-swipe-patch/commit/528e835ae751e9dbbd8b0277ef2bfe6be1123883))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.6/patches-1.13.3-dev.6.mpp",
+  "created_at": "2026-12-28T23:03:10",
+  "description": "## [1.13.3-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.6...v1.13.3-dev.7) (2026-12-28)\n\n### 🐛 Bug Fixes\n\n* Seek bar resets on new video instead of staying mid-position ([dd95495](https://github.com/richomeless/x-swipe-patch/commit/dd954954f0cd7c8388e3cba212de91bbac69ce0a))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.7/patches-1.13.3-dev.7.mpp",
   "signature_download_url": "",
-  "version": "1.13.3-dev.6"
+  "version": "1.13.3-dev.7"
 }
