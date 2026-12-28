@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.0-dev.2",
+  "version": "1.12.0-dev.3",
   "patches": [
     {
       "name": "Ambient mode",
@@ -252,7 +252,7 @@
     },
     {
       "name": "Modern side menu",
-      "description": "Turns on X's newer side menu, where the page slides aside to reveal it. Diagonal swipes no longer open it: only a nearly horizontal swipe or the profile picture does.",
+      "description": "Turns on X's newer side menu, where the page slides aside to reveal it. Diagonal swipes no longer open it: only a nearly horizontal swipe or the profile picture does. The same rule applies to swiping between the home timelines.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
