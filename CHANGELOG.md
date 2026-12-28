@@ -1,3 +1,9 @@
+## [1.13.3-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.3...v1.13.3-dev.4) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* Duck Spaces for video patch in Experimental section ([730f6c0](https://github.com/richomeless/x-swipe-patch/commit/730f6c0e9d7441343627e284fd08fe0fedc29ad5))
+
 ## [1.13.3-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.2...v1.13.3-dev.3) (2026-12-28)
 
 ### 🐛 Bug Fixes

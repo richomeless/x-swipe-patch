@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.3-dev.3** (`dev`) · **16 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.3-dev.4** (`dev`) · **17 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -12,6 +12,7 @@
 |---|---|
 | **Ambient mode** | Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings &gt; Swipe Patches &gt; Video viewer. |
 | **Bypass country withheld restrictions** | Routes X API traffic through an optional in-app SOCKS5/HTTP proxy without a system VPN, falls back to a relay API for withheld TweetTombstone notices, and clears client-side withheld_in_countries metadata.<br><sub>Options: Serverless API relay URL (no VPN), In-app proxy type, Proxy host, +6 more</sub> |
+| **Duck Spaces for video** | Experimental: while you listen to a Space, unmuting a video lowers the Space to 20% volume so the video is clear. Muting or closing the video brings the Space back to full volume. |
 | **Duck other audio** | When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. |
 | **Floating frosted glass navigation bar** | Turns on X's frosted glass navigation bar (floating, like the iOS 27 navigation bar) and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet. |
 | **Hosts on their own row** | Experimental: in a Space, the host and co-hosts get a centered first row of their own. |
