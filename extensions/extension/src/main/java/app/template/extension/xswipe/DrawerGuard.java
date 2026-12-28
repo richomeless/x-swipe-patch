@@ -24,7 +24,7 @@ public final class DrawerGuard {
     private static boolean deciding;
     private static boolean rtl;
     private static float downX, downY;
-    
+
     private DrawerGuard() {
     }
 
