@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T14:54:10",
-  "description": "## [1.12.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.12.0-dev.3...v1.12.0-dev.4) (2026-12-28)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Nearly horizontal swipe switches home timelines ([5fb242b](https://github.com/richomeless/x-swipe-patch/commit/5fb242bdedaa2c84eb21ae9a11cb18167bf99d11))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.12.0-dev.4/patches-1.12.0-dev.4.mpp",
+  "created_at": "2026-12-28T14:58:24",
+  "description": "## [1.12.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.12.0-dev.4...v1.12.0-dev.5) (2026-12-28)\n\n### ✨ New Features\n\n* **Twitter:** Nearly horizontal swipe switches home timelines ([d33f0b1](https://github.com/richomeless/x-swipe-patch/commit/d33f0b18810be1b62d4ca39a80efc36d71e5fd11))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.12.0-dev.5/patches-1.12.0-dev.5.mpp",
   "signature_download_url": "",
-  "version": "1.12.0-dev.4"
+  "version": "1.12.0-dev.5"
 }
