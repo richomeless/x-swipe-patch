@@ -1,3 +1,12 @@
+## [1.13.2](https://github.com/richomeless/x-swipe-patch/compare/v1.13.1...v1.13.2) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Revert accidental dev merge from stable ([085fcf6](https://github.com/richomeless/x-swipe-patch/commit/085fcf6f2b259ad79a062e4627fe2e8287d74c7b))
+* **Twitter:** Revert accidental dev merge from stable ([4546fc4](https://github.com/richomeless/x-swipe-patch/commit/4546fc41ca7292ccd71fa1a791cc28347bffe454))
+* **Twitter:** Revert accidental dev merge from stable ([580cb35](https://github.com/richomeless/x-swipe-patch/commit/580cb35bc8cae360de3cc1523456078fd75dc4c6))
+* **Twitter:** Revert accidental dev merge from stable ([ceae2e5](https://github.com/richomeless/x-swipe-patch/commit/ceae2e5b8f0671f08f41b23bbab308008a1e454b))
+
 ## [1.13.1](https://github.com/richomeless/x-swipe-patch/compare/v1.13.0...v1.13.1) (2026-12-28)
 
 ### 🐛 Bug Fixes
