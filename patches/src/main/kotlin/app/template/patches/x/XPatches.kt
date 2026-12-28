@@ -209,7 +209,7 @@ val ambientModePatch = patch(
     description = "Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
     default = false
 ) {
-    category("Experimental")
+    category("Xperimental")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)
@@ -1047,7 +1047,7 @@ val duckSpacesForVideoPatch = patch(
     description = "Experimental: while you listen to a Space, unmuting a video lowers the Space to 20% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
     default = false
 ) {
-    category("Experimental")
+    category("Xperimental")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)
