@@ -9,6 +9,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -69,6 +71,27 @@ val smoothSeekBarPatch = patch(
             """
         )
 
+        // State for the jitter fix, kept on the chrome class itself.
+        // Re-applying the patch must not duplicate fields or the method.
+        val stateFields = listOf(
+            "xsLastTarget" to "F",
+            "xsLastShown" to "F",
+            "xsEmaStep" to "F",
+            "xsLastTime" to "J",
+            "xsJumping" to "Z",
+            "xsNormalSteps" to "I",
+            "xsInit" to "Z",
+        )
+        stateFields.forEach { (name, type) ->
+            if (chrome.fields.none { it.name == name }) {
+                chrome.fields.add(
+                    ImmutableField(CHROME_CLASS, name, type, 0xa, null, null, null)
+                        .toMutable()
+                )
+            }
+        }
+        if (chrome.methods.any { it.name == SEEK }) return@execute
+
         val seek = ImmutableMethod(
             CHROME_CLASS,
             SEEK,
@@ -77,27 +100,181 @@ val smoothSeekBarPatch = patch(
             0x9, // public static
             null,
             null,
-            ImmutableMethodImplementation(16, emptyList(), emptyList(), emptyList())
+            ImmutableMethodImplementation(24, emptyList(), emptyList(), emptyList())
         ).toMutable()
 
-        // Dragging: snap(). Otherwise: a 300 ms tween to the new position.
+        // Normal playback: linear tween whose duration matches the observed
+        // progress-step interval, so the bar moves at constant speed instead
+        // of surging and stalling behind an ease-out chase. The shown value
+        // never goes below the previous one, so backward progress corrections
+        // hold briefly instead of trembling. Large deltas (tap/skip/new
+        // video) keep the original 300 ms ease-out glide, clamp-exempt and
+        // latched until arrival or two normal steps. Dragging snaps.
         seek.addInstructions(
             0,
             """
+                cmpg-float v0, p0, p0
+                if-eqz v0, :not_nan
+                return p0
+
+                :not_nan
                 invoke-interface { p1 }, $STATE_GET)Ljava/lang/Object;
                 move-result-object v0
                 check-cast v0, Ljava/lang/Boolean;
                 invoke-virtual { v0 }, Ljava/lang/Boolean;->booleanValue()Z
                 move-result v0
-                if-eqz v0, :glide
+                if-eqz v0, :normal
+
+                sput p0, $CHROME_CLASS->xsLastTarget:F
+                sput p0, $CHROME_CLASS->xsLastShown:F
+                const/4 v0, 0x0
+                sput v0, $CHROME_CLASS->xsEmaStep:F
+                sput-boolean v0, $CHROME_CLASS->xsJumping:Z
+                sput v0, $CHROME_CLASS->xsNormalSteps:I
+                const/4 v0, 0x1
+                sput-boolean v0, $CHROME_CLASS->xsInit:Z
+                invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+                move-result-wide v9
+                sput-wide v9, $CHROME_CLASS->xsLastTime:J
                 invoke-static {}, Landroidx/compose/animation/core/g;->r()Landroidx/compose/animation/core/r1;
                 move-result-object v1
                 goto :animate
 
-                :glide
+                :normal
+                sget-boolean v0, $CHROME_CLASS->xsInit:Z
+                if-nez v0, :initialized
+                sput p0, $CHROME_CLASS->xsLastTarget:F
+                sput p0, $CHROME_CLASS->xsLastShown:F
+                const/4 v0, 0x0
+                sput v0, $CHROME_CLASS->xsEmaStep:F
+                sput-boolean v0, $CHROME_CLASS->xsJumping:Z
+                sput v0, $CHROME_CLASS->xsNormalSteps:I
+                const/4 v0, 0x1
+                sput-boolean v0, $CHROME_CLASS->xsInit:Z
+                invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+                move-result-wide v9
+                sput-wide v9, $CHROME_CLASS->xsLastTime:J
+                const/16 v7, 0x2bc
+                goto :linear
+
+                :initialized
+                sget v14, $CHROME_CLASS->xsLastTarget:F
+                sub-float v3, p0, v14
+                const/4 v0, 0x0
+                cmpg-float v0, v3, v0
+                if-gez v0, :delta_positive
+                neg-float v4, v3
+                goto :delta_done
+
+                :delta_positive
+                move v4, v3
+
+                :delta_done
+                invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+                move-result-wide v9
+                sget-wide v11, $CHROME_CLASS->xsLastTime:J
+                sub-long v11, v9, v11
+                long-to-int v8, v11
+                const/4 v0, 0x0
+                cmpg-float v0, v4, v0
+                if-eqz v0, :spec
+
+                sget v5, $CHROME_CLASS->xsEmaStep:F
+                const v6, 0x40c00000
+                mul-float v6, v5, v6
+                const v0, 0x3c23d70a
+                cmpg-float v15, v6, v0
+                if-gez v15, :threshold_ready
+                move v6, v0
+
+                :threshold_ready
+                cmpg-float v15, v4, v6
+                if-lez v15, :normal_step
+                const/4 v0, 0x1
+                sput-boolean v0, $CHROME_CLASS->xsJumping:Z
+                const/4 v0, 0x0
+                sput v0, $CHROME_CLASS->xsNormalSteps:I
+                goto :record
+
+                :normal_step
+                const/4 v0, 0x0
+                cmpg-float v15, v3, v0
+                if-lez v15, :ema_done
+                cmpg-float v15, v5, v0
+                if-gtz v15, :ema_update
+                const v0, 0x3ca3d70a
+                cmpg-float v15, v4, v0
+                if-lez v15, :ema_first
+                move v5, v0
+                goto :ema_store
+
+                :ema_first
+                move v5, v4
+                goto :ema_store
+
+                :ema_update
+                const v0, 0x3f4ccccd
+                mul-float v5, v5, v0
+                const v0, 0x3e4ccccd
+                mul-float v0, v4, v0
+                add-float v5, v5, v0
+
+                :ema_store
+                sput v5, $CHROME_CLASS->xsEmaStep:F
+
+                :ema_done
+                sget-boolean v0, $CHROME_CLASS->xsJumping:Z
+                if-eqz v0, :record
+                sget v15, $CHROME_CLASS->xsNormalSteps:I
+                add-int/lit8 v15, v15, 0x1
+                sput v15, $CHROME_CLASS->xsNormalSteps:I
+                const/4 v0, 0x2
+                if-lt v15, v0, :record
+                const/4 v0, 0x0
+                sput-boolean v0, $CHROME_CLASS->xsJumping:Z
+
+                :record
+                sput p0, $CHROME_CLASS->xsLastTarget:F
+                sput-wide v9, $CHROME_CLASS->xsLastTime:J
+
+                :spec
+                sget-boolean v0, $CHROME_CLASS->xsJumping:Z
+                if-eqz v0, :bucket
                 const/16 v7, 0x12c
-                const/4 v8, 0x0
                 sget-object v9, Landroidx/compose/animation/core/f0;->b:Landroidx/compose/animation/core/x;
+                goto :tween
+
+                :bucket
+                const/16 v0, 0x140
+                if-gt v8, v0, :bucket_560
+                const/16 v7, 0x190
+                goto :linear
+
+                :bucket_560
+                const/16 v0, 0x230
+                if-gt v8, v0, :bucket_900
+                const/16 v7, 0x2bc
+                goto :linear
+
+                :bucket_900
+                const/16 v0, 0x384
+                if-gt v8, v0, :bucket_else
+                const/16 v7, 0x3e8
+                goto :linear
+
+                :bucket_else
+                const/16 v7, 0x4b0
+
+                :linear
+                new-instance v9, Landroidx/compose/animation/core/x;
+                const/4 v10, 0x0
+                const/4 v11, 0x0
+                const/high16 v12, 0x3f800000
+                const/high16 v13, 0x3f800000
+                invoke-direct { v9, v10, v11, v12, v13 }, Landroidx/compose/animation/core/x;-><init>(FFFF)V
+
+                :tween
+                const/4 v8, 0x0
                 const/4 v10, 0x2
                 invoke-static { v7, v8, v9, v10 }, Landroidx/compose/animation/core/g;->t(IILandroidx/compose/animation/core/d0;I)Landroidx/compose/animation/core/r2;
                 move-result-object v1
@@ -115,8 +292,33 @@ val smoothSeekBarPatch = patch(
                 move-result-object v0
                 check-cast v0, Ljava/lang/Float;
                 invoke-virtual { v0 }, Ljava/lang/Float;->floatValue()F
-                move-result v0
-                return v0
+                move-result v14
+
+                sget-boolean v0, $CHROME_CLASS->xsJumping:Z
+                if-eqz v0, :clamp
+                sub-float v15, p0, v14
+                const/4 v0, 0x0
+                cmpg-float v0, v15, v0
+                if-gez v0, :arrival_check
+                neg-float v15, v15
+
+                :arrival_check
+                const v0, 0x3a83126f
+                cmpg-float v0, v15, v0
+                if-gtz v0, :store_shown
+                const/4 v0, 0x0
+                sput-boolean v0, $CHROME_CLASS->xsJumping:Z
+                goto :store_shown
+
+                :clamp
+                sget v15, $CHROME_CLASS->xsLastShown:F
+                cmpg-float v0, v14, v15
+                if-gez v0, :store_shown
+                move v14, v15
+
+                :store_shown
+                sput v14, $CHROME_CLASS->xsLastShown:F
+                return v14
             """
         )
         chrome.methods.add(seek)
