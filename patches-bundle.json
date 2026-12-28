@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-24T22:10:51",
-  "description": "## [1.12.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.12.0-dev.1...v1.12.0-dev.2) (2026-12-24)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** All patches on by default except withheld, Ambient, Duck and Swipe video to dismiss ([d68f744](https://github.com/richomeless/x-swipe-patch/commit/d68f744d00d1fb9cf0ca4c766ce146958723caf4))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.12.0-dev.2/patches-1.12.0-dev.2.mpp",
+  "created_at": "2026-12-28T14:45:26",
+  "description": "## [1.12.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.12.0-dev.2...v1.12.0-dev.3) (2026-12-28)\n\n### ✨ New Features\n\n* only a nearly horizontal swipe switches home timelines ([ccb9a59](https://github.com/richomeless/x-swipe-patch/commit/ccb9a59de796513497db000ef91e7b4aca776d30))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.12.0-dev.3/patches-1.12.0-dev.3.mpp",
   "signature_download_url": "",
-  "version": "1.12.0-dev.2"
+  "version": "1.12.0-dev.3"
 }
