@@ -1,3 +1,9 @@
+## [1.13.3-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.6...v1.13.3-dev.7) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* Seek bar resets on new video instead of staying mid-position ([dd95495](https://github.com/richomeless/x-swipe-patch/commit/dd954954f0cd7c8388e3cba212de91bbac69ce0a))
+
 ## [1.13.3-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.5...v1.13.3-dev.6) (2026-12-28)
 
 ### 🐛 Bug Fixes
