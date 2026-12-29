@@ -1,0 +1,67 @@
+package app.template.extension.xswipe;
+
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Formats a post's exact time for the immersive video caption, Instagram style:
+ * "Dec 23, 1:47 PM" on the first line, "6d 2h 48m ago" on the second.
+ *
+ * Called from the stock date composable in place of X's own relative-date
+ * formatter, so the text keeps the stock place, color and text style; only
+ * the string changes. The argument is a kotlin.time.Instant, read through
+ * reflection (its toEpochMilliseconds, obfuscated to e() in both supported
+ * X versions) because the extension is compiled without X's classes.
+ */
+public final class VideoExactTime {
+
+    private VideoExactTime() {
+    }
+
+    public static String format(Object instant) {
+        long epochMillis;
+        try {
+            epochMillis = (Long) instant.getClass().getMethod("e").invoke(instant);
+        } catch (Exception e) {
+            return "";
+        }
+        return format(epochMillis, System.currentTimeMillis());
+    }
+
+    static String format(long epochMillis, long nowMillis) {
+        Calendar then = Calendar.getInstance();
+        then.setTimeInMillis(epochMillis);
+        Calendar now = Calendar.getInstance();
+        now.setTimeInMillis(nowMillis);
+
+        String pattern = then.get(Calendar.YEAR) == now.get(Calendar.YEAR)
+                ? "MMM d, h:mm a"
+                : "MMM d, yyyy, h:mm a";
+        String absolute = new SimpleDateFormat(pattern, Locale.getDefault())
+                .format(new Date(epochMillis));
+
+        long elapsedSeconds = Math.max(0L, (nowMillis - epochMillis) / 1000L);
+        long days = elapsedSeconds / 86400L;
+        long hours = (elapsedSeconds % 86400L) / 3600L;
+        long minutes = (elapsedSeconds % 3600L) / 60L;
+        long seconds = elapsedSeconds % 60L;
+
+        String relative;
+        if (days >= 365L) {
+            // Whole years of 365 days; the leftover days and hours stay exact.
+            relative = (days / 365L) + "y " + (days % 365L) + "d " + hours + "h ago";
+        } else if (days >= 1L) {
+            // Covers a month and more too: total days, never a rounded month.
+            relative = days + "d " + hours + "h " + minutes + "m ago";
+        } else if (hours >= 1L) {
+            relative = hours + "h " + minutes + "m ago";
+        } else if (minutes >= 1L) {
+            relative = minutes + "m " + seconds + "s ago";
+        } else {
+            relative = seconds + "s ago";
+        }
+        return absolute + "\n" + relative;
+    }
+}
