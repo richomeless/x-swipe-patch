@@ -1,3 +1,9 @@
+## [1.14.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.4...v1.14.0-dev.5) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Video exact time font size literal ([3de31a5](https://github.com/richomeless/x-swipe-patch/commit/3de31a5c8f2139c97f1903c2d53715b4e52741cc))
+
 ## [1.14.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.3...v1.14.0-dev.4) (2026-12-29)
 
 ### 🐛 Bug Fixes
