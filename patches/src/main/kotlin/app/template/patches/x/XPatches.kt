@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.resourcePatch
@@ -41,6 +42,7 @@ internal val COMPATIBILITY_X = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x000000,
     targets = listOf(
+        AppTarget(version = "12.54.3-prod.01"),
         AppTarget(version = "12.53.0-prod.01")
     )
 )
@@ -796,16 +798,24 @@ val loginTokenPatch = patch(
     }
 }
 
-/** One row of participant avatars in a Space, X 12.53.0-prod.01. */
-private object SpacesRowFingerprint : Fingerprint(
-    definingClass = "Lcom/x/spaces/ui/room/b;",
-    returnType = "V",
-    parameters = listOf(
-        "Ljava/util/List;", "I", "Z", "Z", "Ljava/lang/Long;", "Z",
-        "Lkotlin/jvm/functions/Function1;", "Lkotlinx/coroutines/flow/j;", "Ljava/lang/String;",
-        "Landroidx/compose/ui/Modifier;", "Landroidx/compose/runtime/Composer;", "I", "I",
-    ),
-)
+/**
+ * One row of participant avatars in a Space. In 12.53 it lives in
+ * com.x.spaces.ui.room.b with a flow/j parameter; in 12.54.3 R8 moved it to
+ * mlkit_vision_common.o6 with flow/k, so it is matched by shape.
+ */
+private fun MutableMethod.isSmoothSpacesRowMethod(): Boolean {
+    val parameters = parameterTypes.map { it.toString() }
+    return returnType == "V" && parameters.size == 13 &&
+        parameters[0] == "Ljava/util/List;" && parameters[1] == "I" &&
+        parameters[2] == "Z" && parameters[3] == "Z" &&
+        parameters[4] == "Ljava/lang/Long;" && parameters[5] == "Z" &&
+        parameters[6] == "Lkotlin/jvm/functions/Function1;" &&
+        parameters[7].startsWith("Lkotlinx/coroutines/flow/") &&
+        parameters[8] == "Ljava/lang/String;" &&
+        parameters[9] == "Landroidx/compose/ui/Modifier;" &&
+        parameters[10] == "Landroidx/compose/runtime/Composer;" &&
+        parameters[11] == "I" && parameters[12] == "I"
+}
 
 private const val SPACE_SLIDE_CLASS = "Lapp/template/extension/xswipe/SpaceSlide;"
 
@@ -821,7 +831,12 @@ val smoothSpacesPatch = patch(
     dependsOn(xExtensionPatch)
 
     execute {
-        val method = SpacesRowFingerprint.method
+        val oldRoom = mutableClassDefBy("Lcom/x/spaces/ui/room/b;")
+        val is1253 = oldRoom.methods.any { it.isSmoothSpacesRowMethod() }
+        val room = if (is1253) oldRoom else mutableClassDefBy(
+            "Lcom/google/android/gms/internal/mlkit_vision_common/o6;"
+        )
+        val method = room.methods.first { it.isSmoothSpacesRowMethod() }
         val instructions = method.implementation!!.instructions.toList()
         // The call that draws one cell: its first parameter is the participant, its seventh
         // the cell's Modifier.
@@ -861,7 +876,18 @@ val speakerOrderPatch = patch(
     execute {
         var hooked = 0
         // The room and its sheet split the participant list into rows with chunked().
-        for (method in mutableClassDefBy("Lcom/x/spaces/ui/room/b;").methods) {
+        // 12.53: both calls in room/b. 12.54.3: o6 (sheet grid) and e6 (room).
+        val oldRoom = mutableClassDefBy("Lcom/x/spaces/ui/room/b;")
+        val is1253 = oldRoom.methods.any { it.isSmoothSpacesRowMethod() }
+        val gridClasses = if (is1253) {
+            listOf(oldRoom)
+        } else {
+            listOf(
+                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/o6;"),
+                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/e6;"),
+            )
+        }
+        for (gridClass in gridClasses) for (method in gridClass.methods) {
             val instructions = method.implementation?.instructions?.toList() ?: continue
             for (index in instructions.indices.reversed()) {
                 val instruction = instructions[index]
@@ -883,7 +909,7 @@ val speakerOrderPatch = patch(
                 hooked++
             }
         }
-        check(hooked > 0) { "Open mics first: participant list not found" }
+        check(hooked == 2) { "Open mics first: participant list not found" }
     }
 }
 

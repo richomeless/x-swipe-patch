@@ -1,6 +1,7 @@
 package app.template.patches.x
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -8,6 +9,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -15,16 +17,31 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-// Names are obfuscated and belong to X 12.53.0-prod.01.
-private const val CHROME_CLASS = "Lcom/x/ui/immersive/chrome/b;"
-private const val SLIDER_CALL = "Lcom/google/android/gms/internal/mlkit_vision_text_common/te;->c("
-private const val DRAG_LAMBDA = "Lcom/x/compose/decompose/z1;-><init>("
+// Dual X 12.53.0-prod.01 + 12.54.3-prod.01, matched structurally (verified
+// in both dex sets; every predicate below matches exactly once per version):
+// - Scrubber: chrome/b.o in 12.53, chrome/l3.p in 12.54. Parameter 3 is the
+//   StateFlow (flow/e3 -> flow/g3), 5 is controls/n -> controls/o, 6 is
+//   chrome/x1 -> chrome/a2; the rest of the shape did not move.
+// - Slider call inside it: mlkit te.c in 12.53, android/main/landing/e.D in
+//   12.54, same 28-parameter shape (progress first, ClosedFloatingPointRange
+//   at 14, Composer at 24), called with registers v10..v40 in both.
+// - Drag lambda: decompose/z1 in 12.53, decompose/e2 in 12.54, constructor
+//   (Function1, MutableState, byte); MutableState is runtime/p1 -> runtime/q1
+//   (both extend runtime/o3, whose getValue did not move).
+// - The Compose animation names used by the injected xsSeek body
+//   (animation/core g.r, g.t, j.b, h.getValue, x.<init>(FFFF), f0.b) are
+//   identical in both versions.
 private const val STATE_GET = "Landroidx/compose/runtime/o3;->getValue("
-private const val MUTABLE_STATE = "Landroidx/compose/runtime/p1;"
 private const val COMPOSER = "Landroidx/compose/runtime/Composer;"
 private const val SEEK = "xsSeek"
 
 private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference?.toString().orEmpty()
+
+private fun Instruction.methodReference(): MethodReference? =
+    (this as? ReferenceInstruction)?.reference as? MethodReference
+
+private fun MethodReference.parameters(): List<String> =
+    parameterTypes.map { it.toString() }
 
 @Suppress("unused")
 val smoothSeekBarPatch = patch(
@@ -36,24 +53,74 @@ val smoothSeekBarPatch = patch(
     compatibleWith(COMPATIBILITY_X)
 
     execute {
-        val chrome = mutableClassDefBy(CHROME_CLASS)
+        // The scrubber composable, by shape (see the version notes above).
+        val matches = mutableListOf<Triple<String, String, List<String>>>()
+        classDefForEach { classDef ->
+            for (method in classDef.methods) {
+                val parameters = method.parameterTypes.map { it.toString() }
+                if (method.returnType.toString() == "V" &&
+                    parameters.size == 11 &&
+                    parameters[0] == "Lkotlin/jvm/functions/Function1;" &&
+                    parameters[1] == "Lkotlin/jvm/functions/Function1;" &&
+                    parameters[2].startsWith("Lkotlinx/coroutines/flow/") &&
+                    parameters[3] == "Z" &&
+                    parameters[6] == "Landroidx/compose/ui/Modifier;" &&
+                    parameters[7] == "F" &&
+                    parameters.subList(8, 11) == listOf(COMPOSER, "I", "I")
+                ) {
+                    matches += Triple(classDef.type, method.name, parameters)
+                }
+            }
+        }
+        require(matches.size == 1) {
+            "Smooth video seek bar: expected one scrubber, found ${matches.size}"
+        }
+        val (chromeClass, scrubberName, scrubberParameters) = matches.single()
+        val chrome = mutableClassDefBy(chromeClass)
         val scrubber = chrome.methods.single { method ->
-            method.name == "o" &&
-                method.parameterTypes.getOrNull(2)?.toString() == "Lkotlinx/coroutines/flow/e3;"
+            method.name == scrubberName &&
+                method.parameterTypes.map { it.toString() } == scrubberParameters
         }
         val code = scrubber.implementation!!.instructions.toList()
 
-        // The slider call: its first argument is the progress.
-        val slider = code.indexOfFirst { it.ref().startsWith(SLIDER_CALL) }
+        // The slider call, by shape: its first argument is the progress.
+        val slider = code.indexOfFirst { instruction ->
+            val reference = instruction.methodReference() ?: return@indexOfFirst false
+            val parameters = reference.parameters()
+            reference.returnType.toString() == "V" &&
+                parameters.size == 28 &&
+                parameters[0] == "F" &&
+                parameters[13] == "Lkotlin/ranges/ClosedFloatingPointRange;" &&
+                parameters[23] == COMPOSER
+        }
         require(slider >= 0) { "Smooth video seek bar: slider not found" }
         val argument = (code[slider] as RegisterRangeInstruction).startRegister
-        val progress = (code.subList(0, slider).last {
-            it is TwoRegisterInstruction && it.opcode.toString().uppercase().startsWith("MOVE") && it.registerA == argument
-        } as TwoRegisterInstruction).registerB
 
-        // The drag callback holds the "is dragging" state.
-        val drag = code.indexOfFirst { it.ref().startsWith(DRAG_LAMBDA) }
+        // The drag callback holds the "is dragging" state; its constructor's
+        // second parameter is this version's MutableState type.
+        val drag = code.indexOfFirst { instruction ->
+            val reference = instruction.methodReference() ?: return@indexOfFirst false
+            val parameters = reference.parameters()
+            reference.name == "<init>" &&
+                parameters.size == 3 &&
+                parameters[0] == "Lkotlin/jvm/functions/Function1;" &&
+                parameters[2] == "B"
+        }
         require(drag >= 0) { "Smooth video seek bar: drag callback not found" }
+        val mutableState = code[drag].methodReference()!!.parameters()[1]
+
+        // Where the progress value lives at the insertion point. In 12.53 it
+        // is moved into the slider's first argument register after the drag
+        // callback is built (move v10, v24), so smooth the source register
+        // and let that move pick the result up. In 12.54 the progress is
+        // already in the argument register itself (move-result v10 from
+        // Number.floatValue, never overwritten before the slider call), so
+        // smooth that register in place. Taking the last move into the
+        // argument anywhere before the slider would be wrong in 12.54: it
+        // is an unrelated early move.
+        val progress = (code.subList(drag, slider).lastOrNull {
+            it is TwoRegisterInstruction && it.opcode.toString().uppercase().startsWith("MOVE") && it.registerA == argument
+        } as? TwoRegisterInstruction)?.registerB ?: argument
         val temp = (code[drag] as FiveRegisterInstruction).registerC
         val dragging = (code[drag] as FiveRegisterInstruction).registerE
         val composer = (code[drag + 1] as FiveRegisterInstruction).registerC
@@ -65,7 +132,7 @@ val smoothSeekBarPatch = patch(
             insertAt,
             """
                 move/from16 v$temp, v$progress
-                invoke-static { v$temp, v$dragging, v$composer }, $CHROME_CLASS->$SEEK(F$MUTABLE_STATE$COMPOSER)F
+                invoke-static { v$temp, v$dragging, v$composer }, $chromeClass->$SEEK(F$mutableState$COMPOSER)F
                 move-result v$temp
                 move/from16 v$progress, v$temp
             """
@@ -85,7 +152,7 @@ val smoothSeekBarPatch = patch(
         stateFields.forEach { (name, type) ->
             if (chrome.fields.none { it.name == name }) {
                 chrome.fields.add(
-                    ImmutableField(CHROME_CLASS, name, type, 0xa, null, null, null)
+                    ImmutableField(chromeClass, name, type, 0xa, null, null, null)
                         .toMutable()
                 )
             }
@@ -93,9 +160,9 @@ val smoothSeekBarPatch = patch(
         if (chrome.methods.any { it.name == SEEK }) return@execute
 
         val seek = ImmutableMethod(
-            CHROME_CLASS,
+            chromeClass,
             SEEK,
-            listOf("F", MUTABLE_STATE, COMPOSER).map { ImmutableMethodParameter(it, null, null) },
+            listOf("F", mutableState, COMPOSER).map { ImmutableMethodParameter(it, null, null) },
             "F",
             0x9, // public static
             null,
@@ -129,40 +196,40 @@ val smoothSeekBarPatch = patch(
                 move-result v0
                 if-eqz v0, :normal
 
-                sput p0, $CHROME_CLASS->xsLastTarget:F
-                sput p0, $CHROME_CLASS->xsLastShown:F
+                sput p0, $chromeClass->xsLastTarget:F
+                sput p0, $chromeClass->xsLastShown:F
                 const/4 v0, 0x0
-                sput v0, $CHROME_CLASS->xsEmaStep:F
-                sput-boolean v0, $CHROME_CLASS->xsJumping:Z
-                sput v0, $CHROME_CLASS->xsNormalSteps:I
+                sput v0, $chromeClass->xsEmaStep:F
+                sput-boolean v0, $chromeClass->xsJumping:Z
+                sput v0, $chromeClass->xsNormalSteps:I
                 const/4 v0, 0x1
-                sput-boolean v0, $CHROME_CLASS->xsInit:Z
+                sput-boolean v0, $chromeClass->xsInit:Z
                 invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
                 move-result-wide v9
-                sput-wide v9, $CHROME_CLASS->xsLastTime:J
+                sput-wide v9, $chromeClass->xsLastTime:J
                 invoke-static {}, Landroidx/compose/animation/core/g;->r()Landroidx/compose/animation/core/r1;
                 move-result-object v1
                 goto :animate
 
                 :normal
-                sget-boolean v0, $CHROME_CLASS->xsInit:Z
+                sget-boolean v0, $chromeClass->xsInit:Z
                 if-nez v0, :initialized
-                sput p0, $CHROME_CLASS->xsLastTarget:F
-                sput p0, $CHROME_CLASS->xsLastShown:F
+                sput p0, $chromeClass->xsLastTarget:F
+                sput p0, $chromeClass->xsLastShown:F
                 const/4 v0, 0x0
-                sput v0, $CHROME_CLASS->xsEmaStep:F
-                sput-boolean v0, $CHROME_CLASS->xsJumping:Z
-                sput v0, $CHROME_CLASS->xsNormalSteps:I
+                sput v0, $chromeClass->xsEmaStep:F
+                sput-boolean v0, $chromeClass->xsJumping:Z
+                sput v0, $chromeClass->xsNormalSteps:I
                 const/4 v0, 0x1
-                sput-boolean v0, $CHROME_CLASS->xsInit:Z
+                sput-boolean v0, $chromeClass->xsInit:Z
                 invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
                 move-result-wide v9
-                sput-wide v9, $CHROME_CLASS->xsLastTime:J
+                sput-wide v9, $chromeClass->xsLastTime:J
                 const/16 v7, 0x2bc
                 goto :linear
 
                 :initialized
-                sget v14, $CHROME_CLASS->xsLastTarget:F
+                sget v14, $chromeClass->xsLastTarget:F
                 sub-float v3, p0, v14
                 const/4 v0, 0x0
                 cmpg-float v0, v3, v0
@@ -176,7 +243,7 @@ val smoothSeekBarPatch = patch(
                 :delta_done
                 invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
                 move-result-wide v9
-                sget-wide v11, $CHROME_CLASS->xsLastTime:J
+                sget-wide v11, $chromeClass->xsLastTime:J
                 sub-long v11, v9, v11
                 long-to-int v8, v11
 
@@ -203,15 +270,15 @@ val smoothSeekBarPatch = patch(
                 if-gez v15, :not_new_video
 
                 :snap_reset
-                sput p0, $CHROME_CLASS->xsLastTarget:F
-                sput p0, $CHROME_CLASS->xsLastShown:F
+                sput p0, $chromeClass->xsLastTarget:F
+                sput p0, $chromeClass->xsLastShown:F
                 const/4 v0, 0x0
-                sput v0, $CHROME_CLASS->xsEmaStep:F
-                sput-boolean v0, $CHROME_CLASS->xsJumping:Z
-                sput v0, $CHROME_CLASS->xsNormalSteps:I
+                sput v0, $chromeClass->xsEmaStep:F
+                sput-boolean v0, $chromeClass->xsJumping:Z
+                sput v0, $chromeClass->xsNormalSteps:I
                 const/4 v0, 0x1
-                sput-boolean v0, $CHROME_CLASS->xsInit:Z
-                sput-wide v9, $CHROME_CLASS->xsLastTime:J
+                sput-boolean v0, $chromeClass->xsInit:Z
+                sput-wide v9, $chromeClass->xsLastTime:J
                 invoke-static {}, Landroidx/compose/animation/core/g;->r()Landroidx/compose/animation/core/r1;
                 move-result-object v1
                 goto :animate
@@ -221,7 +288,7 @@ val smoothSeekBarPatch = patch(
                 cmpg-float v0, v4, v0
                 if-eqz v0, :spec
 
-                sget v5, $CHROME_CLASS->xsEmaStep:F
+                sget v5, $chromeClass->xsEmaStep:F
                 const v6, 0x40c00000
                 mul-float v6, v5, v6
                 const v0, 0x3c23d70a
@@ -233,9 +300,9 @@ val smoothSeekBarPatch = patch(
                 cmpg-float v15, v4, v6
                 if-lez v15, :normal_step
                 const/4 v0, 0x1
-                sput-boolean v0, $CHROME_CLASS->xsJumping:Z
+                sput-boolean v0, $chromeClass->xsJumping:Z
                 const/4 v0, 0x0
-                sput v0, $CHROME_CLASS->xsNormalSteps:I
+                sput v0, $chromeClass->xsNormalSteps:I
                 goto :record
 
                 :normal_step
@@ -262,25 +329,25 @@ val smoothSeekBarPatch = patch(
                 add-float v5, v5, v0
 
                 :ema_store
-                sput v5, $CHROME_CLASS->xsEmaStep:F
+                sput v5, $chromeClass->xsEmaStep:F
 
                 :ema_done
-                sget-boolean v0, $CHROME_CLASS->xsJumping:Z
+                sget-boolean v0, $chromeClass->xsJumping:Z
                 if-eqz v0, :record
-                sget v15, $CHROME_CLASS->xsNormalSteps:I
+                sget v15, $chromeClass->xsNormalSteps:I
                 add-int/lit8 v15, v15, 0x1
-                sput v15, $CHROME_CLASS->xsNormalSteps:I
+                sput v15, $chromeClass->xsNormalSteps:I
                 const/4 v0, 0x2
                 if-lt v15, v0, :record
                 const/4 v0, 0x0
-                sput-boolean v0, $CHROME_CLASS->xsJumping:Z
+                sput-boolean v0, $chromeClass->xsJumping:Z
 
                 :record
-                sput p0, $CHROME_CLASS->xsLastTarget:F
-                sput-wide v9, $CHROME_CLASS->xsLastTime:J
+                sput p0, $chromeClass->xsLastTarget:F
+                sput-wide v9, $chromeClass->xsLastTime:J
 
                 :spec
-                sget-boolean v0, $CHROME_CLASS->xsJumping:Z
+                sget-boolean v0, $chromeClass->xsJumping:Z
                 if-eqz v0, :bucket
                 const/16 v7, 0x12c
                 sget-object v9, Landroidx/compose/animation/core/f0;->b:Landroidx/compose/animation/core/x;
@@ -336,7 +403,7 @@ val smoothSeekBarPatch = patch(
                 invoke-virtual { v0 }, Ljava/lang/Float;->floatValue()F
                 move-result v14
 
-                sget-boolean v0, $CHROME_CLASS->xsJumping:Z
+                sget-boolean v0, $chromeClass->xsJumping:Z
                 if-eqz v0, :clamp
                 sub-float v15, p0, v14
                 const/4 v0, 0x0
@@ -349,11 +416,11 @@ val smoothSeekBarPatch = patch(
                 cmpg-float v0, v15, v0
                 if-gtz v0, :store_shown
                 const/4 v0, 0x0
-                sput-boolean v0, $CHROME_CLASS->xsJumping:Z
+                sput-boolean v0, $chromeClass->xsJumping:Z
                 goto :store_shown
 
                 :clamp
-                sget v15, $CHROME_CLASS->xsLastShown:F
+                sget v15, $chromeClass->xsLastShown:F
                 cmpg-float v0, v14, v15
                 if-gez v0, :store_shown
                 # Only small backward corrections hold. If the actual
@@ -368,7 +435,7 @@ val smoothSeekBarPatch = patch(
                 move v14, v15
 
                 :store_shown
-                sput v14, $CHROME_CLASS->xsLastShown:F
+                sput v14, $chromeClass->xsLastShown:F
                 return v14
             """
         )
