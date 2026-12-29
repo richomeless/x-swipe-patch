@@ -1,3 +1,9 @@
+## [1.13.3-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.9...v1.13.3-dev.10) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** lighter See-through Spaces blur ([4d5ca6e](https://github.com/richomeless/x-swipe-patch/commit/4d5ca6e025df2ca45e1c58cc73bf52677f63e8e8))
+
 ## [1.13.3-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.8...v1.13.3-dev.9) (2026-12-29)
 
 ### 🐛 Bug Fixes
