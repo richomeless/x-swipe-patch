@@ -223,7 +223,7 @@ val videoExactTimePatch = bytecodePatch(
         dateMethod.addInstructions(
             textCall,
             """
-                const-wide v$fontSizeRegister, $DATE_FONT_SIZE_SP
+                const-wide v$fontSizeRegister, ${DATE_FONT_SIZE_SP}L
                 const v$textDefaultRegister, ${TEXT_DEFAULT_MASK - TEXT_FONT_SIZE_BIT}
             """
         )
