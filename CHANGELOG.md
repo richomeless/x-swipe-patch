@@ -1,3 +1,9 @@
+## [1.14.0-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.5...v1.14.0-dev.6) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Glass keys no longer clash with other patch bundles ([19510b6](https://github.com/richomeless/x-swipe-patch/commit/19510b6ca326708c98b501f108f73e8dab4c817a))
+
 ## [1.14.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.4...v1.14.0-dev.5) (2026-12-29)
 
 ### 🐛 Bug Fixes
