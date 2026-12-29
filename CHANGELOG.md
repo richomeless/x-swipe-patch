@@ -1,3 +1,9 @@
+## [1.13.3-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.8...v1.13.3-dev.9) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* See-through Spaces darker like header and lighter blur ([24a956d](https://github.com/richomeless/x-swipe-patch/commit/24a956d97cc4185d1e1723e1c79eacb4b7b2524e))
+
 ## [1.13.3-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.7...v1.13.3-dev.8) (2026-12-29)
 
 ### 🐛 Bug Fixes
