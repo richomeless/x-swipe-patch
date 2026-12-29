@@ -163,8 +163,7 @@ public final class SeeThroughSpaces {
             Method blur = blurClass.getMethod("c",
                     modifierClass, sourcesClass, styleInterface, scaleClass, int.class);
 
-            Class<?> scaleImpl = Class.forName("dev.chrisbanes.haze.o0", false, loader);
-            Object inputScale = scaleImpl.getField("e").get(null);
+            Object inputScale = Class.forName("dev.chrisbanes.haze.p0", false, loader).getConstructor(float.class).newInstance(0.25f);
 
             h = new Handles(sources, sourceKind, style, blur, inputScale);
             handles = h;
