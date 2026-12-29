@@ -14,10 +14,23 @@ import java.util.Locale;
  * the string changes. The argument is a kotlin.time.Instant, read through
  * reflection (its toEpochMilliseconds, obfuscated to e() in both supported
  * X versions) because the extension is compiled without X's classes.
+ *
+ * Collapsed, only the relative line shows; expanded shows both. The date
+ * composable is shared between the two states, so the patch sets
+ * {@link #setCollapsedOnly} around the collapsed call site. Composition
+ * runs synchronously on the main thread, and the collapsed and expanded
+ * call sites are different composer groups, each remembering its own
+ * string, so the flag is never observed by the wrong state.
  */
 public final class VideoExactTime {
 
+    private static boolean collapsedOnly;
+
     private VideoExactTime() {
+    }
+
+    public static void setCollapsedOnly(boolean collapsed) {
+        collapsedOnly = collapsed;
     }
 
     public static String format(Object instant) {
@@ -27,10 +40,14 @@ public final class VideoExactTime {
         } catch (Exception e) {
             return "";
         }
-        return format(epochMillis, System.currentTimeMillis());
+        return format(epochMillis, System.currentTimeMillis(), collapsedOnly);
     }
 
     static String format(long epochMillis, long nowMillis) {
+        return format(epochMillis, nowMillis, false);
+    }
+
+    static String format(long epochMillis, long nowMillis, boolean relativeOnly) {
         Calendar then = Calendar.getInstance();
         then.setTimeInMillis(epochMillis);
         Calendar now = Calendar.getInstance();
@@ -62,6 +79,6 @@ public final class VideoExactTime {
         } else {
             relative = seconds + "s ago";
         }
-        return absolute + "\n" + relative;
+        return relativeOnly ? relative : absolute + "\n" + relative;
     }
 }
