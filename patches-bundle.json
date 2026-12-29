@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T00:37:37",
-  "description": "## [1.13.3-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.9...v1.13.3-dev.10) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** lighter See-through Spaces blur ([4d5ca6e](https://github.com/richomeless/x-swipe-patch/commit/4d5ca6e025df2ca45e1c58cc73bf52677f63e8e8))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.10/patches-1.13.3-dev.10.mpp",
+  "created_at": "2026-12-29T00:44:48",
+  "description": "## [1.13.3-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.10...v1.13.3-dev.11) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** log See-through Spaces rebuilds ([cbad555](https://github.com/richomeless/x-swipe-patch/commit/cbad5557f76fdfbdbb22366d62ff07e2c135c5c8))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.11/patches-1.13.3-dev.11.mpp",
   "signature_download_url": "",
-  "version": "1.13.3-dev.10"
+  "version": "1.13.3-dev.11"
 }
