@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0-dev.1",
+  "version": "1.14.0-dev.2",
   "patches": [
     {
       "name": "Ambient mode",
@@ -702,7 +702,7 @@
     },
     {
       "name": "Video exact time",
-      "description": "In the video viewer, the post’s exact time is always shown under the caption (for example Dec 23, 1:47 PM, then 6d 2h 48m ago), and Arabic captions are right-aligned, without tapping the description to expand it.",
+      "description": "In the video viewer, the post’s exact time is always shown under the caption (for example Dec 23, 1:47 PM, then 6d 2h 48m ago).",
       "default": true,
       "category": "Video & audio",
       "compatiblePackages": [

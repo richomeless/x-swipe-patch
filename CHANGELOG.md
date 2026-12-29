@@ -1,3 +1,9 @@
+## [1.14.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.1...v1.14.0-dev.2) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Video exact time crash on 12.54 ([b60bb14](https://github.com/richomeless/x-swipe-patch/commit/b60bb143e664132b285f066f63884073f6a36c79))
+
 ## [1.14.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.19...v1.14.0-dev.1) (2026-12-29)
 
 ### ✨ New Features
