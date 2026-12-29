@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T05:56:57",
-  "description": "## [1.13.3-dev.19](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.18...v1.13.3-dev.19) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* Quiet Space while video plays on by default ([3c7ff79](https://github.com/richomeless/x-swipe-patch/commit/3c7ff7911f5dc4536734bd0ba88f86e1e618fa5b))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.19/patches-1.13.3-dev.19.mpp",
+  "created_at": "2026-12-29T13:49:12",
+  "description": "## [1.14.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.19...v1.14.0-dev.1) (2026-12-29)\n\n### ✨ New Features\n\n* Video exact time patch ([f4b4482](https://github.com/richomeless/x-swipe-patch/commit/f4b4482f5bbf8b42da2b0fb536b3856002564a32))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.14.0-dev.1/patches-1.14.0-dev.1.mpp",
   "signature_download_url": "",
-  "version": "1.13.3-dev.19"
+  "version": "1.14.0-dev.1"
 }
