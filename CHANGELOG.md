@@ -1,3 +1,10 @@
+## [1.13.3-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.15...v1.13.3-dev.16) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Duck Spaces to 10% instead of 20% while a video plays ([ab3eb0d](https://github.com/richomeless/x-swipe-patch/commit/ab3eb0d0572cc81c950d53d761849fc4e9191127))
+* Duck Spaces to 10% instead of 20% while a video plays ([51a261c](https://github.com/richomeless/x-swipe-patch/commit/51a261c0180e23d8f1f1fecfcd62aa1a1cd78812))
+
 ## [1.13.3-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.14...v1.13.3-dev.15) (2026-12-29)
 
 ### 🐛 Bug Fixes

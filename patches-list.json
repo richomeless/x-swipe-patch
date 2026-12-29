@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.3-dev.15",
+  "version": "1.13.3-dev.16",
   "patches": [
     {
       "name": "Ambient mode",
@@ -158,7 +158,7 @@
     },
     {
       "name": "Duck Spaces for video",
-      "description": "Experimental: while you listen to a Space, unmuting a video lowers the Space to 20% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
+      "description": "Experimental: while you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
       "default": false,
       "category": "Xperimental",
       "compatiblePackages": [
