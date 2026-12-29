@@ -84,6 +84,7 @@ public final class SeeThroughSpaces {
         WeakReference<Object> ref = hazeState;
         if (ref == null || ref.get() != state) {
             hazeState = new WeakReference<>(state);
+            android.util.Log.d("STS", "capture " + System.identityHashCode(state));
         }
     }
 
@@ -104,6 +105,7 @@ public final class SeeThroughSpaces {
                 return cachedResult;
             }
             Handles h = handles(state.getClass().getClassLoader());
+            android.util.Log.d("STS", "build " + System.identityHashCode(state) + " changed=" + (state != cachedState));
             Object sources = cachedSources;
             if (sources == null || state != cachedState) {
                 sources = h.sources.newInstance(state, h.sourceKind);
