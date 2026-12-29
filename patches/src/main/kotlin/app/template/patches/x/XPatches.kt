@@ -408,8 +408,8 @@ private object LeaseReleaseFingerprint : Fingerprint(
 
 @Suppress("unused")
 val duckOtherAudioPatch = patch(
-    name = "Duck other audio",
-    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes.",
+    name = "Background audio fades",
+    description = "When an X video plays, audio from other apps (YouTube, Spotify) fades down instead of stopping. Needs those apps set to ignore \"audio focus\"; without that, Android stops them completely when the video starts.",
     default = false
 ) {
     category("Video & audio")
