@@ -11,12 +11,12 @@ import java.util.WeakHashMap;
 
 /**
  * While a video plays with sound, the Spaces (listener HLS) player is lowered
- * to 20%; when no video is audible it returns to 100%.
+ * to 10%; when no video is audible it returns to 100%.
  * Spaces player identity comes from com.x.spaces.audio.c callbacks;
  * video audibility from com.x.media.playback.audiofocus.j flips.
  */
 public final class DuckSpaces {
-    private static final float DUCKED = 0.2f;
+    private static final float DUCKED = 0.1f;
     private static final long RESTORE_DELAY_MS = 300L;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
