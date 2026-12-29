@@ -1,3 +1,9 @@
+## [1.14.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.3...v1.14.0-dev.4) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Smaller exact time text, relative line first ([2323332](https://github.com/richomeless/x-swipe-patch/commit/2323332ca084913e2c4374f9e9b2ecb56aadf636))
+
 ## [1.14.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.2...v1.14.0-dev.3) (2026-12-29)
 
 ### 🐛 Bug Fixes
