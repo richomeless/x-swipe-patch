@@ -1,3 +1,9 @@
+## [1.13.3-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.10...v1.13.3-dev.11) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** log See-through Spaces rebuilds ([cbad555](https://github.com/richomeless/x-swipe-patch/commit/cbad5557f76fdfbdbb22366d62ff07e2c135c5c8))
+
 ## [1.13.3-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.9...v1.13.3-dev.10) (2026-12-29)
 
 ### 🐛 Bug Fixes
