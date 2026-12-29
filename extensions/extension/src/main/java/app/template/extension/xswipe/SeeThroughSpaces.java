@@ -20,16 +20,23 @@ public final class SeeThroughSpaces {
     private SeeThroughSpaces() {
     }
 
-    /** Blur radius in dp, matching the glass chrome's 32dp. */
-    private static final float BLUR_RADIUS_DP = 32f;
+    /**
+     * Blur radius in dp. The header uses 32dp on a thin strip; the room is
+     * full-screen, so 16dp (the minimized Spaces dock's radius) keeps the
+     * frosted look at a quarter of the blur cost.
+     */
+    private static final float BLUR_RADIUS_DP = 16f;
     private static final float NOISE_FACTOR = 0f;
     /**
-     * Translucent black as a packed Compose Color (sRGB ARGB in the high
-     * 32 bits, verified against a const-wide/high16 0xff00 opaque black in
-     * the dex): alpha 0x66 over the blurred backdrop. Must not be
-     * Color.Unspecified (16), which the style setter rejects.
+     * Header glass colours (com.x.compose.core.t0 / v0 in the dex): the
+     * style background is the opaque theme background, and the tint over
+     * the blur is that same colour at 75% alpha (t0.n: z.c(0.75f, theme.b);
+     * the dock/header variants use 0.75-0.9). Packed Compose Color, sRGB
+     * ARGB in the high 32 bits. Dark theme assumed, matching the header
+     * look the user asked for; in light theme this stays dark.
      */
-    private static final long BACKGROUND_COLOR = 0x6600000000000000L;
+    private static final long BACKGROUND_COLOR = 0xFF00000000000000L;
+    private static final long TINT_COLOR = 0xBF00000000000000L;
 
     /** Haze state (dev.chrisbanes.haze.i1) last seen by the glass chrome. */
     private static volatile WeakReference<Object> hazeState;
@@ -37,17 +44,33 @@ public final class SeeThroughSpaces {
     /** Reflective handles, resolved once against the app class loader. */
     private static volatile Handles handles;
 
+    /**
+     * Cached sources + result. apply() runs on every room recomposition;
+     * building a fresh haze.i0 each time makes the blur modifier element
+     * unequal to the previous one, so Compose tears down and recreates the
+     * blur node (and its render effect) constantly -- the main lag source.
+     * Reusing one i0 per haze state keeps the element equal.
+     */
+    private static volatile Object cachedState;
+    private static volatile Object cachedSources;
+    private static volatile Object cachedInput;
+    private static volatile Object cachedResult;
+
     private static final class Handles {
         final Constructor<?> sources; // haze.i0(i1, h1)
         final Object sourceKind;      // haze.g1.a, the h1 the glass chrome uses
         final Object style;           // haze.blur.s wrapping com.x.compose.core.u0
         final Method blur;            // haze.blur.l0.c(Modifier, i0, blur.o, q0, int)
+        final Object inputScale;      // haze.o0.e, the auto/downscaled input
+                                      // scale the header passes (t0.d)
 
-        Handles(Constructor<?> sources, Object sourceKind, Object style, Method blur) {
+        Handles(Constructor<?> sources, Object sourceKind, Object style, Method blur,
+                Object inputScale) {
             this.sources = sources;
             this.sourceKind = sourceKind;
             this.style = style;
             this.blur = blur;
+            this.inputScale = inputScale;
         }
     }
 
@@ -76,12 +99,26 @@ public final class SeeThroughSpaces {
             Object state = ref != null ? ref.get() : null;
             if (state == null) return modifier;
 
+            if (modifier == cachedInput && state == cachedState
+                    && cachedResult != null) {
+                return cachedResult;
+            }
             Handles h = handles(state.getClass().getClassLoader());
-            Object sources = h.sources.newInstance(state, h.sourceKind);
-            // Mask 4 defaults the q0 (input scale) parameter to null; the
-            // callee checks exactly that bit (mask & 4) before nulling it.
-            Object result = h.blur.invoke(null, modifier, sources, h.style, null, 4);
-            return result != null ? result : modifier;
+            Object sources = cachedSources;
+            if (sources == null || state != cachedState) {
+                sources = h.sources.newInstance(state, h.sourceKind);
+                cachedSources = sources;
+                cachedState = state;
+            }
+            // Same call shape X itself uses (v0.d): auto input scale
+            // (downsamples the backdrop before blurring) and mask 8.
+            // Passing null scale meant full-resolution full-screen blur.
+            Object result = h.blur.invoke(null, modifier, sources, h.style,
+                    h.inputScale, 8);
+            if (result == null) return modifier;
+            cachedInput = modifier;
+            cachedResult = result;
+            return result;
         } catch (Throwable ignored) {
             return modifier;
         }
@@ -109,11 +146,13 @@ public final class SeeThroughSpaces {
             // verified in dev.chrisbanes.haze.blur.p).
             Class<?> function1 = Class.forName("kotlin.jvm.functions.Function1", false, loader);
             Class<?> styleLambda = Class.forName("com.x.compose.core.u0", false, loader);
+            Class<?> tintClass = Class.forName("dev.chrisbanes.haze.blur.m0", false, loader);
+            Object tint = tintClass.getConstructor(long.class).newInstance(TINT_COLOR);
             Object lambda = styleLambda
                     .getConstructor(boolean.class, float.class, float.class, long.class,
                             java.util.List.class, function1)
                     .newInstance(true, NOISE_FACTOR, BLUR_RADIUS_DP, BACKGROUND_COLOR,
-                            Collections.emptyList(), null);
+                            Collections.singletonList(tint), null);
             Class<?> styleClass = Class.forName("dev.chrisbanes.haze.blur.s", false, loader);
             Object style = styleClass.getConstructor(function1).newInstance(lambda);
 
@@ -124,7 +163,10 @@ public final class SeeThroughSpaces {
             Method blur = blurClass.getMethod("c",
                     modifierClass, sourcesClass, styleInterface, scaleClass, int.class);
 
-            h = new Handles(sources, sourceKind, style, blur);
+            Class<?> scaleImpl = Class.forName("dev.chrisbanes.haze.o0", false, loader);
+            Object inputScale = scaleImpl.getField("e").get(null);
+
+            h = new Handles(sources, sourceKind, style, blur, inputScale);
             handles = h;
             return h;
         }
