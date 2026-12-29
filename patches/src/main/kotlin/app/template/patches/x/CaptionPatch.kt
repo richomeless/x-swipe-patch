@@ -66,7 +66,7 @@ private const val EXACT_TIME_CLASS = "Lapp/template/extension/xswipe/VideoExactT
 @Suppress("unused")
 val videoExactTimePatch = bytecodePatch(
     name = "Video exact time",
-    description = "In the video viewer, the post\u2019s exact time is always shown under the caption (for example Dec 23, 1:47 PM, then 6d 2h 48m ago), and Arabic captions are right-aligned, without tapping the description to expand it.",
+    description = "In the video viewer, the post\u2019s exact time is always shown under the caption (for example Dec 23, 1:47 PM, then 6d 2h 48m ago).",
     default = true
 ) {
     category("Video & audio")
@@ -207,19 +207,16 @@ val videoExactTimePatch = bytecodePatch(
             }
         } ?: error("Video exact time: Modifier companion not found")
 
-        // The post register, from the caption string field read (post.j).
-        val postRegister = code.indices.firstNotNullOfOrNull { index ->
-            val reference = (code[index] as? ReferenceInstruction)?.reference
-                as? FieldReference ?: return@firstNotNullOfOrNull null
-            if (reference.definingClass == postType &&
-                reference.name == "j" &&
-                reference.type == "Ljava/lang/String;"
-            ) {
-                (code[index] as TwoRegisterInstruction).registerB
-            } else {
-                null
-            }
-        } ?: error("Video exact time: post register not found")
+        // The post parameter register itself (index 6; static method, so
+        // parameters sit at the top of the register file). A local copy
+        // cannot be trusted here: in 12.54 the first caption-string read
+        // (post.j) sources v1, a copy of the post, but v1 is overwritten
+        // with the caption String itself before the injection point, which
+        // crashed with a VerifyError (field i read from a String). The
+        // parameter register (v54 in both versions) is never written.
+        val paramSlots = captionParameters.sumOf { if (it == "J" || it == "D") 2 else 1 }
+        val postRegister = caption.implementation!!.registerCount - paramSlots +
+            captionParameters.take(6).sumOf { if (it == "J" || it == "D") 2 else 1 }
 
         // Right after the caption call the composer is moved to a low
         // register and the caption Box group is closed with u(true).
@@ -233,13 +230,16 @@ val videoExactTimePatch = bytecodePatch(
         } ?: error("Video exact time: caption box close not found")
 
         // Date first, so the rich-text index below stays valid.
-        // v0/v1 are dead scratch registers at this point in both versions.
+        // Scratch is v3/v6: both are overwritten after the branch join and
+        // unread by the exception handler in both versions. v0 must not be
+        // touched: in 12.54 it holds the boolean true consumed by the
+        // u(Z) group close right after the injection point.
         caption.addInstructions(
             boxClose + 1,
             """
-                iget-object v0, v$postRegister, $postType->i:$INSTANT_TYPE
-                const/4 v1, 0x0
-                invoke-static { v0, v$composerRegister, v1 }, $captionClass->$dateName($INSTANT_TYPE$COMPOSER_TYPE${"I"})V
+                iget-object v3, v$postRegister, $postType->i:$INSTANT_TYPE
+                const/4 v6, 0x0
+                invoke-static { v3, v$composerRegister, v6 }, $captionClass->$dateName($INSTANT_TYPE$COMPOSER_TYPE${"I"})V
             """
         )
 
