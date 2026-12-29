@@ -66,7 +66,7 @@ private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 @Suppress("unused")
 val spaceAvatarPulsePatch = patch(
     name = "Speaker avatar pulse",
-    description = "Experimental: in a Space, a speaker's picture grows and shrinks with how loud their voice is. Open mics are slightly bigger than muted ones.",
+    description = "In a Space, a speaker's picture grows and shrinks with how loud their voice is. Open mics are slightly bigger than muted ones.",
     default = true
 ) {
     category("Spaces")

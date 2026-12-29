@@ -865,7 +865,7 @@ private const val SPACE_ORDER_CLASS = "Lapp/template/extension/xswipe/SpaceOrder
 @Suppress("unused")
 val speakerOrderPatch = patch(
     name = "Open mics first",
-    description = "Experimental: in a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
+    description = "In a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
     default = true
 ) {
     category("Spaces")
@@ -1070,10 +1070,10 @@ private object VideoTrackerGoneFingerprint : Fingerprint(
 @Suppress("unused")
 val duckSpacesForVideoPatch = patch(
     name = "Duck Spaces for video",
-    description = "Experimental: while you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
+    description = "While you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
     default = false
 ) {
-    category("Xperimental")
+    category("Spaces")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)

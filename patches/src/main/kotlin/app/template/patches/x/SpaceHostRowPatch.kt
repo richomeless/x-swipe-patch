@@ -45,7 +45,7 @@ private fun MutableMethod.isHostRowSpacesRow(): Boolean {
 @Suppress("unused")
 val hostRowPatch = patch(
     name = "Hosts on their own row",
-    description = "Experimental: in a Space, the host and co-hosts get a centered first row of their own.",
+    description = "In a Space, the host and co-hosts get a centered first row of their own.",
     default = true
 ) {
     category("Spaces")
