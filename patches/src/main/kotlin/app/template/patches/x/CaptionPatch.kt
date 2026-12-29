@@ -54,6 +54,25 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * only the string, in collapsed and expanded alike, to the exact two-line
  * form: "Dec 23, 1:47 PM" then "6d 2h 48m ago". Like stock, the relative
  * line is computed once per post and does not tick while watching.
+ *
+ * Collapsed, only the relative line shows; expanded shows both lines. The
+ * date composable is shared, so the collapsed call site sets
+ * VideoExactTime's collapsed flag around its call (composition is
+ * synchronous on the main thread, and the two call sites are different
+ * composer groups, so each remembers its own string).
+ *
+ * Spacing, verified in both versions: the column is spacedBy(14.dp)
+ * (qg.d / de.d), and the collapsed caption Box carries a bottom padding
+ * of f = 14.dp (expanded passes f = 8.dp), so the injected date sat
+ * 28.dp below the caption and flush against the action bar, making the
+ * collapsed block taller than the expanded one. The patch therefore
+ * zeroes that bottom padding in the collapsed branch (its register is a
+ * copy of the f parameter in both versions, v27 in 12.54 and v8 in
+ * 12.53, rewritten before any later use) and appends a zero-size Spacer
+ * after the date, so spacedBy puts the same 14.dp below the date as
+ * above it. Net: caption-to-date 14.dp, date-to-actions 14.dp plus the
+ * stock parent gap, and the collapsed block ends up shorter than the
+ * expanded one (one line instead of two).
  */
 private const val CAPTION_GROUP_KEY = -1040693757
 private const val CAPTION_DEFAULT_MASK = 1877208
@@ -229,17 +248,75 @@ val videoExactTimePatch = bytecodePatch(
                 reference.parameterTypes.map { it.toString() } == listOf("Z")
         } ?: error("Video exact time: caption box close not found")
 
+        // The collapsed caption Box's padding call, the only
+        // (Modifier, F, F, F, F, I) -> Modifier invoke in the method
+        // (foundation/layout/c.I in both versions). Its bottom argument
+        // register is a copy of the f parameter, never the parameter
+        // itself, so zeroing it cannot disturb the restart lambda.
+        val paddingCalls = code.indices.filter { index ->
+            val reference = methodRef(index) ?: return@filter false
+            reference.returnType.toString() == MODIFIER_TYPE &&
+                reference.parameterTypes.map { it.toString() } ==
+                listOf(MODIFIER_TYPE, "F", "F", "F", "F", "I")
+        }
+        check(paddingCalls.size == 1) {
+            "Video exact time: expected one caption padding call, found ${paddingCalls.size}"
+        }
+        val paddingCall = paddingCalls.single()
+        check(paddingCall < richText) {
+            "Video exact time: caption padding call is not in the collapsed branch"
+        }
+        val paddingClass = methodRef(paddingCall)!!.definingClass
+        val paddingInstruction = code[paddingCall] as RegisterRangeInstruction
+        val paddingBottomRegister = paddingInstruction.startRegister + 4
+        val fRegister = caption.implementation!!.registerCount - paramSlots
+        check(paddingBottomRegister != fRegister) {
+            "Video exact time: caption padding bottom aliases the f parameter"
+        }
+
+        // Spacer(Modifier) in the same layout class as the padding call:
+        // the only (Composer, Modifier) -> V method there in both versions.
+        fun spacerMethodName(layoutClass: String): String {
+            var name: String? = null
+            classDefForEach { classDef ->
+                if (classDef.type != layoutClass) return@classDefForEach
+                for (method in classDef.methods) {
+                    if (method.returnType.toString() == "V" &&
+                        method.parameterTypes.map { it.toString() } ==
+                        listOf(COMPOSER_TYPE, MODIFIER_TYPE)
+                    ) {
+                        check(name == null) {
+                            "Video exact time: more than one Spacer in $layoutClass"
+                        }
+                        name = method.name
+                    }
+                }
+            }
+            return checkNotNull(name) { "Video exact time: Spacer not found" }
+        }
+
         // Date first, so the rich-text index below stays valid.
         // Scratch is v3/v6: both are overwritten after the branch join and
         // unread by the exception handler in both versions. v0 must not be
         // touched: in 12.54 it holds the boolean true consumed by the
         // u(Z) group close right after the injection point.
+        // The collapsed flag makes the shared date composable render only
+        // the relative line here; the stock expanded call keeps both.
+        // The trailing zero-size Spacer lets the column's spacedBy(14.dp)
+        // separate the date from the action bar below it.
+        val spacerName = spacerMethodName(paddingClass)
         caption.addInstructions(
             boxClose + 1,
             """
+                const/4 v6, 0x1
+                invoke-static { v6 }, $EXACT_TIME_CLASS->setCollapsedOnly(Z)V
                 iget-object v3, v$postRegister, $postType->i:$INSTANT_TYPE
                 const/4 v6, 0x0
                 invoke-static { v3, v$composerRegister, v6 }, $captionClass->$dateName($INSTANT_TYPE$COMPOSER_TYPE${"I"})V
+                const/4 v6, 0x0
+                invoke-static { v6 }, $EXACT_TIME_CLASS->setCollapsedOnly(Z)V
+                sget-object v3, ${companion.definingClass}->${companion.name}:${companion.type}
+                invoke-static { v$composerRegister, v3 }, $paddingClass->$spacerName($COMPOSER_TYPE$MODIFIER_TYPE)V
             """
         )
 
@@ -254,6 +331,14 @@ val videoExactTimePatch = bytecodePatch(
                 const/16 v$fractionRegister, 0x0
                 const v$maskRegister, ${CAPTION_DEFAULT_MASK - 8}
             """
+        )
+
+        // No bottom padding on the collapsed caption Box: with the date
+        // below it, the stock 14.dp would double the column spacing.
+        // Last, because its index precedes the rich-text call above.
+        caption.addInstructions(
+            paddingCall,
+            "const/4 v$paddingBottomRegister, 0x0"
         )
     }
 }
