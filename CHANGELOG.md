@@ -1,3 +1,9 @@
+## [1.13.3-dev.17](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.16...v1.13.3-dev.17) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Duck Spaces moves to Spaces section, drop Experimental from descriptions ([3ea7708](https://github.com/richomeless/x-swipe-patch/commit/3ea77080e950c0ffae3cc343e7b865009ca577e4))
+
 ## [1.13.3-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.15...v1.13.3-dev.16) (2026-12-29)
 
 ### 🐛 Bug Fixes

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.3-dev.16",
+  "version": "1.13.3-dev.17",
   "patches": [
     {
       "name": "Ambient mode",
@@ -158,9 +158,9 @@
     },
     {
       "name": "Duck Spaces for video",
-      "description": "Experimental: while you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
+      "description": "While you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
       "default": false,
-      "category": "Xperimental",
+      "category": "Spaces",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
@@ -294,7 +294,7 @@
     },
     {
       "name": "Hosts on their own row",
-      "description": "Experimental: in a Space, the host and co-hosts get a centered first row of their own.",
+      "description": "In a Space, the host and co-hosts get a centered first row of their own.",
       "default": true,
       "category": "Spaces",
       "compatiblePackages": [
@@ -396,7 +396,7 @@
     },
     {
       "name": "Open mics first",
-      "description": "Experimental: in a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
+      "description": "In a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
       "default": true,
       "category": "Spaces",
       "compatiblePackages": [
@@ -498,7 +498,7 @@
     },
     {
       "name": "Smooth video seek bar",
-      "description": "Experimental: the seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger.",
+      "description": "The seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger.",
       "default": true,
       "category": "Video & audio",
       "compatiblePackages": [
@@ -532,7 +532,7 @@
     },
     {
       "name": "Speaker avatar pulse",
-      "description": "Experimental: in a Space, a speaker's picture grows and shrinks with how loud their voice is. Open mics are slightly bigger than muted ones.",
+      "description": "In a Space, a speaker's picture grows and shrinks with how loud their voice is. Open mics are slightly bigger than muted ones.",
       "default": true,
       "category": "Spaces",
       "compatiblePackages": [
@@ -600,7 +600,7 @@
     },
     {
       "name": "Sync Spaces mic with audio",
-      "description": "Experimental: when listening to a Space, mic on/off changes appear when the matching audio is heard.",
+      "description": "When listening to a Space, mic on/off changes appear when the matching audio is heard.",
       "default": true,
       "category": "Spaces",
       "compatiblePackages": [
