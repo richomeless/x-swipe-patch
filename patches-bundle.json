@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T00:59:29",
-  "description": "## [1.13.3-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.12...v1.13.3-dev.13) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* Remove See-through Spaces patch ([a10e190](https://github.com/richomeless/x-swipe-patch/commit/a10e190b3197c449f0695ff884b91621feaf7a3c))\n* Remove See-through Spaces patch ([df5cbd5](https://github.com/richomeless/x-swipe-patch/commit/df5cbd52c9a808b094446772a96bacc09680d986))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.13/patches-1.13.3-dev.13.mpp",
+  "created_at": "2026-12-29T01:19:57",
+  "description": "## [1.13.3-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.13...v1.13.3-dev.14) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* Compile error in Speaker avatar pulse ([a32f36c](https://github.com/richomeless/x-swipe-patch/commit/a32f36c789827829a268e1e436f52d5998771ad7))\n* Support X 12.54.3 alongside 12.53 ([1901723](https://github.com/richomeless/x-swipe-patch/commit/19017238d9510726749bd97ac09cbbaf6f91fa54))\n* Support X 12.54.3 alongside 12.53 ([206048a](https://github.com/richomeless/x-swipe-patch/commit/206048a5fe75e701a62d245c4d953a74b6d774af))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.14/patches-1.13.3-dev.14.mpp",
   "signature_download_url": "",
-  "version": "1.13.3-dev.13"
+  "version": "1.13.3-dev.14"
 }
