@@ -412,7 +412,7 @@ val duckOtherAudioPatch = patch(
     description = "When an X video plays, audio from other apps (YouTube, Spotify) fades down instead of stopping. Needs those apps set to ignore \"audio focus\"; without that, Android stops them completely when the video starts.",
     default = false
 ) {
-    category("Video & audio")
+    category("Xperimental")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)
@@ -1067,10 +1067,30 @@ private object VideoTrackerGoneFingerprint : Fingerprint(
     parameters = listOf("Lcom/x/media/playback/audiofocus/d;"),
 )
 
+// Persistent video-settings component. Its class name moved between
+// releases (settings/persistent/c in 12.53, .../d in 12.54.3, and the first
+// parameter's holder playback/b -> playback/a), so it is matched by
+// constructor shape plus the muted-preference string, not by class name.
+private object PersistentVideoSettingsFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf(
+        "Lcom/x/media/playback/",
+        "Lcom/arkivanov/decompose/e;",
+        "Lcom/x/common/api/q;",
+        "Lcom/x/media/playback/fs/a;",
+        "Lcom/x/media/playback/settings/persistent/j;",
+        "Ljava/lang/Boolean;",
+    ),
+    filters = listOf(
+        app.morphe.patcher.string("persistent_video_settings_muted")
+    ),
+)
+
 @Suppress("unused")
 val duckSpacesForVideoPatch = patch(
-    name = "Quiet Space while video plays",
-    description = "While you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
+    name = "Quiet Space, video unmuted",
+    description = "While you listen to a Space, a video opens unmuted and the Space lowers to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
     default = true
 ) {
     category("Spaces")
@@ -1095,5 +1115,43 @@ val duckSpacesForVideoPatch = patch(
             0,
             "invoke-static {p1}, $DUCK_SPACES_CLASS->onVideoTrackerGone(Ljava/lang/Object;)V"
         )
+
+        // Auto-unmute in a Space: the settings component seeds its initial
+        // muted state with `if (isInSpace) muted = true else ...`, ignoring
+        // the saved/explicit value. Flip that one constant to false so the
+        // video opens unmuted; the audible flip above then ducks the Space.
+        // Verified identical in 12.53 and 12.54.3 (26 registers, 7 ins):
+        //   iget-object v12, v1, playback/<holder>;.f:flow/<...>;
+        //   ... getValue/Boolean.booleanValue -> v12
+        //   if-eqz v12, +4 ; const/4 v13, 1 ; goto <seed state>
+        // The register is read back from the instruction, not assumed.
+        val settings = PersistentVideoSettingsFingerprint.method
+        val instructions = settings.implementation!!.instructions.toList()
+        val mutedTrue = instructions.indices.filter { index ->
+            index in 8 until instructions.lastIndex &&
+                instructions[index - 1].opcode ==
+                    com.android.tools.smali.dexlib2.Opcode.IF_EQZ &&
+                instructions[index].opcode ==
+                    com.android.tools.smali.dexlib2.Opcode.CONST_4 &&
+                (instructions[index] as?
+                    com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction)
+                    ?.narrowLiteral == 1 &&
+                instructions[index + 1].opcode ==
+                    com.android.tools.smali.dexlib2.Opcode.GOTO &&
+                (index - 8 until index).any { j ->
+                    val field = (instructions[j] as? ReferenceInstruction)?.reference as?
+                        com.android.tools.smali.dexlib2.iface.reference.FieldReference
+                    field?.name == "f" &&
+                        field.definingClass.startsWith("Lcom/x/media/playback/") &&
+                        field.type.startsWith("Lkotlinx/coroutines/flow/")
+                }
+        }
+        check(mutedTrue.size == 1) {
+            "Quiet Space, video unmuted: isInSpace muted=true branch " +
+                "not found exactly once in this X version"
+        }
+        val mutedRegister = (instructions[mutedTrue.single()] as
+            com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+        settings.replaceInstruction(mutedTrue.single(), "const/4 v$mutedRegister, 0x0")
     }
 }
