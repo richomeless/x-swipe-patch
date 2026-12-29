@@ -80,8 +80,15 @@ public final class DuckSpaces {
         float volume = ducked ? DUCKED : 1.0f;
         Runnable set = () -> {
             try {
-                // ExoPlayer.setVolume, obfuscated in X 12.53.
-                Method m = player.getClass().getMethod("B0", float.class);
+                // ExoPlayer.setVolume: B0(float) in X 12.53, C0(float) in
+                // 12.54.3. Neither name exists with a float parameter in the
+                // other version, so the fallback cannot pick a wrong method.
+                Method m;
+                try {
+                    m = player.getClass().getMethod("B0", float.class);
+                } catch (NoSuchMethodException e) {
+                    m = player.getClass().getMethod("C0", float.class);
+                }
                 m.invoke(player, volume);
             } catch (Throwable ignored) {
             }
