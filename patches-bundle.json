@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T00:17:59",
-  "description": "## [1.13.3-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.7...v1.13.3-dev.8) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* See-through Spaces patch in Xperimental section ([ed87acf](https://github.com/richomeless/x-swipe-patch/commit/ed87acfd933c2c2ebc9da6e8580ac98a14bf4662))\n* See-through Spaces patch in Xperimental section ([fb3ff66](https://github.com/richomeless/x-swipe-patch/commit/fb3ff6644c9683ae2b366bdcb5d4ae4220a34ab4))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.8/patches-1.13.3-dev.8.mpp",
+  "created_at": "2026-12-29T00:27:32",
+  "description": "## [1.13.3-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.8...v1.13.3-dev.9) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* See-through Spaces darker like header and lighter blur ([24a956d](https://github.com/richomeless/x-swipe-patch/commit/24a956d97cc4185d1e1723e1c79eacb4b7b2524e))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.9/patches-1.13.3-dev.9.mpp",
   "signature_download_url": "",
-  "version": "1.13.3-dev.8"
+  "version": "1.13.3-dev.9"
 }
