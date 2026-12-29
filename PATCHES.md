@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.0-dev.6** (`dev`) · **19 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.0-dev.7** (`dev`) · **19 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -20,9 +20,9 @@
 | **Modern side menu** | Turns on X's newer side menu, where the page slides aside to reveal it. Diagonal swipes no longer open it: only a nearly horizontal swipe or the profile picture does. The same rule applies to swiping between the home timelines. |
 | **Open mics first** | In a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts. |
 | **Patch settings** | Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the app icon row and the login token export/import rows. Needs the Piko NewX settings patch in the same build. |
-| **Quiet Space while video plays** | While you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume. |
+| **Quiet Space, video unmuted** | While you listen to a Space, a video opens unmuted and the Space lowers to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume. |
 | **Smooth Spaces movement** | Avatars in a Space slide to their new place instead of jumping. |
-| **Smooth video seek bar** | The seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger. |
+| **Smooth video seek bar** | The seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger, and the bar is easier to grab: its touch area reaches further up without moving the bar. |
 | **Speaker avatar pulse** | In a Space, a speaker's picture grows and shrinks with how loud their voice is. Open mics are slightly bigger than muted ones. |
 | **Swipe video to dismiss** | Enables the any-direction swipe-to-dismiss video gesture (lean flights: grab the video, throw it any way, it follows your finger) on accounts where X has not enabled it yet. It forces X's shared-element transition feature switches on; every other feature switch is left untouched. |
 | **Sync Spaces mic with audio** | When listening to a Space, mic on/off changes appear when the matching audio is heard. |

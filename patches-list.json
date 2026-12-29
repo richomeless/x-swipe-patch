@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0-dev.6",
+  "version": "1.14.0-dev.7",
   "patches": [
     {
       "name": "Ambient mode",
@@ -40,7 +40,7 @@
       "name": "Background audio fades",
       "description": "When an X video plays, audio from other apps (YouTube, Spotify) fades down instead of stopping. Needs those apps set to ignore \"audio focus\"; without that, Android stops them completely when the video starts.",
       "default": false,
-      "category": "Video & audio",
+      "category": "Xperimental",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
@@ -429,8 +429,8 @@
       "options": []
     },
     {
-      "name": "Quiet Space while video plays",
-      "description": "While you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
+      "name": "Quiet Space, video unmuted",
+      "description": "While you listen to a Space, a video opens unmuted and the Space lowers to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
       "default": true,
       "category": "Spaces",
       "compatiblePackages": [
@@ -498,7 +498,7 @@
     },
     {
       "name": "Smooth video seek bar",
-      "description": "The seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger.",
+      "description": "The seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger, and the bar is easier to grab: its touch area reaches further up without moving the bar.",
       "default": true,
       "category": "Video & audio",
       "compatiblePackages": [

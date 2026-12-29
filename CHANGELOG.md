@@ -1,3 +1,14 @@
+## [1.14.0-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.6...v1.14.0-dev.7) (2026-12-29)
+
+### ✨ New Features
+
+* Quiet Space, video unmuted ([b81a2b3](https://github.com/richomeless/x-swipe-patch/commit/b81a2b35a3d44cd38ab77ca7931890b1be28fe8f))
+
+### 🐛 Bug Fixes
+
+* Background audio fades moves to Xperimental ([dce483a](https://github.com/richomeless/x-swipe-patch/commit/dce483a1e219875911e70579a62d8f1a1d099fbc))
+* Bigger seek bar touch area upward ([9546c1d](https://github.com/richomeless/x-swipe-patch/commit/9546c1d7ec0b4d51ac0b7d44fd618f0e66a2bbcc))
+
 ## [1.14.0-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.5...v1.14.0-dev.6) (2026-12-29)
 
 ### 🐛 Bug Fixes
