@@ -52,8 +52,19 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * drawn with the stock color and text style. Replacing that single call
  * with the extension's VideoExactTime.format(Instant) therefore changes
  * only the string, in collapsed and expanded alike, to the exact two-line
- * form: "Dec 23, 1:47 PM" then "6d 2h 48m ago". Like stock, the relative
- * line is computed once per post and does not tick while watching.
+ * form: "6d 2h 48m ago" then "Dec 23, 1:47 PM" (relative on top, exact
+ * date below). Like stock, the relative line is computed once per post
+ * and does not tick while watching.
+ *
+ * The text itself is made slightly smaller in both states by passing an
+ * explicit 13.sp fontSize to the stock Text call (its fontSize parameter
+ * is defaulted, so the size otherwise comes from the theme's subtext1
+ * style, 15.sp at phone widths around 400dp). Color, weight, family and
+ * line height still come from that stock style; only the glyph size
+ * shrinks. TextUnit packing, verified in both versions' ui-unit code:
+ * low 32 bits are the float value bits, bit 32 set marks Sp, so
+ * 13.sp = (1L shl 32) or 0x41500000. The $default mask bit for the
+ * fontSize parameter (bit 4) is cleared so the value is honoured.
  *
  * Collapsed, only the relative line shows; expanded shows both lines. The
  * date composable is shared, so the collapsed call site sets
@@ -81,11 +92,16 @@ private const val COMPOSER_TYPE = "Landroidx/compose/runtime/Composer;"
 private const val MODIFIER_TYPE = "Landroidx/compose/ui/Modifier;"
 private const val INSTANT_TYPE = "Lkotlin/time/Instant;"
 private const val EXACT_TIME_CLASS = "Lapp/template/extension/xswipe/VideoExactTime;"
+// 13.sp as a packed TextUnit: Sp marker (1L shl 32) or float bits of 13f.
+private const val DATE_FONT_SIZE_SP = 5390729216L
+// Stock Text $default mask in the date composable, and the fontSize bit.
+private const val TEXT_DEFAULT_MASK = 131066
+private const val TEXT_FONT_SIZE_BIT = 16
 
 @Suppress("unused")
 val videoExactTimePatch = bytecodePatch(
     name = "Video exact time",
-    description = "In the video viewer, the post\u2019s exact time is always shown under the caption (for example Dec 23, 1:47 PM, then 6d 2h 48m ago).",
+    description = "In the video viewer, the post\u2019s exact time is always shown under the caption (for example 6d 2h 48m ago, then Dec 23, 1:47 PM).",
     default = true
 ) {
     category("Video & audio")
@@ -170,6 +186,46 @@ val videoExactTimePatch = bytecodePatch(
             formatterCall,
             "invoke-static { v$instantRegister }, " +
                 "$EXACT_TIME_CLASS->format(Ljava/lang/Object;)Ljava/lang/String;"
+        )
+
+        // Slightly smaller date text in both states: pass an explicit
+        // 13.sp fontSize to the stock material3 Text call, whose fontSize
+        // parameter is defaulted (size otherwise from the subtext1 style).
+        // Matched by shape: 22 parameters, 26 register slots, String text,
+        // Modifier, long color, long fontSize at parameter 4, Composer at
+        // parameter 18, three trailing ints ($changed, $changed, $default).
+        // Identical shape and registers (v2..v27) in both versions.
+        val textCalls = dateCode.indices.filter { index ->
+            val reference = (dateCode[index] as? ReferenceInstruction)?.reference
+                as? MethodReference ?: return@filter false
+            val instruction = dateCode[index] as? RegisterRangeInstruction
+                ?: return@filter false
+            val parameters = reference.parameterTypes.map { it.toString() }
+            reference.returnType.toString() == "V" &&
+                parameters.size == 22 &&
+                parameters[0] == "Ljava/lang/String;" &&
+                parameters[1] == MODIFIER_TYPE &&
+                parameters[2] == "J" &&
+                parameters[4] == "J" &&
+                parameters[18] == COMPOSER_TYPE &&
+                parameters[21] == "I" &&
+                instruction.registerCount == 26
+        }
+        check(textCalls.size == 1) {
+            "Video exact time: expected one date Text call, found ${textCalls.size}"
+        }
+        val textCall = textCalls.single()
+        val textStart = (dateCode[textCall] as RegisterRangeInstruction).startRegister
+        // Slot offsets: text, modifier, color (wide), autoSize, then the
+        // wide fontSize; $default is the last slot.
+        val fontSizeRegister = textStart + 5
+        val textDefaultRegister = textStart + 25
+        dateMethod.addInstructions(
+            textCall,
+            """
+                const-wide v$fontSizeRegister, $DATE_FONT_SIZE_SP
+                const v$textDefaultRegister, ${TEXT_DEFAULT_MASK - TEXT_FONT_SIZE_BIT}
+            """
         )
 
         val caption = mutableClassDefBy(captionClass).methods.single { method ->
