@@ -1,3 +1,10 @@
+## [1.13.3-dev.18](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.17...v1.13.3-dev.18) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Rename Duck other audio to Background audio fades ([bc23f98](https://github.com/richomeless/x-swipe-patch/commit/bc23f980519371c99cd4a7ab637f0dc746da13ce))
+* Rename Duck Spaces for video to Quiet Space while video plays ([910e62a](https://github.com/richomeless/x-swipe-patch/commit/910e62aace820d4fb9e8a2d5e07da5c6158fb682))
+
 ## [1.13.3-dev.17](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.16...v1.13.3-dev.17) (2026-12-29)
 
 ### 🐛 Bug Fixes

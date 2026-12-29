@@ -1,12 +1,46 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.3-dev.17",
+  "version": "1.13.3-dev.18",
   "patches": [
     {
       "name": "Ambient mode",
       "description": "Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
       "default": false,
       "category": "Xperimental",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Background audio fades",
+      "description": "When an X video plays, audio from other apps (YouTube, Spotify) fades down instead of stopping. Needs those apps set to ignore \"audio focus\"; without that, Android stops them completely when the video starts.",
+      "default": false,
+      "category": "Video & audio",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
@@ -155,74 +189,6 @@
           "values": null
         }
       ]
-    },
-    {
-      "name": "Duck Spaces for video",
-      "description": "While you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
-      "default": false,
-      "category": "Spaces",
-      "compatiblePackages": [
-        {
-          "packageName": "com.twitter.android",
-          "name": "Twitter",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#000000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "12.54.3-prod.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "12.53.0-prod.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Duck other audio",
-      "description": "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes.",
-      "default": false,
-      "category": "Video & audio",
-      "compatiblePackages": [
-        {
-          "packageName": "com.twitter.android",
-          "name": "Twitter",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#000000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "12.54.3-prod.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "12.53.0-prod.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Floating frosted glass navigation bar",
@@ -433,6 +399,40 @@
       "description": "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the app icon row and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
       "default": true,
       "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Quiet Space while video plays",
+      "description": "While you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
+      "default": false,
+      "category": "Spaces",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",

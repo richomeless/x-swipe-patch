@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.3-dev.17** (`dev`) · **18 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.3-dev.18** (`dev`) · **18 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -11,9 +11,8 @@
 | Patch | Details |
 |---|---|
 | **Ambient mode** | Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings &gt; Swipe Patches &gt; Video viewer. |
+| **Background audio fades** | When an X video plays, audio from other apps (YouTube, Spotify) fades down instead of stopping. Needs those apps set to ignore "audio focus"; without that, Android stops them completely when the video starts. |
 | **Bypass country withheld restrictions** | Routes X API traffic through an optional in-app SOCKS5/HTTP proxy without a system VPN, falls back to a relay API for withheld TweetTombstone notices, and clears client-side withheld_in_countries metadata.<br><sub>Options: Serverless API relay URL (no VPN), In-app proxy type, Proxy host, +6 more</sub> |
-| **Duck Spaces for video** | While you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume. |
-| **Duck other audio** | When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. |
 | **Floating frosted glass navigation bar** | Turns on X's frosted glass navigation bar (floating, like the iOS 27 navigation bar) and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet. |
 | **Hide bars in landscape fullscreen** | In landscape fullscreen, the status bar and navigation bar hide with the video controls, so the video fills the whole screen. Portrait is unchanged. |
 | **Hosts on their own row** | In a Space, the host and co-hosts get a centered first row of their own. |
@@ -21,6 +20,7 @@
 | **Modern side menu** | Turns on X's newer side menu, where the page slides aside to reveal it. Diagonal swipes no longer open it: only a nearly horizontal swipe or the profile picture does. The same rule applies to swiping between the home timelines. |
 | **Open mics first** | In a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts. |
 | **Patch settings** | Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the app icon row and the login token export/import rows. Needs the Piko NewX settings patch in the same build. |
+| **Quiet Space while video plays** | While you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume. |
 | **Smooth Spaces movement** | Avatars in a Space slide to their new place instead of jumping. |
 | **Smooth video seek bar** | The seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger. |
 | **Speaker avatar pulse** | In a Space, a speaker's picture grows and shrinks with how loud their voice is. Open mics are slightly bigger than muted ones. |
