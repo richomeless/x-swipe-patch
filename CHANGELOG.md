@@ -1,3 +1,10 @@
+## [1.13.3-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.7...v1.13.3-dev.8) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* See-through Spaces patch in Xperimental section ([ed87acf](https://github.com/richomeless/x-swipe-patch/commit/ed87acfd933c2c2ebc9da6e8580ac98a14bf4662))
+* See-through Spaces patch in Xperimental section ([fb3ff66](https://github.com/richomeless/x-swipe-patch/commit/fb3ff6644c9683ae2b366bdcb5d4ae4220a34ab4))
+
 ## [1.13.3-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.6...v1.13.3-dev.7) (2026-12-28)
 
 ### 🐛 Bug Fixes
