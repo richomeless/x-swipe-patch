@@ -1,3 +1,9 @@
+## [1.13.3-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.14...v1.13.3-dev.15) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Home timeline swipe no longer sticks midway ([b4d6095](https://github.com/richomeless/x-swipe-patch/commit/b4d609529baa9a812f127717f7f2fb130f8592f5))
+
 ## [1.13.3-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.13...v1.13.3-dev.14) (2026-12-29)
 
 ### 🐛 Bug Fixes
