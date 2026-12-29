@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -31,9 +32,38 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 // - The Compose animation names used by the injected xsSeek body
 //   (animation/core g.r, g.t, j.b, h.getValue, x.<init>(FFFF), f0.b) are
 //   identical in both versions.
+// - Touch height: the slider is a 24 dp tall Box (height argument, loaded
+//   as const/high16 24.0f into the argument register in both versions)
+//   whose pointerInput drag/tap handlers sit inside that height, with the
+//   3/4 dp track centred in it (alignment argument is ui/b.e, Center).
+//   It is enlarged upward only, without moving the track or the layout
+//   slot: the modifier becomes
+//   modifier.height(24.dp).wrapContentHeight(Bottom, unbounded = true)
+//   and the height argument becomes 40 dp. wrapContentHeight measures
+//   the 40 dp slider unbounded but reports the incoming 24 dp, placing
+//   it bottom-aligned, so the slider spans -16..24 dp relative to its
+//   old slot: 16 dp more touch area above, none below, and siblings
+//   (engagement icons above, labels below) do not move. The pointer
+//   handlers are inside the 40 dp height, so a drag or tap starting in
+//   the added strip seeks by x exactly like one on the track. To keep
+//   the track where it was (centre of the old 24 dp slot, i.e. 28 dp
+//   from the top of the 40 dp box) the alignment argument becomes
+//   BiasAlignment(0, 0.44) instead of Center; that puts the track
+//   centre within ~0.15 dp of its old position for both track heights.
+//   SizeKt is foundation/layout/v3 in 12.53 and .../s3 in 12.54, with
+//   identical method names (i = height, y = wrapContentHeight), found
+//   structurally below. ui/b (Alignment companion, fields a..o) and
+//   ui/i (BiasAlignment) and ui/h (Alignment.Vertical) are identical in
+//   both versions; Bottom is the last ui/h field of ui/b (l, bias 1).
 private const val STATE_GET = "Landroidx/compose/runtime/o3;->getValue("
 private const val COMPOSER = "Landroidx/compose/runtime/Composer;"
+private const val MODIFIER = "Landroidx/compose/ui/Modifier;"
+private const val ALIGNMENT = "Landroidx/compose/ui/i;"
+private const val VERTICAL = "Landroidx/compose/ui/h;"
+private const val ALIGNMENT_COMPANION = "Landroidx/compose/ui/b;"
 private const val SEEK = "xsSeek"
+private const val TOUCH = "xsTouch"
+private const val ALIGN = "xsAlign"
 
 private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference?.toString().orEmpty()
 
@@ -46,7 +76,7 @@ private fun MethodReference.parameters(): List<String> =
 @Suppress("unused")
 val smoothSeekBarPatch = patch(
     name = "Smooth video seek bar",
-    description = "The seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger.",
+    description = "The seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger, and the bar is easier to grab: its touch area reaches further up without moving the bar.",
     default = true
 ) {
     category("Video & audio")
@@ -128,6 +158,72 @@ val smoothSeekBarPatch = patch(
 
         require(maxOf(temp, dragging, composer) < 16) { "Smooth video seek bar: unexpected registers" }
 
+        // Touch height (see the version notes above). Slider argument
+        // registers follow parameter order with no wide parameter before
+        // the alignment: modifier at +1, height at +3, alignment at +6.
+        // The alignment register is loaded from ui/b.e (Center) just
+        // before the call in both versions; check that instead of
+        // trusting the offset blindly.
+        val modifierRegister = argument + 1
+        val heightRegister = argument + 3
+        val alignmentRegister = argument + 6
+        require(code.subList(0, slider).any { instruction ->
+            instruction is OneRegisterInstruction &&
+                instruction.registerA == alignmentRegister &&
+                instruction.ref() == "$ALIGNMENT_COMPANION->e:$ALIGNMENT"
+        }) { "Smooth video seek bar: slider alignment not found" }
+        require(code[slider].methodReference()!!.parameters().let {
+            it[1] == MODIFIER && it[3] == "F" && it[6] == ALIGNMENT
+        }) { "Smooth video seek bar: unexpected slider parameters" }
+
+        // SizeKt (height / wrapContentHeight) by shape, and the Bottom
+        // Alignment.Vertical field of the Alignment companion.
+        val sizeKt = mutableListOf<String>()
+        var bottom: String? = null
+        classDefForEach { classDef ->
+            if (classDef.type.startsWith("Landroidx/compose/foundation/layout/") &&
+                classDef.methods.any { method ->
+                    method.name == "i" && method.returnType.toString() == MODIFIER &&
+                        method.parameterTypes.map { it.toString() } == listOf(MODIFIER, "F")
+                } &&
+                classDef.methods.any { method ->
+                    method.name == "y" && method.returnType.toString() == MODIFIER &&
+                        method.parameterTypes.map { it.toString() } ==
+                        listOf(MODIFIER, VERTICAL, "Z")
+                }
+            ) {
+                sizeKt += classDef.type
+            }
+            if (classDef.type == ALIGNMENT_COMPANION) {
+                val verticals = classDef.fields.filter { it.type.toString() == VERTICAL }
+                require(verticals.size == 3) {
+                    "Smooth video seek bar: unexpected Alignment companion"
+                }
+                bottom = verticals.last().name
+            }
+        }
+        require(sizeKt.size == 1 && bottom != null) {
+            "Smooth video seek bar: SizeKt/Bottom not found (${sizeKt.size})"
+        }
+
+        // Enlarge the touch area upward only. Inserted at the slider
+        // call, before the smoothing insertion below it, so the slider
+        // index is still the one found above. Skipped if a previous
+        // application already added the helpers.
+        val touchExists = chrome.methods.any { it.name == TOUCH }
+        if (!touchExists) {
+            scrubber.addInstructions(
+                slider,
+                """
+                    invoke-static { v$modifierRegister }, $chromeClass->$TOUCH($MODIFIER)$MODIFIER
+                    move-result-object v$modifierRegister
+                    invoke-static {}, $chromeClass->$ALIGN()$ALIGNMENT
+                    move-result-object v$alignmentRegister
+                    const v$heightRegister, 0x42200000
+                """
+            )
+        }
+
         scrubber.addInstructions(
             insertAt,
             """
@@ -156,6 +252,68 @@ val smoothSeekBarPatch = patch(
                         .toMutable()
                 )
             }
+        }
+        // Touch-height helpers, kept on the chrome class itself.
+        if (chrome.fields.none { it.name == "xsAlignField" }) {
+            chrome.fields.add(
+                ImmutableField(chromeClass, "xsAlignField", ALIGNMENT, 0xa, null, null, null)
+                    .toMutable()
+            )
+        }
+        if (!touchExists) {
+            val touch = ImmutableMethod(
+                chromeClass,
+                TOUCH,
+                listOf(ImmutableMethodParameter(MODIFIER, null, null)),
+                MODIFIER,
+                0x9, // public static
+                null,
+                null,
+                ImmutableMethodImplementation(4, emptyList(), emptyList(), emptyList())
+            ).toMutable()
+            // modifier.height(24.dp).wrapContentHeight(Bottom, unbounded)
+            touch.addInstructions(
+                0,
+                """
+                    const v0, 0x41c00000
+                    invoke-static { p0, v0 }, ${sizeKt.single()}->i(${MODIFIER}F)$MODIFIER
+                    move-result-object v0
+                    sget-object v1, $ALIGNMENT_COMPANION->$bottom:$VERTICAL
+                    const/4 v2, 0x1
+                    invoke-static { v0, v1, v2 }, ${sizeKt.single()}->y($MODIFIER${VERTICAL}Z)$MODIFIER
+                    move-result-object v0
+                    return-object v0
+                """
+            )
+            chrome.methods.add(touch)
+
+            val align = ImmutableMethod(
+                chromeClass,
+                ALIGN,
+                emptyList(),
+                ALIGNMENT,
+                0x9, // public static
+                null,
+                null,
+                ImmutableMethodImplementation(3, emptyList(), emptyList(), emptyList())
+            ).toMutable()
+            // BiasAlignment(0, 0.44), cached: keeps the track centred in
+            // the old 24 dp slot inside the 40 dp tall slider.
+            align.addInstructions(
+                0,
+                """
+                    sget-object v0, $chromeClass->xsAlignField:$ALIGNMENT
+                    if-nez v0, :done
+                    new-instance v0, $ALIGNMENT
+                    const/4 v1, 0x0
+                    const v2, 0x3ee147ae
+                    invoke-direct { v0, v1, v2 }, $ALIGNMENT-><init>(FF)V
+                    sput-object v0, $chromeClass->xsAlignField:$ALIGNMENT
+                    :done
+                    return-object v0
+                """
+            )
+            chrome.methods.add(align)
         }
         if (chrome.methods.any { it.name == SEEK }) return@execute
 
