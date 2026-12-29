@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.3-dev.13** (`dev`) · **18 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.3-dev.14** (`dev`) · **18 patches** across **1 app** · back to [README](README.md)
 
 ---
 
 ## Twitter (com.twitter.android)
 
-**Supported versions:** `12.53.0-prod.01`
+**Supported versions:** `12.54.3-prod.01` `12.53.0-prod.01`
 
 | Patch | Details |
 |---|---|

@@ -1,3 +1,11 @@
+## [1.13.3-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.13...v1.13.3-dev.14) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Compile error in Speaker avatar pulse ([a32f36c](https://github.com/richomeless/x-swipe-patch/commit/a32f36c789827829a268e1e436f52d5998771ad7))
+* Support X 12.54.3 alongside 12.53 ([1901723](https://github.com/richomeless/x-swipe-patch/commit/19017238d9510726749bd97ac09cbbaf6f91fa54))
+* Support X 12.54.3 alongside 12.53 ([206048a](https://github.com/richomeless/x-swipe-patch/commit/206048a5fe75e701a62d245c4d953a74b6d774af))
+
 ## [1.13.3-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.12...v1.13.3-dev.13) (2026-12-29)
 
 ### 🐛 Bug Fixes
