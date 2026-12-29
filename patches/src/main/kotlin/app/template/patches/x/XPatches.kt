@@ -1069,7 +1069,7 @@ private object VideoTrackerGoneFingerprint : Fingerprint(
 
 @Suppress("unused")
 val duckSpacesForVideoPatch = patch(
-    name = "Duck Spaces for video",
+    name = "Quiet Space while video plays",
     description = "While you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
     default = false
 ) {
