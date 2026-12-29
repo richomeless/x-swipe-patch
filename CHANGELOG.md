@@ -1,3 +1,9 @@
+## [1.14.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.2...v1.14.0-dev.3) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Video exact time one line until expanded ([38d352d](https://github.com/richomeless/x-swipe-patch/commit/38d352d1e14b2cae1353cbaa5162324fdb5c192a))
+
 ## [1.14.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.1...v1.14.0-dev.2) (2026-12-29)
 
 ### 🐛 Bug Fixes
