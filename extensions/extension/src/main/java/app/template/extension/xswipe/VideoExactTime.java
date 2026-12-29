@@ -7,7 +7,8 @@ import java.util.Locale;
 
 /**
  * Formats a post's exact time for the immersive video caption, Instagram style:
- * "Dec 23, 1:47 PM" on the first line, "6d 2h 48m ago" on the second.
+ * "6d 2h 48m ago" on the first line, "Dec 23, 1:47 PM" on the second
+ * (relative on top, exact date below).
  *
  * Called from the stock date composable in place of X's own relative-date
  * formatter, so the text keeps the stock place, color and text style; only
@@ -79,6 +80,6 @@ public final class VideoExactTime {
         } else {
             relative = seconds + "s ago";
         }
-        return relativeOnly ? relative : absolute + "\n" + relative;
+        return relativeOnly ? relative : relative + "\n" + absolute;
     }
 }
