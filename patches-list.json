@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.3-dev.18",
+  "version": "1.13.3-dev.19",
   "patches": [
     {
       "name": "Ambient mode",
@@ -431,7 +431,7 @@
     {
       "name": "Quiet Space while video plays",
       "description": "While you listen to a Space, unmuting a video lowers the Space to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
-      "default": false,
+      "default": true,
       "category": "Spaces",
       "compatiblePackages": [
         {

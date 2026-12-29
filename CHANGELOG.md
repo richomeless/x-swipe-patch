@@ -1,3 +1,9 @@
+## [1.13.3-dev.19](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.18...v1.13.3-dev.19) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Quiet Space while video plays on by default ([3c7ff79](https://github.com/richomeless/x-swipe-patch/commit/3c7ff7911f5dc4536734bd0ba88f86e1e618fa5b))
+
 ## [1.13.3-dev.18](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.17...v1.13.3-dev.18) (2026-12-29)
 
 ### 🐛 Bug Fixes
