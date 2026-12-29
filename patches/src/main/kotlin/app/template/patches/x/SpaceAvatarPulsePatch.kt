@@ -110,7 +110,7 @@ val spaceAvatarPulsePatch = patch(
             it.reference().startsWith("$PARTICIPANT->c:")
         } as TwoRegisterInstruction).registerB
         val composerRegister = (before.last {
-            it.reference().startsWith("Landroidx/compose/runtime/i;->${anchors.composerMethod}($COMPOSERLjava/lang/Object;")
+            it.reference().startsWith("Landroidx/compose/runtime/i;->${anchors.composerMethod}(${COMPOSER}Ljava/lang/Object;")
         } as FiveRegisterInstruction).registerC
 
         require(maxOf(modifierRegister, participantRegister, composerRegister) < 16) {
