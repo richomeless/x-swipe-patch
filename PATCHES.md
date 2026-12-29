@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.3-dev.19** (`dev`) · **18 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.0-dev.1** (`dev`) · **19 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -28,5 +28,6 @@
 | **Sync Spaces mic with audio** | When listening to a Space, mic on/off changes appear when the matching audio is heard. |
 | **Translate in text selection** | Adds a Translate button to the text-selection menu of posts (next to Copy and Ask Grok). It opens the selected text in Google Translate. |
 | **Unlock app icons** | Use the X Premium custom app icons without a subscription. The chosen icon is no longer reset to default for non-subscribers, and no analytics event is sent when you change it. Pick the icon in Piko settings &gt; Swipe Patches &gt; Video viewer &gt; App icon (needs the Patch settings patch). |
+| **Video exact time** | In the video viewer, the post’s exact time is always shown under the caption (for example Dec 23, 1:47 PM, then 6d 2h 48m ago), and Arabic captions are right-aligned, without tapping the description to expand it. |
 
 ---

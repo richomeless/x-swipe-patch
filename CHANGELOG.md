@@ -1,3 +1,9 @@
+## [1.14.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.19...v1.14.0-dev.1) (2026-12-29)
+
+### ✨ New Features
+
+* Video exact time patch ([f4b4482](https://github.com/richomeless/x-swipe-patch/commit/f4b4482f5bbf8b42da2b0fb536b3856002564a32))
+
 ## [1.13.3-dev.19](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.18...v1.13.3-dev.19) (2026-12-29)
 
 ### 🐛 Bug Fixes

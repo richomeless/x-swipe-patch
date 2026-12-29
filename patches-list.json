@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.3-dev.19",
+  "version": "1.14.0-dev.1",
   "patches": [
     {
       "name": "Ambient mode",
@@ -671,6 +671,40 @@
       "description": "Use the X Premium custom app icons without a subscription. The chosen icon is no longer reset to default for non-subscribers, and no analytics event is sent when you change it. Pick the icon in Piko settings > Swipe Patches > Video viewer > App icon (needs the Patch settings patch).",
       "default": true,
       "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Video exact time",
+      "description": "In the video viewer, the post’s exact time is always shown under the caption (for example Dec 23, 1:47 PM, then 6d 2h 48m ago), and Arabic captions are right-aligned, without tapping the description to expand it.",
+      "default": true,
+      "category": "Video & audio",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
