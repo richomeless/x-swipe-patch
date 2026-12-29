@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T05:10:05",
-  "description": "## [1.13.3-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.15...v1.13.3-dev.16) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* Duck Spaces to 10% instead of 20% while a video plays ([ab3eb0d](https://github.com/richomeless/x-swipe-patch/commit/ab3eb0d0572cc81c950d53d761849fc4e9191127))\n* Duck Spaces to 10% instead of 20% while a video plays ([51a261c](https://github.com/richomeless/x-swipe-patch/commit/51a261c0180e23d8f1f1fecfcd62aa1a1cd78812))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.16/patches-1.13.3-dev.16.mpp",
+  "created_at": "2026-12-29T05:29:08",
+  "description": "## [1.13.3-dev.17](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.16...v1.13.3-dev.17) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* Duck Spaces moves to Spaces section, drop Experimental from descriptions ([3ea7708](https://github.com/richomeless/x-swipe-patch/commit/3ea77080e950c0ffae3cc343e7b865009ca577e4))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.3-dev.17/patches-1.13.3-dev.17.mpp",
   "signature_download_url": "",
-  "version": "1.13.3-dev.16"
+  "version": "1.13.3-dev.17"
 }
