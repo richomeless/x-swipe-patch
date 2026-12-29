@@ -58,11 +58,24 @@ public final class DrawerGuard {
     }
 
     /**
-     * Whether a pager must ignore this scroll delta. Only the home timelines, only after a
-     * slanted gesture, and only while resting on a page so a moving pager can still settle.
+     * Whether a pager must ignore this scroll delta. Only the home timelines and only while
+     * the gesture is slanted and the pager has not committed to the switch yet.
+     *
+     * The angle is re-evaluated on every MOVE, so a swipe that starts horizontal and arcs
+     * diagonal would turn blocked halfway, freezing the page between tabs. Once the pager
+     * has visibly left its resting page the switch is committed: stop deciding, let this
+     * gesture finish. A slanted swipe is decided in dispatchTouchEvent before the pager sees
+     * that MOVE, so its offset is still near rest and stays blocked. The block is also
+     * cleared on finger-up (see track), so the settle/fling after release is never eaten.
      */
     public static boolean blocksPager(Object state, float offset) {
-        return pagerBlocked && homePagers.containsKey(state);
+        if (!pagerBlocked || !homePagers.containsKey(state)) return false;
+        if (Math.abs(offset) > 0.05f) {
+            pagerBlocked = false;
+            pagerDeciding = false;
+            return false;
+        }
+        return true;
     }
 
     private static void wrap(Activity activity) {
@@ -90,6 +103,13 @@ public final class DrawerGuard {
             deciding = true;
             allowed = false;
             pagerDeciding = true;
+            pagerBlocked = false;
+            return;
+        }
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            // Release: the settle/fling animation after this must never be blocked,
+            // otherwise the page stays stuck between tabs.
+            pagerDeciding = false;
             pagerBlocked = false;
             return;
         }
