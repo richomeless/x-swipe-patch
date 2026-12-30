@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.0-dev.7** (`dev`) · **19 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.0-dev.8** (`dev`) · **20 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -13,6 +13,7 @@
 | **Ambient mode** | Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings &gt; Swipe Patches &gt; Video viewer. |
 | **Background audio fades** | When an X video plays, audio from other apps (YouTube, Spotify) fades down instead of stopping. Needs those apps set to ignore "audio focus"; without that, Android stops them completely when the video starts. |
 | **Bypass country withheld restrictions** | Routes X API traffic through an optional in-app SOCKS5/HTTP proxy without a system VPN, falls back to a relay API for withheld TweetTombstone notices, and clears client-side withheld_in_countries metadata.<br><sub>Options: Serverless API relay URL (no VPN), In-app proxy type, Proxy host, +6 more</sub> |
+| **Clean share links** | Copied and shared post links carry no tracking: X does not create an attributed share link that identifies you as the sharer, and no s= source code is added to the link. |
 | **Floating frosted glass navigation bar** | Turns on X's frosted glass navigation bar (floating, like the iOS 27 navigation bar) and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet. |
 | **Hide bars in landscape fullscreen** | In landscape fullscreen, the status bar and navigation bar hide with the video controls, so the video fills the whole screen. Portrait is unchanged. |
 | **Hosts on their own row** | In a Space, the host and co-hosts get a centered first row of their own. |

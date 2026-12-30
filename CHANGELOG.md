@@ -1,3 +1,9 @@
+## [1.14.0-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.7...v1.14.0-dev.8) (2026-12-30)
+
+### ✨ New Features
+
+* Clean share links ([17fdbf5](https://github.com/richomeless/x-swipe-patch/commit/17fdbf52878ecd5b49dd3fe9fbf18a051864d04e))
+
 ## [1.14.0-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.6...v1.14.0-dev.7) (2026-12-29)
 
 ### ✨ New Features
