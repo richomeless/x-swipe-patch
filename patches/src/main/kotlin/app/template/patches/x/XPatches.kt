@@ -1155,3 +1155,64 @@ val duckSpacesForVideoPatch = patch(
         settings.replaceInstruction(mutedTrue.single(), "const/4 v$mutedRegister, 0x0")
     }
 }
+
+private const val CLEAN_SHARE_CLASS = "Lapp/template/extension/xswipe/CleanShareLinks;"
+
+/**
+ * The function that appends the share-source code ("s=" plus the
+ * destination code: 19 for copy, 08 for WhatsApp, and so on) to a copied
+ * or externally shared link. It is a static helper merged into an
+ * obfuscated holder class whose name and method name move between
+ * releases (mlkit_vision_text_common/e0.i in 12.53,
+ * mlkit_vision_barcode/pf.q in 12.54.3), so it is matched by its stable
+ * signature - the destination enum keeps its real package - plus the
+ * "s=" string, which occurs in exactly this one method in both versions.
+ * Both the copy-link path and the external-share path call it.
+ */
+private object ShareSourceAppendFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Lcom/x/share/impl/attribution/k;",
+    ),
+    filters = listOf(
+        app.morphe.patcher.string("s=")
+    ),
+)
+
+@Suppress("unused")
+val cleanShareLinksPatch = patch(
+    name = "Clean share links",
+    description = "Copied and shared post links carry no tracking: X does not create an attributed share link that identifies you as the sharer, and no s= source code is added to the link.",
+    default = true
+) {
+    category("Interface")
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        // Force the share-attribution switch off at the same injection
+        // point as the glass patch, but reversed: X then takes its own
+        // attribution-off path and never asks the server for a tracked
+        // link. Unique label so all switch patches can be enabled together.
+        val forceFalse = """
+            invoke-static {p1}, $CLEAN_SHARE_CLASS->isDisabled(Ljava/lang/String;)Z
+            move-result v0
+            if-eqz v0, :xs_clean_share_not_disabled
+            const/4 v0, 0x0
+            return v0
+            :xs_clean_share_not_disabled
+            nop
+        """
+        FeatureSwitchGetBooleanFingerprint.method.addInstructions(0, forceFalse)
+        FeatureSwitchPeekBooleanFingerprint.method.addInstructions(0, forceFalse)
+
+        // The source-code append returns the link untouched (static
+        // method: p0 is the link, p1 the destination).
+        ShareSourceAppendFingerprint.method.addInstructions(
+            0,
+            "return-object p0"
+        )
+    }
+}
