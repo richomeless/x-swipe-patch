@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T18:03:08",
-  "description": "## [1.14.0-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.6...v1.14.0-dev.7) (2026-12-29)\n\n### ✨ New Features\n\n* Quiet Space, video unmuted ([b81a2b3](https://github.com/richomeless/x-swipe-patch/commit/b81a2b35a3d44cd38ab77ca7931890b1be28fe8f))\n\n### 🐛 Bug Fixes\n\n* Background audio fades moves to Xperimental ([dce483a](https://github.com/richomeless/x-swipe-patch/commit/dce483a1e219875911e70579a62d8f1a1d099fbc))\n* Bigger seek bar touch area upward ([9546c1d](https://github.com/richomeless/x-swipe-patch/commit/9546c1d7ec0b4d51ac0b7d44fd618f0e66a2bbcc))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.14.0-dev.7/patches-1.14.0-dev.7.mpp",
+  "created_at": "2026-12-30T16:47:42",
+  "description": "## [1.14.0-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.7...v1.14.0-dev.8) (2026-12-30)\n\n### ✨ New Features\n\n* Clean share links ([17fdbf5](https://github.com/richomeless/x-swipe-patch/commit/17fdbf52878ecd5b49dd3fe9fbf18a051864d04e))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.14.0-dev.8/patches-1.14.0-dev.8.mpp",
   "signature_download_url": "",
-  "version": "1.14.0-dev.7"
+  "version": "1.14.0-dev.8"
 }
