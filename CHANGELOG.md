@@ -1,3 +1,9 @@
+## [1.17.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.1...v1.17.0-dev.2) (2026-12-31)
+
+### ✨ New Features
+
+* **Twitter:** Smooth show more ([5ce373d](https://github.com/richomeless/x-swipe-patch/commit/5ce373d8f58903d45f9541b958d8f9d1c52863e0))
+
 ## [1.17.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.16.0...v1.17.0-dev.1) (2026-12-31)
 
 ### ✨ New Features
