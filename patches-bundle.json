@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T05:13:57",
-  "description": "## [1.15.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.1...v1.15.0-dev.2) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** remove Frame drop diagnostics and restore Enable in timeline option ([c76db7c](https://github.com/richomeless/x-swipe-patch/commit/c76db7cd2493945dfab97cd010a74268d30f8431))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.15.0-dev.2/patches-1.15.0-dev.2.mpp",
+  "created_at": "2026-12-31T05:23:49",
+  "description": "## [1.15.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.2...v1.15.0-dev.3) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** right-align timeline timestampLayoutId and remove leading dot ([3b46939](https://github.com/richomeless/x-swipe-patch/commit/3b46939f73d1a91f4624c6b5e3ebb227133c8134))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.15.0-dev.3/patches-1.15.0-dev.3.mpp",
   "signature_download_url": "",
-  "version": "1.15.0-dev.2"
+  "version": "1.15.0-dev.3"
 }
