@@ -6,7 +6,9 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Locale;
+import java.util.Collections;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Formats a post's exact time for the immersive video caption, Instagram style:
@@ -114,28 +116,38 @@ public final class VideoExactTime {
     }
 
     private static int pendingMaxWidth;
-    private static int lastHeaderWidth;
+    private static Object currentLambda;
+    private static final Map<Object, Integer> headerWidths =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     /** Called at the start of the header MeasurePolicy with bounded maxWidth (or 0). */
     public static void setPendingMaxWidth(int maxWidth) {
         pendingMaxWidth = maxWidth;
     }
 
-    /** Returns max(contentWidth, pendingMaxWidth) and records it for timestamp placement. */
-    public static int expandHeaderWidth(int contentWidth) {
+    /** Returns max(contentWidth, pendingMaxWidth) and stores it for this header lambda. */
+    public static int expandHeaderWidth(Object lambda, int contentWidth) {
         int maxW = pendingMaxWidth;
         int width = (maxW > contentWidth && maxW < (Integer.MAX_VALUE / 2)) ? maxW : contentWidth;
-        lastHeaderWidth = width;
+        if (lambda != null) {
+            headerWidths.put(lambda, width);
+        }
         return width;
+    }
+
+    /** Marks which header placement lambda is currently running invoke(). */
+    public static void setCurrentLambda(Object lambda) {
+        currentLambda = lambda;
     }
 
     /** Pins timestampLayoutId to the far right edge without overlapping the username. */
     public static int timestampX(int naturalX, int timestampWidth) {
-        int headerW = lastHeaderWidth;
-        int pinnedX = headerW - timestampWidth;
-        if (headerW <= 0) {
+        Object lam = currentLambda;
+        Integer headerW = lam != null ? headerWidths.get(lam) : null;
+        if (headerW == null || headerW <= 0) {
             return naturalX;
         }
+        int pinnedX = headerW - timestampWidth;
         return pinnedX > naturalX ? pinnedX : naturalX;
     }
 

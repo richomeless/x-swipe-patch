@@ -307,7 +307,7 @@ val videoExactTimePatch = bytecodePatch(
         if (mpMutableClass.methods.none { it.name == xsLayoutName }) {
             val lay = ImmutableMethod(mpClass, xsLayoutName, listOf(i1Type, "I", "I", "Ljava/util/Map;", "Lkotlin/jvm/functions/Function1;").map { ImmutableMethodParameter(it, null, null) }, f1Type, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(5, emptyList(), emptyList(), emptyList())).toMutable()
             lay.addInstructions(0, """
-                invoke-static { p1 }, $EXACT_TIME_CLASS->expandHeaderWidth(I)I
+                invoke-static { p4, p1 }, $EXACT_TIME_CLASS->expandHeaderWidth(Ljava/lang/Object;I)I
                 move-result p1
                 invoke-interface { p0, p1, p2, p3, p4 }, $i1Type->${u0Ref.name}(IILjava/util/Map;Lkotlin/jvm/functions/Function1;)$f1Type
                 move-result-object p0
@@ -352,6 +352,7 @@ val videoExactTimePatch = bytecodePatch(
         }
         val placeArgs = listOf(tsPlaceInsn.registerC, tsPlaceInsn.registerD, tsPlaceInsn.registerE, tsPlaceInsn.registerF, tsPlaceInsn.registerG).joinToString(", ") { "v$it" }
         invokeMethod.replaceInstruction(tsPlaceIdx, "invoke-static { $placeArgs }, $lambdaClass->$xsPlaceName($scopeType$placeableType${"IIF"})V")
+        invokeMethod.addInstructions(0, "invoke-static { p0 }, $EXACT_TIME_CLASS->setCurrentLambda(Ljava/lang/Object;)V")
 
         }
 
