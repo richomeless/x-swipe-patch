@@ -1,3 +1,9 @@
+## [1.15.0-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.14...v1.15.0-dev.15) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** keep Piko Settings and show the Extras drawer row ([a3a11b3](https://github.com/richomeless/x-swipe-patch/commit/a3a11b36d5252cc5a24993055644b4645e3c9f9a))
+
 ## [1.15.0-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.13...v1.15.0-dev.14) (2026-12-31)
 
 ### ✨ New Features
