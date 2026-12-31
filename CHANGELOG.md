@@ -1,3 +1,9 @@
+## [1.15.0-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.5...v1.15.0-dev.6) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** hook b2.k instead of b2.h for right-aligned timestamp ([e5d4fda](https://github.com/richomeless/x-swipe-patch/commit/e5d4fdaca8f773eff85a53c0537aee08123659cc))
+
 ## [1.15.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.4...v1.15.0-dev.5) (2026-12-31)
 
 ### 🐛 Bug Fixes
