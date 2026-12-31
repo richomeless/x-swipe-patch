@@ -122,8 +122,11 @@ public final class SmoothScroll {
 
     /** Pre-dispatch ACTION_DOWN: freeze any large visible list still settling. */
     public static void cancelSettleOnDown() {
+        long startNs = FrameDiag.enabled ? System.nanoTime() : 0L;
+        int listCount = 0;
         try {
             synchronized (lists) {
+                listCount = lists.size();
                 for (Object state : lists) {
                     try {
                         int[] r = readList(state);
@@ -146,6 +149,10 @@ public final class SmoothScroll {
                 }
             }
         } catch (Throwable ignored) {
+        } finally {
+            if (startNs != 0L) {
+                FrameDiag.recordSmoothCancel(System.nanoTime() - startNs, listCount);
+            }
         }
     }
 

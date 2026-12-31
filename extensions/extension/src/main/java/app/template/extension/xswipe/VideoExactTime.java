@@ -104,13 +104,17 @@ public final class VideoExactTime {
      * has no room for it and stock does not show it either.
      */
     public static String formatTimeline(Object instant) {
-        long epochMillis;
+        long startNs = FrameDiag.enabled ? System.nanoTime() : 0L;
         try {
-            epochMillis = toEpochMillis(instant);
+            long epochMillis = toEpochMillis(instant);
+            return formatTimeline(epochMillis, System.currentTimeMillis());
         } catch (Exception e) {
             return "";
+        } finally {
+            if (startNs != 0L) {
+                FrameDiag.recordExactTime(System.nanoTime() - startNs);
+            }
         }
-        return formatTimeline(epochMillis, System.currentTimeMillis());
     }
 
     static String formatTimeline(long epochMillis, long nowMillis) {
