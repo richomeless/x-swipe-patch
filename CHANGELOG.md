@@ -1,3 +1,13 @@
+## [1.15.0-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.13...v1.15.0-dev.14) (2026-12-31)
+
+### ✨ New Features
+
+* **Twitter:** Extras drawer entry, timeline switches and row icons ([b7cf287](https://github.com/richomeless/x-swipe-patch/commit/b7cf287b22cb0a61e7ccf30c9fb9768181de6cb0))
+
+### 🐛 Bug Fixes
+
+* **Twitter:** build the Extras drawer entry ([0448dc2](https://github.com/richomeless/x-swipe-patch/commit/0448dc29b8279234f067790bb3b18d3c90968b98))
+
 ## [1.15.0-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.12...v1.15.0-dev.13) (2026-12-31)
 
 ### 🐛 Bug Fixes
