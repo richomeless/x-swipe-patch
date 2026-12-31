@@ -1,5 +1,6 @@
 package app.template.extension.xswipe;
 
+import android.util.Log;
 import java.lang.reflect.Method;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -136,6 +137,7 @@ public final class VideoExactTime {
             return naturalX;
         }
         int pinnedX = headerW - timestampWidth;
+        Log.i("XTime", "maxW=" + pendingMaxWidth + " hdrW=" + headerW + " natX=" + naturalX + " tsW=" + timestampWidth + " pinX=" + pinnedX);
         return pinnedX > naturalX ? pinnedX : naturalX;
     }
 
