@@ -34,11 +34,14 @@ import java.util.WeakHashMap;
  * not-home and snapSpec returns the original spec. registerSnap therefore remembers
  * the behavior (keyed weakly) and the faster spec is applied retroactively to its
  * stored field c when the home state registers, with a last-chance retry at fling
- * time. Registration happens at the very start of the constructor, in the same
- * injected block right after snapSpec: an earlier version registered at the end of
- * the constructor and never recorded anything (the diag log showed pending=0 at
- * registration time), because the constructor body reuses the p1 register, so the
- * provider argument is gone by return-void.
+ * time. Registration runs just before the constructor's return-void, reading the
+ * provider back from field a: it cannot run at the start of the constructor next
+ * to snapSpec, because `this` is still uninitialized before the super call and
+ * passing it to a static method fails ART verification (VerifyError, device
+ * 2026-12-31); and it cannot take the provider as an argument at the end, because
+ * the constructor body reuses that register (sget-object, offset 9 in both X
+ * versions — the diag version's end-of-constructor registration recorded nothing,
+ * pending=0). Field a is stored from the provider at offset 3, so it is intact.
  */
 public final class PagerSpeed {
     /** 4x stiffness = about half the settling time for a spring. Tune here. */
@@ -65,14 +68,18 @@ public final class PagerSpeed {
     }
 
     /**
-     * Start of the SnapFlingBehavior constructor, immediately after snapSpec ran.
-     * If the state is already known home, snapSpec just sped the spec up, so mark the
-     * behavior applied and never touch its stored field (that would multiply the
+     * End of the SnapFlingBehavior constructor, just before return-void, when
+     * `this` is fully constructed. The provider is read back from field a (the
+     * constructor argument register has been reused by then). If the state is
+     * already known home, snapSpec just sped the spec up, so mark the behavior
+     * applied and never touch its stored field (that would multiply the
      * stiffness a second time). Otherwise remember it for retroactive application.
      */
-    public static void registerSnap(Object behavior, Object provider) {
+    public static void registerSnap(Object behavior) {
         try {
-            Object state = providerState(provider);
+            Field a = behavior.getClass().getDeclaredField("a");
+            a.setAccessible(true);
+            Object state = providerState(a.get(behavior));
             if (state == null) return;
             if (SmoothScroll.isHomePager(state)) {
                 applied.put(behavior, Boolean.TRUE);
