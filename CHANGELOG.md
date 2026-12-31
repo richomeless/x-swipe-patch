@@ -1,3 +1,9 @@
+## [1.14.0-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.13...v1.14.0-dev.14) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* Exact post time hooks the short formatter ([118a0cd](https://github.com/richomeless/x-swipe-patch/commit/118a0cd76285d351e8f596ae15015adbe8946dbc))
+
 ## [1.14.0-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.12...v1.14.0-dev.13) (2026-12-31)
 
 ### 🐛 Bug Fixes
