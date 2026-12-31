@@ -17,8 +17,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
  * Exact post time in the timeline header and the immersive video caption
- * (right-align RTL text and always show the date there). Two gear options,
- * both on by default, switch each surface at patch time.
+ * (right-align RTL text and always show the date there). A gear option
+ * switches the video surface at patch time; the timeline surface is
+ * always on (see execute).
  *
  * Verified in X 12.53.0-prod.01 and 12.54.3-prod.01 (classes3.dex in both).
  * The author+caption column is com.x.video.tab.l5.j in 12.53 and
@@ -132,95 +133,73 @@ val videoExactTimePatch = bytecodePatch(
         title = "Enable in video",
         description = "Show the exact time under the caption in the video viewer.",
     )
-    val enableInTimeline by booleanOption(
-        key = "enableInTimelineV2",
-        default = true,
-        title = "Enable in timeline",
-        description = "Show hours and minutes (5h 23m) in the timeline post header.",
-    )
 
     execute {
-        if (enableInTimeline != false) {
-            // Timeline post header: the user row composable
-            // (com.x.ui.common.user.r1.b in both versions, 19 parameters
-            // with the post Instant at index 4 and the Composer at 15)
-            // formats the header time with the short relative formatter
-            // (Instant, Resources, clock) -> String (utils/w2.j in 12.54,
-            // utils/r2.j in 12.53), remembered per Instant. It is the only
-            // such call in that method, and no other method in the user
-            // package matches the shape, so shape alone is the fingerprint;
-            // class and method names are never used. Replacing the call
-            // with the extension formatter changes only the string: the
-            // following move-result-object already expects a String, so
-            // no check-cast is needed. Quoted posts use the same row, so
-            // they get the exact time too.
-            val headerMatches = mutableListOf<Triple<String, String, List<String>>>()
-            classDefForEach { classDef ->
-                if (!classDef.type.startsWith("Lcom/x/ui/common/user/")) {
-                    return@classDefForEach
-                }
-                for (method in classDef.methods) {
-                    val parameters = method.parameterTypes.map { it.toString() }
-                    if (method.returnType.toString() != "V" ||
-                        parameters.size != 19 ||
-                        parameters[4] != INSTANT_TYPE ||
-                        parameters[15] != COMPOSER_TYPE
-                    ) {
-                        continue
-                    }
-                    val formatterCalls = method.implementation?.instructions
-                        ?.count { instruction ->
-                            val reference = (instruction as? ReferenceInstruction)
-                                ?.reference as? MethodReference ?: return@count false
-                            val callParameters =
-                                reference.parameterTypes.map { it.toString() }
-                            reference.returnType.toString() == "Ljava/lang/String;" &&
-                                callParameters == listOf(
-                                    INSTANT_TYPE,
-                                    "Landroid/content/res/Resources;",
-                                    "Lcom/x/clock/c;"
-                                )
-                        } ?: 0
-                    if (formatterCalls == 1) {
-                        headerMatches += Triple(classDef.type, method.name, parameters)
-                    }
-                }
-            }
-            check(headerMatches.size == 1) {
-                "Exact post time: expected one timeline header, found ${headerMatches.size}"
-            }
-            val (headerClass, headerName, headerParameters) = headerMatches.single()
-            val header = mutableClassDefBy(headerClass).methods.single { method ->
-                method.name == headerName &&
-                    method.parameterTypes.map { it.toString() } == headerParameters
-            }
-            val headerCode = header.implementation!!.instructions.toList()
-            val headerFormatterCall = headerCode.indexOfFirst { instruction ->
-                val reference = (instruction as? ReferenceInstruction)?.reference
-                    as? MethodReference ?: return@indexOfFirst false
-                reference.returnType.toString() == "Ljava/lang/String;" &&
-                    reference.parameterTypes.map { it.toString() } == listOf(
+        // Timeline: hook the short relative formatter itself
+        // (utils/w2.j in 12.54, utils/r2.j in 12.53), not one call site.
+        // The header-call-site version reported success on device yet the
+        // header kept showing stock "3h" through dev.13, so the surface
+        // that actually renders the header time is not (only) that call.
+        // The formatter body is the single choke point every short
+        // relative time goes through, header and quoted post included.
+        // Fingerprint by shape + body: (Instant, Resources, clock) ->
+        // String with exactly four getQuantityString calls (seconds,
+        // minutes, hours, days) and a call to the 4-arg date formatter
+        // for the >= 7 days branch. Its siblings with the same signature
+        // have one (k) and two (l) quantity calls, so this is unique in
+        // both versions. No gear option gates this: a saved option value
+        // silently disabling the surface is exactly what burned dev.9-13.
+        val formatterMatches = mutableListOf<Triple<String, String, List<String>>>()
+        classDefForEach { classDef ->
+            for (method in classDef.methods) {
+                val parameters = method.parameterTypes.map { it.toString() }
+                if (method.returnType.toString() != "Ljava/lang/String;" ||
+                    parameters != listOf(
                         INSTANT_TYPE,
                         "Landroid/content/res/Resources;",
                         "Lcom/x/clock/c;"
                     )
-            }
-            check(headerFormatterCall >= 0) {
-                "Exact post time: timeline header formatter call not found"
-            }
-            val headerInstantRegister =
-                (headerCode[headerFormatterCall] as FiveRegisterInstruction).registerC
-            header.replaceInstruction(
-                headerFormatterCall,
-                if (headerInstantRegister <= 15) {
-                    "invoke-static { v$headerInstantRegister }, " +
-                        "$EXACT_TIME_CLASS->formatTimeline(Ljava/lang/Object;)Ljava/lang/String;"
-                } else {
-                    "invoke-static/range { v$headerInstantRegister .. v$headerInstantRegister }, " +
-                        "$EXACT_TIME_CLASS->formatTimeline(Ljava/lang/Object;)Ljava/lang/String;"
+                ) {
+                    continue
                 }
-            )
+                val references = method.implementation?.instructions
+                    ?.mapNotNull { instruction ->
+                        (instruction as? ReferenceInstruction)?.reference
+                            as? MethodReference
+                    }.orEmpty()
+                val quantityCalls = references.count { it.name == "getQuantityString" }
+                val dateCalls = references.count { reference ->
+                    reference.returnType.toString() == "Ljava/lang/String;" &&
+                        reference.parameterTypes.map { it.toString() } == listOf(
+                            INSTANT_TYPE,
+                            "Landroid/content/res/Resources;",
+                            "Lcom/x/clock/c;",
+                            "Z"
+                        )
+                }
+                if (quantityCalls == 4 && dateCalls == 1) {
+                    formatterMatches += Triple(classDef.type, method.name, parameters)
+                }
+            }
         }
+        check(formatterMatches.size == 1) {
+            "Exact post time: expected one short formatter, found ${formatterMatches.size}"
+        }
+        val (formatterClass, formatterName, formatterParameters) =
+            formatterMatches.single()
+        val formatter = mutableClassDefBy(formatterClass).methods.single { method ->
+            method.name == formatterName &&
+                method.parameterTypes.map { it.toString() } == formatterParameters
+        }
+        // p0 is the Instant; p1 (Resources) is dead scratch once we return.
+        formatter.addInstructions(
+            0,
+            """
+                invoke-static { p0 }, $EXACT_TIME_CLASS->formatTimeline(Ljava/lang/Object;)Ljava/lang/String;
+                move-result-object p1
+                return-object p1
+            """
+        )
 
         if (enableInVideo == false) return@execute
 
