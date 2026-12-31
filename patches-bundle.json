@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T13:26:28",
-  "description": "## [1.15.0-dev.18](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.17...v1.15.0-dev.18) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* Exact post time restore full extension ([ba3d24d](https://github.com/richomeless/x-swipe-patch/commit/ba3d24d5155c6491fdb74ba553e1d8290f3df14c))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.15.0-dev.18/patches-1.15.0-dev.18.mpp",
+  "created_at": "2026-12-31T15:29:30",
+  "description": "## [1.16.0](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0...v1.16.0) (2026-12-31)\n\n### ✨ New Features\n\n* Exact post time pinned right with small second unit, video drops seconds (v1.15.0-dev.3 to v1.15.0-dev.13, v1.15.0-dev.17 to v1.15.0-dev.18) ([a3c8b56](https://github.com/richomeless/x-swipe-patch/commit/a3c8b5667f5d9f789c1e365d08e0d3af5d38c486))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.16.0/patches-1.16.0.mpp",
   "signature_download_url": "",
-  "version": "1.15.0-dev.18"
+  "version": "1.16.0"
 }
