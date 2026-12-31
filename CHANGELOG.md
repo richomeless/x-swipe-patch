@@ -1,3 +1,9 @@
+## [1.15.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.4...v1.15.0-dev.5) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** restore dot prefix and log all header align stages ([be6adea](https://github.com/richomeless/x-swipe-patch/commit/be6adea1a2746adec3083fff2464622722b7b6fb))
+
 ## [1.15.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.3...v1.15.0-dev.4) (2026-12-31)
 
 ### 🐛 Bug Fixes
