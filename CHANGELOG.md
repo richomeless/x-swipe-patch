@@ -1,3 +1,9 @@
+## [1.15.0](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0...v1.15.0) (2026-12-31)
+
+### ✨ New Features
+
+* Extras drawer entry with timeline switches (v1.15.0-dev.14 to v1.15.0-dev.16) ([bbb07b7](https://github.com/richomeless/x-swipe-patch/commit/bbb07b784e5f802f65011efda9a2bc23367a1adb))
+
 ## [1.14.0](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3...v1.14.0) (2026-12-31)
 
 ### ✨ New Features
