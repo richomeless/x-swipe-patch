@@ -244,7 +244,7 @@ val videoExactTimePatch = bytecodePatch(
             ref?.string == "· "
         } ?: error("Exact post time: '· ' prefix not found in $tsClass->$tsName")
         val dotReg = (tsCode[dotIdx] as OneRegisterInstruction).registerA
-        tsMethod.replaceInstruction(dotIdx, "const-string v$dotReg, \"\"")
+        // Keep "· " prefix attached to the left of the timestamp.
 
         // 2. Find header MeasurePolicy (r0.a / q0.a).
         val mpMatches = mutableListOf<Triple<String, String, List<String>>>()

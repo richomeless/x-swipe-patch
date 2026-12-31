@@ -116,10 +116,12 @@ public final class VideoExactTime {
 
     private static int pendingMaxWidth;
     private static int lastHeaderWidth;
+    private static int logCapW, logCapE, logCapT;
 
     /** Called at the start of the header MeasurePolicy with bounded maxWidth (or 0). */
     public static void setPendingMaxWidth(int maxWidth) {
         pendingMaxWidth = maxWidth;
+        if (logCapW++ < 15) Log.i("XTime", "CAP maxW=" + maxWidth);
     }
 
     /** Returns max(contentWidth, pendingMaxWidth) and records it for timestamp placement. */
@@ -127,17 +129,18 @@ public final class VideoExactTime {
         int maxW = pendingMaxWidth;
         int width = (maxW > contentWidth && maxW < (Integer.MAX_VALUE / 2)) ? maxW : contentWidth;
         lastHeaderWidth = width;
+        if (logCapE++ < 15) Log.i("XTime", "EXP maxW=" + maxW + " cntW=" + contentWidth + " out=" + width);
         return width;
     }
 
     /** Pins timestampLayoutId to the far right edge without overlapping the username. */
     public static int timestampX(int naturalX, int timestampWidth) {
         int headerW = lastHeaderWidth;
+        int pinnedX = headerW - timestampWidth;
+        if (logCapT++ < 15) Log.i("XTime", "PLC hdrW=" + headerW + " natX=" + naturalX + " tsW=" + timestampWidth + " pinX=" + pinnedX);
         if (headerW <= 0) {
             return naturalX;
         }
-        int pinnedX = headerW - timestampWidth;
-        Log.i("XTime", "maxW=" + pendingMaxWidth + " hdrW=" + headerW + " natX=" + naturalX + " tsW=" + timestampWidth + " pinX=" + pinnedX);
         return pinnedX > naturalX ? pinnedX : naturalX;
     }
 
