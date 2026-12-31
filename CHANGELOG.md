@@ -1,3 +1,9 @@
+## [1.14.0-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.14...v1.14.0-dev.15) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** fix scroll proxy stacking and cache reflection/date formatters ([58610c0](https://github.com/richomeless/x-swipe-patch/commit/58610c06fb9141cb7c255d77d21c4e8e6009bc96))
+
 ## [1.14.0-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.13...v1.14.0-dev.14) (2026-12-31)
 
 ### 🐛 Bug Fixes
