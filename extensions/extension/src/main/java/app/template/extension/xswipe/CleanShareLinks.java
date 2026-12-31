@@ -26,4 +26,19 @@ public final class CleanShareLinks {
     public static boolean isDisabled(String key) {
         return ATTRIBUTION_KEY.equals(key);
     }
+
+    /**
+     * Drop-in replacement for X's four-part string concat at the one call
+     * site that appends the share-source code ("?" or "&", then "s=", then
+     * the destination code) to a copied or shared link. Same signature as
+     * the concat it replaces, so the method keeps its exact shape - one
+     * return, same instruction sequence - and other bundles that
+     * fingerprint that shape (Piko's custom sharing domain rewrites the
+     * returned URL) still match and still run on the result. Only the
+     * link itself survives; the separator, "s=" and code are discarded.
+     */
+    public static String withoutSourceCode(
+            String link, String separator, String sourceKey, String code) {
+        return link;
+    }
 }
