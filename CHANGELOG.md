@@ -1,56 +1,406 @@
-## [1.16.0](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0...v1.16.0) (2026-12-31)
+## [1.15.0-dev.18](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.17...v1.15.0-dev.18) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* Exact post time restore full extension ([ba3d24d](https://github.com/richomeless/x-swipe-patch/commit/ba3d24d5155c6491fdb74ba553e1d8290f3df14c))
+
+## [1.15.0-dev.17](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.16...v1.15.0-dev.17) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* Exact post time drops seconds in video ([58daef2](https://github.com/richomeless/x-swipe-patch/commit/58daef2e94a180ca8bf7a998e0b2cfbd9b2bb47f))
+
+## [1.15.0-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.15...v1.15.0-dev.16) (2026-12-31)
 
 ### ✨ New Features
 
-* Exact post time pinned right with small second unit, video drops seconds (v1.15.0-dev.3 to v1.15.0-dev.13, v1.15.0-dev.17 to v1.15.0-dev.18) ([a3c8b56](https://github.com/richomeless/x-swipe-patch/commit/a3c8b5667f5d9f789c1e365d08e0d3af5d38c486))
+* **Twitter:** Extras footer, App icon row icon and restart button ([a5fca36](https://github.com/richomeless/x-swipe-patch/commit/a5fca36ec562ca8a15389b639d7ecc0854dc306f))
 
-## [1.15.0](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0...v1.15.0) (2026-12-31)
+## [1.15.0-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.14...v1.15.0-dev.15) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** keep Piko Settings and show the Extras drawer row ([a3a11b3](https://github.com/richomeless/x-swipe-patch/commit/a3a11b36d5252cc5a24993055644b4645e3c9f9a))
+
+## [1.15.0-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.13...v1.15.0-dev.14) (2026-12-31)
 
 ### ✨ New Features
 
-* Extras drawer entry with timeline switches (v1.15.0-dev.14 to v1.15.0-dev.16) ([bbb07b7](https://github.com/richomeless/x-swipe-patch/commit/bbb07b784e5f802f65011efda9a2bc23367a1adb))
+* **Twitter:** Extras drawer entry, timeline switches and row icons ([b7cf287](https://github.com/richomeless/x-swipe-patch/commit/b7cf287b22cb0a61e7ccf30c9fb9768181de6cb0))
 
-## [1.14.0](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3...v1.14.0) (2026-12-31)
+### 🐛 Bug Fixes
+
+* **Twitter:** build the Extras drawer entry ([0448dc2](https://github.com/richomeless/x-swipe-patch/commit/0448dc29b8279234f067790bb3b18d3c90968b98))
+
+## [1.15.0-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.12...v1.15.0-dev.13) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** no zero part in the header time ([b5e297e](https://github.com/richomeless/x-swipe-patch/commit/b5e297e1d53a20731caace636344357702f833d3))
+
+## [1.15.0-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.11...v1.15.0-dev.12) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** small second unit for days in the header time ([cf6ec55](https://github.com/richomeless/x-swipe-patch/commit/cf6ec555f8e8a3ec80f5cb086fad39dd56ae8958))
+
+## [1.15.0-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.10...v1.15.0-dev.11) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** remove the dot before the header time ([5778007](https://github.com/richomeless/x-swipe-patch/commit/5778007efd1ff779a82fd24ebeb028cd308f12cd))
+
+## [1.15.0-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.9...v1.15.0-dev.10) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** smaller, lighter minutes in the header time ([8438e99](https://github.com/richomeless/x-swipe-patch/commit/8438e99eccba86b093c0e7686393a51f3468f948))
+
+## [1.15.0-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.8...v1.15.0-dev.9) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** revert smaller minutes, fixes startup crash ([7a32c26](https://github.com/richomeless/x-swipe-patch/commit/7a32c26611b3eaf1d3f7dc7b88c5693242f41b6e))
+
+## [1.15.0-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.7...v1.15.0-dev.8) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** smaller, lighter minutes in the header time ([53dc8e9](https://github.com/richomeless/x-swipe-patch/commit/53dc8e956596319e75b829af3f8e5d9ab3a3692d))
+
+## [1.15.0-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.6...v1.15.0-dev.7) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** store header width per lambda so right-aligned time never shifts ([78a2e0f](https://github.com/richomeless/x-swipe-patch/commit/78a2e0fe993365a5dd3aca0925f175522d4f71d6))
+
+## [1.15.0-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.5...v1.15.0-dev.6) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** hook b2.k instead of b2.h for right-aligned timestamp ([e5d4fda](https://github.com/richomeless/x-swipe-patch/commit/e5d4fdaca8f773eff85a53c0537aee08123659cc))
+
+## [1.15.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.4...v1.15.0-dev.5) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** restore dot prefix and log all header align stages ([be6adea](https://github.com/richomeless/x-swipe-patch/commit/be6adea1a2746adec3083fff2464622722b7b6fb))
+
+## [1.15.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.3...v1.15.0-dev.4) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** log header width alignment numbers temporarily ([de881f5](https://github.com/richomeless/x-swipe-patch/commit/de881f56be44774b1e2d105b9d21862ab88b8e5b))
+
+## [1.15.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.2...v1.15.0-dev.3) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** right-align timeline timestampLayoutId and remove leading dot ([3b46939](https://github.com/richomeless/x-swipe-patch/commit/3b46939f73d1a91f4624c6b5e3ebb227133c8134))
+
+## [1.15.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.1...v1.15.0-dev.2) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** remove Frame drop diagnostics and restore Enable in timeline option ([c76db7c](https://github.com/richomeless/x-swipe-patch/commit/c76db7cd2493945dfab97cd010a74268d30f8431))
+
+## [1.15.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0...v1.15.0-dev.1) (2026-12-31)
 
 ### ✨ New Features
 
-* **Twitter:** Clean share links — cleans share links and coexists with Piko custom sharing domain ([316fd57](https://github.com/richomeless/x-swipe-patch/commit/316fd5799e09c0487b1fa3550afce61ee143b3ad))
-* **Twitter:** Exact post time — shows exact relative and absolute time on videos and expanded unit times in timeline (enabled by default) ([f8be3dc](https://github.com/richomeless/x-swipe-patch/commit/f8be3dc5261db9e7a135bf33ef90f60766c87380))
-* **Twitter:** Hide bars in landscape fullscreen ([e9126ad](https://github.com/richomeless/x-swipe-patch/commit/e9126ada88c4b51dc6ca7ce0725a4f2a21743ff9))
-* **Twitter:** Quiet Space, video unmuted — lowers Spaces volume while videos play (enabled by default) ([24d4088](https://github.com/richomeless/x-swipe-patch/commit/24d4088dd9f5c15583b7b5529b9df9232480c7d1))
-* **Twitter:** Smooth scrolling — stops timeline scrolls from being swallowed while settling and speeds up For You / Following tab transitions ([a095bb2](https://github.com/richomeless/x-swipe-patch/commit/a095bb29d15a5c1c70b42937f2422610a1bbd559))
+* Clean share links ([17fdbf5](https://github.com/richomeless/x-swipe-patch/commit/17fdbf52878ecd5b49dd3fe9fbf18a051864d04e))
+* Exact post time in timeline with options ([fba0967](https://github.com/richomeless/x-swipe-patch/commit/fba09671db87406e94ec5420fa28c07eff20a897))
+* Quiet Space, video unmuted ([b81a2b3](https://github.com/richomeless/x-swipe-patch/commit/b81a2b35a3d44cd38ab77ca7931890b1be28fe8f))
+* Smooth scrolling ([fac66d5](https://github.com/richomeless/x-swipe-patch/commit/fac66d5f25878e3c1127425b13341e5e7949f3a9))
+* **Twitter:** Nearly horizontal swipe switches home timelines ([23f01c9](https://github.com/richomeless/x-swipe-patch/commit/23f01c9c721242e596769d2cf9e3884d74b68304))
+* Video exact time patch ([f4b4482](https://github.com/richomeless/x-swipe-patch/commit/f4b4482f5bbf8b42da2b0fb536b3856002564a32))
 
 ### 🐛 Bug Fixes
 
-* **Twitter:** Fix compile error in Speaker avatar pulse ([2f8093c](https://github.com/richomeless/x-swipe-patch/commit/2f8093ccf7c9e9b8f6fe278633c044248184b010))
-* **Twitter:** Glass keys no longer clash with other patch bundles ([b138835](https://github.com/richomeless/x-swipe-patch/commit/b1388351154950d789cf6e1043a2ebb2bc5153be))
-* **Twitter:** Home timeline swipe switches smoothly with full-gesture angle tracking and no midway sticking ([d768373](https://github.com/richomeless/x-swipe-patch/commit/d768373b8f9a15038f88466eee92ec80ddd4b729))
-* **Twitter:** Organize patch sections (Xperimental, Spaces) and update patch titles ([11a98d0](https://github.com/richomeless/x-swipe-patch/commit/11a98d0112a19362df1809761774c0be8ef1f3bf))
-* **Twitter:** Smooth video seek bar — reduces jitter, resets on new video, and enlarges touch target upward ([fde47de](https://github.com/richomeless/x-swipe-patch/commit/fde47de4dd95765bc0cb5daba72d5a3b271bf7c2))
-* **Twitter:** Support X 12.54.3 alongside 12.53 ([472573d](https://github.com/richomeless/x-swipe-patch/commit/472573dd7f39617c3894cb7795f1a1c4b8d03a89))
+* Background audio fades moves to Xperimental ([dce483a](https://github.com/richomeless/x-swipe-patch/commit/dce483a1e219875911e70579a62d8f1a1d099fbc))
+* Bigger seek bar touch area upward ([9546c1d](https://github.com/richomeless/x-swipe-patch/commit/9546c1d7ec0b4d51ac0b7d44fd618f0e66a2bbcc))
+* clean share links coexists with Piko custom sharing domain ([06e9018](https://github.com/richomeless/x-swipe-patch/commit/06e9018f24f6ad4d83f0e4862f62a049d0148062))
+* Compile error in Speaker avatar pulse ([a32f36c](https://github.com/richomeless/x-swipe-patch/commit/a32f36c789827829a268e1e436f52d5998771ad7))
+* Duck Spaces for video patch in Experimental section ([730f6c0](https://github.com/richomeless/x-swipe-patch/commit/730f6c0e9d7441343627e284fd08fe0fedc29ad5))
+* Duck Spaces moves to Spaces section, drop Experimental from descriptions ([3ea7708](https://github.com/richomeless/x-swipe-patch/commit/3ea77080e950c0ffae3cc343e7b865009ca577e4))
+* Duck Spaces to 10% instead of 20% while a video plays ([ab3eb0d](https://github.com/richomeless/x-swipe-patch/commit/ab3eb0d0572cc81c950d53d761849fc4e9191127))
+* Duck Spaces to 10% instead of 20% while a video plays ([51a261c](https://github.com/richomeless/x-swipe-patch/commit/51a261c0180e23d8f1f1fecfcd62aa1a1cd78812))
+* Exact post time hooks the short formatter ([118a0cd](https://github.com/richomeless/x-swipe-patch/commit/118a0cd76285d351e8f596ae15015adbe8946dbc))
+* Exact post time options default on ([300672b](https://github.com/richomeless/x-swipe-patch/commit/300672bec9d66880fa8c7a6e5a3f3d032a3f63f4))
+* Glass keys no longer clash with other patch bundles ([19510b6](https://github.com/richomeless/x-swipe-patch/commit/19510b6ca326708c98b501f108f73e8dab4c817a))
+* Hide bars in landscape fullscreen and smooth seek bar jitter ([449889d](https://github.com/richomeless/x-swipe-patch/commit/449889df1e53433cbd422f96d65ebe063798769d))
+* Hide bars in landscape fullscreen and smooth seek bar jitter ([528e835](https://github.com/richomeless/x-swipe-patch/commit/528e835ae751e9dbbd8b0277ef2bfe6be1123883))
+* Home timeline swipe no longer sticks midway ([b4d6095](https://github.com/richomeless/x-swipe-patch/commit/b4d609529baa9a812f127717f7f2fb130f8592f5))
+* Quiet Space while video plays on by default ([3c7ff79](https://github.com/richomeless/x-swipe-patch/commit/3c7ff7911f5dc4536734bd0ba88f86e1e618fa5b))
+* Remove See-through Spaces patch ([a10e190](https://github.com/richomeless/x-swipe-patch/commit/a10e190b3197c449f0695ff884b91621feaf7a3c))
+* Remove See-through Spaces patch ([df5cbd5](https://github.com/richomeless/x-swipe-patch/commit/df5cbd52c9a808b094446772a96bacc09680d986))
+* Rename Duck other audio to Background audio fades ([bc23f98](https://github.com/richomeless/x-swipe-patch/commit/bc23f980519371c99cd4a7ab637f0dc746da13ce))
+* Rename Duck Spaces for video to Quiet Space while video plays ([910e62a](https://github.com/richomeless/x-swipe-patch/commit/910e62aace820d4fb9e8a2d5e07da5c6158fb682))
+* Rename Experimental section to Xperimental so it sorts last ([6d721c5](https://github.com/richomeless/x-swipe-patch/commit/6d721c586f18ec06af85b1f37b9d034d49fcb554))
+* See-through Spaces darker like header and lighter blur ([24a956d](https://github.com/richomeless/x-swipe-patch/commit/24a956d97cc4185d1e1723e1c79eacb4b7b2524e))
+* See-through Spaces patch in Xperimental section ([ed87acf](https://github.com/richomeless/x-swipe-patch/commit/ed87acfd933c2c2ebc9da6e8580ac98a14bf4662))
+* See-through Spaces patch in Xperimental section ([fb3ff66](https://github.com/richomeless/x-swipe-patch/commit/fb3ff6644c9683ae2b366bdcb5d4ae4220a34ab4))
+* Seek bar resets on new video instead of staying mid-position ([dd95495](https://github.com/richomeless/x-swipe-patch/commit/dd954954f0cd7c8388e3cba212de91bbac69ce0a))
+* Smaller exact time text, relative line first ([2323332](https://github.com/richomeless/x-swipe-patch/commit/2323332ca084913e2c4374f9e9b2ecb56aadf636))
+* Smooth scrolling crash ([10236ce](https://github.com/richomeless/x-swipe-patch/commit/10236ce89e59a3d11159c12df77cdd7841b0a312))
+* Support X 12.54.3 alongside 12.53 ([1901723](https://github.com/richomeless/x-swipe-patch/commit/19017238d9510726749bd97ac09cbbaf6f91fa54))
+* Support X 12.54.3 alongside 12.53 ([206048a](https://github.com/richomeless/x-swipe-patch/commit/206048a5fe75e701a62d245c4d953a74b6d774af))
+* **Twitter:** add opt-in Frame drop diagnostics patch ([e8dbfa0](https://github.com/richomeless/x-swipe-patch/commit/e8dbfa0ed3fcd25b99c9117c8d9e84044311946c))
+* **Twitter:** Duck Spaces for video patch in Experimental section ([babe3f5](https://github.com/richomeless/x-swipe-patch/commit/babe3f51578528020799612ea07b53e6e920bef0))
+* **Twitter:** Exact post time options reset ([92a38bb](https://github.com/richomeless/x-swipe-patch/commit/92a38bbf981eb135182782c706cc3a90521caa38))
+* **Twitter:** fix scroll proxy stacking and cache reflection/date formatters ([58610c0](https://github.com/richomeless/x-swipe-patch/commit/58610c06fb9141cb7c255d77d21c4e8e6009bc96))
+* **Twitter:** Keep watching swipe angle for the whole gesture ([6494fa8](https://github.com/richomeless/x-swipe-patch/commit/6494fa8f6a26dbca7f690afd3b7afb9b5bdda598))
+* **Twitter:** lighter See-through Spaces blur ([4d5ca6e](https://github.com/richomeless/x-swipe-patch/commit/4d5ca6e025df2ca45e1c58cc73bf52677f63e8e8))
+* **Twitter:** log See-through Spaces rebuilds ([cbad555](https://github.com/richomeless/x-swipe-patch/commit/cbad5557f76fdfbdbb22366d62ff07e2c135c5c8))
+* **Twitter:** Nearly horizontal swipe switches home timelines ([41924a7](https://github.com/richomeless/x-swipe-patch/commit/41924a7fff0851b646246f7a8ed397ae484dc8bc))
+* **Twitter:** remove See-through Spaces debug log ([e0ab730](https://github.com/richomeless/x-swipe-patch/commit/e0ab73037e46b9fd7ee15a6c5b7811c47832dfe5))
+* **Twitter:** right-align timeline post time and shrink minutes to 12sp ([acfa36e](https://github.com/richomeless/x-swipe-patch/commit/acfa36e9a235fd539632bf85e724de9e30e7ff8a))
+* **Twitter:** Smooth scrolling transition stiffness ([9c69b63](https://github.com/richomeless/x-swipe-patch/commit/9c69b63a32b0a56ee12c87c3583596486374d739))
+* **Twitter:** sync v1.14.0 release history into dev for 1.14.1-dev.1 ([72ed3e1](https://github.com/richomeless/x-swipe-patch/commit/72ed3e1c70ab370d0b98931b2904762b34a7620a))
+* Video exact time crash on 12.54 ([b60bb14](https://github.com/richomeless/x-swipe-patch/commit/b60bb143e664132b285f066f63884073f6a36c79))
+* Video exact time font size literal ([3de31a5](https://github.com/richomeless/x-swipe-patch/commit/3de31a5c8f2139c97f1903c2d53715b4e52741cc))
+* Video exact time one line until expanded ([38d352d](https://github.com/richomeless/x-swipe-patch/commit/38d352d1e14b2cae1353cbaa5162324fdb5c192a))
 
-## [1.13.3](https://github.com/richomeless/x-swipe-patch/compare/v1.13.2...v1.13.3) (2026-12-31)
+## [1.14.0-dev.17](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.16...v1.14.0-dev.17) (2026-12-31)
 
 ### 🐛 Bug Fixes
 
-* **Twitter:** Smooth scrolling, Exact post time, Clean share links, Quiet Space, landscape bars, seek bar, X 12.54.3 support, and scroll performance fixes ([50f8e44](https://github.com/richomeless/x-swipe-patch/commit/50f8e442e9865af5c96ae11049e903619122a1d0))
+* **Twitter:** right-align timeline post time and shrink minutes to 12sp ([acfa36e](https://github.com/richomeless/x-swipe-patch/commit/acfa36e9a235fd539632bf85e724de9e30e7ff8a))
 
-## [1.13.2](https://github.com/richomeless/x-swipe-patch/compare/v1.13.1...v1.13.2) (2026-12-28)
-
-### 🐛 Bug Fixes
-
-* **Twitter:** Revert accidental dev merge from stable ([085fcf6](https://github.com/richomeless/x-swipe-patch/commit/085fcf6f2b259ad79a062e4627fe2e8287d74c7b))
-* **Twitter:** Revert accidental dev merge from stable ([4546fc4](https://github.com/richomeless/x-swipe-patch/commit/4546fc41ca7292ccd71fa1a791cc28347bffe454))
-* **Twitter:** Revert accidental dev merge from stable ([580cb35](https://github.com/richomeless/x-swipe-patch/commit/580cb35bc8cae360de3cc1523456078fd75dc4c6))
-* **Twitter:** Revert accidental dev merge from stable ([ceae2e5](https://github.com/richomeless/x-swipe-patch/commit/ceae2e5b8f0671f08f41b23bbab308008a1e454b))
-
-## [1.13.1](https://github.com/richomeless/x-swipe-patch/compare/v1.13.0...v1.13.1) (2026-12-28)
+## [1.14.0-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.15...v1.14.0-dev.16) (2026-12-31)
 
 ### 🐛 Bug Fixes
 
-* **Twitter:** Revert accidental dev merge from stable ([23fa224](https://github.com/richomeless/x-swipe-patch/commit/23fa22477a9c58ff4d254533188dd76da21e35a1))
+* **Twitter:** add opt-in Frame drop diagnostics patch ([e8dbfa0](https://github.com/richomeless/x-swipe-patch/commit/e8dbfa0ed3fcd25b99c9117c8d9e84044311946c))
 
-## [1.13.0](https://github.com/richomeless/x-swipe-patch/compare/v1.12.0...v1.13.0) (2026-12-28)
+## [1.14.0-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.14...v1.14.0-dev.15) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** fix scroll proxy stacking and cache reflection/date formatters ([58610c0](https://github.com/richomeless/x-swipe-patch/commit/58610c06fb9141cb7c255d77d21c4e8e6009bc96))
+
+## [1.14.0-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.13...v1.14.0-dev.14) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* Exact post time hooks the short formatter ([118a0cd](https://github.com/richomeless/x-swipe-patch/commit/118a0cd76285d351e8f596ae15015adbe8946dbc))
+
+## [1.14.0-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.12...v1.14.0-dev.13) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Exact post time options reset ([92a38bb](https://github.com/richomeless/x-swipe-patch/commit/92a38bbf981eb135182782c706cc3a90521caa38))
+* **Twitter:** Smooth scrolling transition stiffness ([9c69b63](https://github.com/richomeless/x-swipe-patch/commit/9c69b63a32b0a56ee12c87c3583596486374d739))
+
+## [1.14.0-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.11...v1.14.0-dev.12) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* Smooth scrolling crash ([10236ce](https://github.com/richomeless/x-swipe-patch/commit/10236ce89e59a3d11159c12df77cdd7841b0a312))
+
+## [1.14.0-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.10...v1.14.0-dev.11) (2026-12-31)
+
+### ✨ New Features
+
+* Smooth scrolling ([fac66d5](https://github.com/richomeless/x-swipe-patch/commit/fac66d5f25878e3c1127425b13341e5e7949f3a9))
+
+### 🐛 Bug Fixes
+
+* Exact post time options default on ([300672b](https://github.com/richomeless/x-swipe-patch/commit/300672bec9d66880fa8c7a6e5a3f3d032a3f63f4))
+
+## [1.14.0-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.9...v1.14.0-dev.10) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* clean share links coexists with Piko custom sharing domain ([06e9018](https://github.com/richomeless/x-swipe-patch/commit/06e9018f24f6ad4d83f0e4862f62a049d0148062))
+
+## [1.14.0-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.8...v1.14.0-dev.9) (2026-12-31)
+
+### ✨ New Features
+
+* Exact post time in timeline with options ([fba0967](https://github.com/richomeless/x-swipe-patch/commit/fba09671db87406e94ec5420fa28c07eff20a897))
+
+## [1.14.0-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.7...v1.14.0-dev.8) (2026-12-30)
+
+### ✨ New Features
+
+* Clean share links ([17fdbf5](https://github.com/richomeless/x-swipe-patch/commit/17fdbf52878ecd5b49dd3fe9fbf18a051864d04e))
+
+## [1.14.0-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.6...v1.14.0-dev.7) (2026-12-29)
+
+### ✨ New Features
+
+* Quiet Space, video unmuted ([b81a2b3](https://github.com/richomeless/x-swipe-patch/commit/b81a2b35a3d44cd38ab77ca7931890b1be28fe8f))
+
+### 🐛 Bug Fixes
+
+* Background audio fades moves to Xperimental ([dce483a](https://github.com/richomeless/x-swipe-patch/commit/dce483a1e219875911e70579a62d8f1a1d099fbc))
+* Bigger seek bar touch area upward ([9546c1d](https://github.com/richomeless/x-swipe-patch/commit/9546c1d7ec0b4d51ac0b7d44fd618f0e66a2bbcc))
+
+## [1.14.0-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.5...v1.14.0-dev.6) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Glass keys no longer clash with other patch bundles ([19510b6](https://github.com/richomeless/x-swipe-patch/commit/19510b6ca326708c98b501f108f73e8dab4c817a))
+
+## [1.14.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.4...v1.14.0-dev.5) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Video exact time font size literal ([3de31a5](https://github.com/richomeless/x-swipe-patch/commit/3de31a5c8f2139c97f1903c2d53715b4e52741cc))
+
+## [1.14.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.3...v1.14.0-dev.4) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Smaller exact time text, relative line first ([2323332](https://github.com/richomeless/x-swipe-patch/commit/2323332ca084913e2c4374f9e9b2ecb56aadf636))
+
+## [1.14.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.2...v1.14.0-dev.3) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Video exact time one line until expanded ([38d352d](https://github.com/richomeless/x-swipe-patch/commit/38d352d1e14b2cae1353cbaa5162324fdb5c192a))
+
+## [1.14.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.1...v1.14.0-dev.2) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Video exact time crash on 12.54 ([b60bb14](https://github.com/richomeless/x-swipe-patch/commit/b60bb143e664132b285f066f63884073f6a36c79))
+
+## [1.14.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.19...v1.14.0-dev.1) (2026-12-29)
+
+### ✨ New Features
+
+* Video exact time patch ([f4b4482](https://github.com/richomeless/x-swipe-patch/commit/f4b4482f5bbf8b42da2b0fb536b3856002564a32))
+
+## [1.13.3-dev.19](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.18...v1.13.3-dev.19) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Quiet Space while video plays on by default ([3c7ff79](https://github.com/richomeless/x-swipe-patch/commit/3c7ff7911f5dc4536734bd0ba88f86e1e618fa5b))
+
+## [1.13.3-dev.18](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.17...v1.13.3-dev.18) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Rename Duck other audio to Background audio fades ([bc23f98](https://github.com/richomeless/x-swipe-patch/commit/bc23f980519371c99cd4a7ab637f0dc746da13ce))
+* Rename Duck Spaces for video to Quiet Space while video plays ([910e62a](https://github.com/richomeless/x-swipe-patch/commit/910e62aace820d4fb9e8a2d5e07da5c6158fb682))
+
+## [1.13.3-dev.17](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.16...v1.13.3-dev.17) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Duck Spaces moves to Spaces section, drop Experimental from descriptions ([3ea7708](https://github.com/richomeless/x-swipe-patch/commit/3ea77080e950c0ffae3cc343e7b865009ca577e4))
+
+## [1.13.3-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.15...v1.13.3-dev.16) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Duck Spaces to 10% instead of 20% while a video plays ([ab3eb0d](https://github.com/richomeless/x-swipe-patch/commit/ab3eb0d0572cc81c950d53d761849fc4e9191127))
+* Duck Spaces to 10% instead of 20% while a video plays ([51a261c](https://github.com/richomeless/x-swipe-patch/commit/51a261c0180e23d8f1f1fecfcd62aa1a1cd78812))
+
+## [1.13.3-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.14...v1.13.3-dev.15) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Home timeline swipe no longer sticks midway ([b4d6095](https://github.com/richomeless/x-swipe-patch/commit/b4d609529baa9a812f127717f7f2fb130f8592f5))
+
+## [1.13.3-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.13...v1.13.3-dev.14) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Compile error in Speaker avatar pulse ([a32f36c](https://github.com/richomeless/x-swipe-patch/commit/a32f36c789827829a268e1e436f52d5998771ad7))
+* Support X 12.54.3 alongside 12.53 ([1901723](https://github.com/richomeless/x-swipe-patch/commit/19017238d9510726749bd97ac09cbbaf6f91fa54))
+* Support X 12.54.3 alongside 12.53 ([206048a](https://github.com/richomeless/x-swipe-patch/commit/206048a5fe75e701a62d245c4d953a74b6d774af))
+
+## [1.13.3-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.12...v1.13.3-dev.13) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* Remove See-through Spaces patch ([a10e190](https://github.com/richomeless/x-swipe-patch/commit/a10e190b3197c449f0695ff884b91621feaf7a3c))
+* Remove See-through Spaces patch ([df5cbd5](https://github.com/richomeless/x-swipe-patch/commit/df5cbd52c9a808b094446772a96bacc09680d986))
+
+## [1.13.3-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.11...v1.13.3-dev.12) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** remove See-through Spaces debug log ([e0ab730](https://github.com/richomeless/x-swipe-patch/commit/e0ab73037e46b9fd7ee15a6c5b7811c47832dfe5))
+
+## [1.13.3-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.10...v1.13.3-dev.11) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** log See-through Spaces rebuilds ([cbad555](https://github.com/richomeless/x-swipe-patch/commit/cbad5557f76fdfbdbb22366d62ff07e2c135c5c8))
+
+## [1.13.3-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.9...v1.13.3-dev.10) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** lighter See-through Spaces blur ([4d5ca6e](https://github.com/richomeless/x-swipe-patch/commit/4d5ca6e025df2ca45e1c58cc73bf52677f63e8e8))
+
+## [1.13.3-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.8...v1.13.3-dev.9) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* See-through Spaces darker like header and lighter blur ([24a956d](https://github.com/richomeless/x-swipe-patch/commit/24a956d97cc4185d1e1723e1c79eacb4b7b2524e))
+
+## [1.13.3-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.7...v1.13.3-dev.8) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* See-through Spaces patch in Xperimental section ([ed87acf](https://github.com/richomeless/x-swipe-patch/commit/ed87acfd933c2c2ebc9da6e8580ac98a14bf4662))
+* See-through Spaces patch in Xperimental section ([fb3ff66](https://github.com/richomeless/x-swipe-patch/commit/fb3ff6644c9683ae2b366bdcb5d4ae4220a34ab4))
+
+## [1.13.3-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.6...v1.13.3-dev.7) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* Seek bar resets on new video instead of staying mid-position ([dd95495](https://github.com/richomeless/x-swipe-patch/commit/dd954954f0cd7c8388e3cba212de91bbac69ce0a))
+
+## [1.13.3-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.5...v1.13.3-dev.6) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* Hide bars in landscape fullscreen and smooth seek bar jitter ([449889d](https://github.com/richomeless/x-swipe-patch/commit/449889df1e53433cbd422f96d65ebe063798769d))
+* Hide bars in landscape fullscreen and smooth seek bar jitter ([528e835](https://github.com/richomeless/x-swipe-patch/commit/528e835ae751e9dbbd8b0277ef2bfe6be1123883))
+
+## [1.13.3-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.4...v1.13.3-dev.5) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* Rename Experimental section to Xperimental so it sorts last ([6d721c5](https://github.com/richomeless/x-swipe-patch/commit/6d721c586f18ec06af85b1f37b9d034d49fcb554))
+
+## [1.13.3-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.3...v1.13.3-dev.4) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* Duck Spaces for video patch in Experimental section ([730f6c0](https://github.com/richomeless/x-swipe-patch/commit/730f6c0e9d7441343627e284fd08fe0fedc29ad5))
+
+## [1.13.3-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.2...v1.13.3-dev.3) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Duck Spaces for video patch in Experimental section ([babe3f5](https://github.com/richomeless/x-swipe-patch/commit/babe3f51578528020799612ea07b53e6e920bef0))
+
+## [1.13.3-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3-dev.1...v1.13.3-dev.2) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Keep watching swipe angle for the whole gesture ([6494fa8](https://github.com/richomeless/x-swipe-patch/commit/6494fa8f6a26dbca7f690afd3b7afb9b5bdda598))
+
+## [1.13.3-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.13.0-dev.2...v1.13.3-dev.1) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Nearly horizontal swipe switches home timelines ([41924a7](https://github.com/richomeless/x-swipe-patch/commit/41924a7fff0851b646246f7a8ed397ae484dc8bc))
+
+## [1.13.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-28)
+
+### ✨ New Features
+
+* **Twitter:** Nearly horizontal swipe switches home timelines ([23f01c9](https://github.com/richomeless/x-swipe-patch/commit/23f01c9c721242e596769d2cf9e3884d74b68304))
+
+## [1.13.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.12.0...v1.13.0-dev.1) (2026-12-28)
 
 ### ✨ New Features
 
