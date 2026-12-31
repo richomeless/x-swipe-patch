@@ -117,6 +117,30 @@ public final class VideoExactTime {
         }
     }
 
+    /**
+     * First visual part of a timeline timestamp (e.g. "6h" from "6h 33m",
+     * or the full string for single-unit ages and dates like "Dec 23").
+     */
+    public static String part1(String text) {
+        if (text == null || text.isEmpty() || !Character.isDigit(text.charAt(0))) {
+            return text == null ? "" : text;
+        }
+        int space = text.indexOf(' ');
+        return space > 0 ? text.substring(0, space) : text;
+    }
+
+    /**
+     * Second visual part of a two-unit timeline timestamp including its
+     * leading space (e.g. " 33m" from "6h 33m"), or "" when there is none.
+     */
+    public static String part2(String text) {
+        if (text == null || text.isEmpty() || !Character.isDigit(text.charAt(0))) {
+            return "";
+        }
+        int space = text.indexOf(' ');
+        return space > 0 ? text.substring(space) : "";
+    }
+
     static String formatTimeline(long epochMillis, long nowMillis) {
         long elapsedSeconds = (nowMillis - epochMillis) / 1000L;
         if (elapsedSeconds <= 0L) {
