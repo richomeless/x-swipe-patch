@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T05:23:49",
-  "description": "## [1.15.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.2...v1.15.0-dev.3) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** right-align timeline timestampLayoutId and remove leading dot ([3b46939](https://github.com/richomeless/x-swipe-patch/commit/3b46939f73d1a91f4624c6b5e3ebb227133c8134))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.15.0-dev.3/patches-1.15.0-dev.3.mpp",
+  "created_at": "2026-12-31T05:31:51",
+  "description": "## [1.15.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.3...v1.15.0-dev.4) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** log header width alignment numbers temporarily ([de881f5](https://github.com/richomeless/x-swipe-patch/commit/de881f56be44774b1e2d105b9d21862ab88b8e5b))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.15.0-dev.4/patches-1.15.0-dev.4.mpp",
   "signature_download_url": "",
-  "version": "1.15.0-dev.3"
+  "version": "1.15.0-dev.4"
 }
