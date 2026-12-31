@@ -1,3 +1,9 @@
+## [1.13.3](https://github.com/richomeless/x-swipe-patch/compare/v1.13.2...v1.13.3) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Smooth scrolling, Exact post time, Clean share links, Quiet Space, landscape bars, seek bar, X 12.54.3 support, and scroll performance fixes ([50f8e44](https://github.com/richomeless/x-swipe-patch/commit/50f8e442e9865af5c96ae11049e903619122a1d0))
+
 ## [1.13.2](https://github.com/richomeless/x-swipe-patch/compare/v1.13.1...v1.13.2) (2026-12-28)
 
 ### 🐛 Bug Fixes
