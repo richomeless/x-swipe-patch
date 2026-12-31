@@ -151,6 +151,17 @@ public final class VideoExactTime {
         return pinnedX > naturalX ? pinnedX : naturalX;
     }
 
+    /** "13h 32m" with a thin gap before the minutes, so they sit closer. */
+    public static String thinGap(String text) {
+        return text.replaceFirst("h (?=\\d+m$)", "h\u2009");
+    }
+
+    /** Index where the small minutes part starts (the thin gap), or -1. */
+    public static int minutesStart(String text) {
+        int gap = text.lastIndexOf('\u2009');
+        return gap > 0 && text.endsWith("m") ? gap : -1;
+    }
+
     static String formatTimeline(long epochMillis, long nowMillis) {
         long elapsedSeconds = (nowMillis - epochMillis) / 1000L;
         if (elapsedSeconds <= 0L) {
