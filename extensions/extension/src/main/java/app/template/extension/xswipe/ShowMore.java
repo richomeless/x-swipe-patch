@@ -13,6 +13,11 @@ public final class ShowMore {
         return adjust(original, systemScale(), SwipeSettings.enabled(SwipeSettings.SHOW_MORE));
     }
 
+    /** X only animates when its own flag is on; the switch turns it on too. */
+    public static boolean animate(boolean original) {
+        return original || SwipeSettings.enabled(SwipeSettings.SHOW_MORE);
+    }
+
     /** Height in px over which the new text fades in (X uses 160). */
     public static float fade() {
         return SwipeSettings.enabled(SwipeSettings.SHOW_MORE) ? 320f : 160f;
