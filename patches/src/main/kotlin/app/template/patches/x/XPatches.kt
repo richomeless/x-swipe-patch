@@ -1,6 +1,11 @@
 package app.template.patches.x
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.ApkFileType
@@ -483,8 +488,14 @@ val duckOtherAudioPatch = patch(
 
 /** Strings of the "Swipe Patches" section. Piko reads them by resource name. */
 private val SETTINGS_STRINGS = linkedMapOf(
-    "swipepatches_category_title" to "Swipe Patches",
-    "swipepatches_category_summary" to "Ambient mode, app icon, export and import login token",
+    "swipepatches_category_title" to "Extras",
+    "swipepatches_group_timeline_title" to "Timeline",
+    "swipepatches_group_timeline_summary" to "How the post time looks",
+    "swipepatches_pin_time_title" to "Time at the right edge",
+    "swipepatches_pin_time_summary" to "Keep the post time at the top right of the post",
+    "swipepatches_second_unit_title" to "Minutes and hours",
+    "swipepatches_second_unit_summary" to "Show 13h 32m and 1d 23h instead of 13h and 1d",
+    "swipepatches_category_summary" to "Timeline, ambient mode, app icon, login token",
     "swipepatches_group_video_title" to "Video viewer",
     "swipepatches_group_video_summary" to "Ambient glow around the video",
     "swipepatches_group_audio_title" to "Audio",
@@ -537,6 +548,120 @@ private val swipeSettingsStringsPatch = resourcePatch {
     }
 }
 
+private val EXTRAS_ICONS = linkedMapOf(
+    "xs_ic_clock" to listOf("M12,3a9,9 0,1 0,0.01 0z", "M12,7v5l3.5,2"),
+    "xs_ic_video" to listOf("M5,5h14a2,2 0,0 1,2 2v10a2,2 0,0 1,-2 2H5a2,2 0,0 1,-2 -2V7a2,2 0,0 1,2 -2z", "M10,9l5,3l-5,3z"),
+    "xs_ic_account" to listOf("M9,4a3.5,3.5 0,1 0,0.01 0z", "M3,20v-1c0,-3.5 3,-5.5 6,-5.5c1,0 2,0.2 2.8,0.6", "M13,16h8M18.5,13.5L21,16l-2.5,2.5", "M21,20h-8M15.500,17.5L13,20l2.500,2.500"),
+    "xs_ic_app_icon" to listOf("M4,4h6v6H4z", "M14,4h6v6h-6z", "M4,14h6v6H4z", "M17,14a3,3 0,1 0,0.01 0z"),
+    "xs_ic_glow" to listOf("M9,8h6a2,2 0,0 1,2 2v4a2,2 0,0 1,-2 2H9a2,2 0,0 1,-2 -2v-4a2,2 0,0 1,2 -2z", "M12,2v2.500M12,19.500V22M2,12h2.500M19.500,12H22M4.500,4.500L6.500,6.500M17.500,6.500l2,-2M4.500,19.500l2,-2M17.500,17.500l2,2"),
+)
+
+/** 24dp line icons on X's stroke grid, for the Extras drawer row and its screen. */
+private val extrasIconsPatch = resourcePatch {
+    finalize {
+        EXTRAS_ICONS.forEach { (name, paths) ->
+            val body = paths.joinToString("") { data ->
+                "  <path android:pathData=\"$data\" android:strokeColor=\"#FF000000\" android:strokeWidth=\"2\" " +
+                    "android:strokeLineCap=\"round\" android:strokeLineJoin=\"round\" />\n"
+            }
+            val file = this["res/drawable/$name.xml"]
+            file.parentFile?.mkdirs()
+            file.writeText(
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+                    "<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" android:width=\"24dp\" " +
+                    "android:height=\"24dp\" android:viewportWidth=\"24\" android:viewportHeight=\"24\">\n" +
+                    body + "</vector>\n"
+            )
+        }
+    }
+}
+
+private const val EXTRAS_CLASS = "Lapp/template/extension/xswipe/ExtrasEntry;"
+
+/**
+ * Adds the Extras row to the side drawer. The row calls in the drawer method are left exactly as they
+ * are (Piko locates its own rows by them); a call to xsAfterRow with the same registers is added after
+ * each one, and it draws our row only after the Settings row.
+ */
+private fun app.morphe.patcher.patch.BytecodePatchContext.addExtrasDrawerRow() {
+    var owner: String? = null
+    var rowName = ""
+    var rowParams = emptyList<String>()
+    classDefForEach { classDef ->
+        if (!classDef.type.startsWith("Lcom/x/main/drawer/")) return@classDefForEach
+        for (method in classDef.methods) {
+            val params = method.parameterTypes.map { it.toString() }
+            if (method.returnType == "V" && params.size == 11 && params[0] == "Ljava/lang/String;" &&
+                params[1].startsWith("Lcom/x/icons/") && params[2] == "Lkotlin/jvm/functions/Function0;"
+            ) {
+                owner = classDef.type
+                rowName = method.name
+                rowParams = params
+            }
+        }
+    }
+    val rowClass = owner ?: return println("Extras: drawer row method not found, no drawer entry")
+    val icon = rowParams[1]
+    val signature = rowParams.joinToString("")
+    val drawer = mutableClassDefBy(rowClass)
+
+    var added = 0
+    drawer.methods.toList().forEach { method ->
+        val code = method.implementation?.instructions?.toList() ?: return@forEach
+        code.indices.reversed().forEach { i ->
+            val ref = (code[i] as? ReferenceInstruction)?.reference as? MethodReference ?: return@forEach
+            val range = code[i] as? RegisterRangeInstruction ?: return@forEach
+            if (ref.definingClass != rowClass || ref.name != rowName ||
+                ref.parameterTypes.joinToString("") != signature
+            ) return@forEach
+            method.addInstructions(
+                i + 1,
+                "invoke-static/range { v${range.startRegister} .. v${range.startRegister + 10} }, " +
+                    "$rowClass->xsAfterRow($signature)V"
+            )
+            added++
+        }
+    }
+    if (added == 0) return println("Extras: no drawer row call found, no drawer entry")
+
+    val helper = ImmutableMethod(
+        rowClass, "xsAfterRow", rowParams.map { ImmutableMethodParameter(it, null, null) }, "V",
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+        ImmutableMethodImplementation(22, emptyList(), emptyList(), emptyList())
+    ).toMutable()
+    // v0..v10 are the row's arguments; the parameters sit at v11..v21.
+    helper.addInstructions(
+        0,
+        """
+            move-object/from16 v0, v12
+            invoke-static { v0 }, $EXTRAS_CLASS->isSettingsRow(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :done
+            invoke-static {}, $EXTRAS_CLASS->title()Ljava/lang/String;
+            move-result-object v0
+            invoke-static {}, $EXTRAS_CLASS->iconId()I
+            move-result v2
+            new-instance v1, $icon
+            invoke-direct { v1, v2 }, $icon-><init>(I)V
+            invoke-static {}, $EXTRAS_CLASS->click()Ljava/lang/Object;
+            move-result-object v2
+            check-cast v2, Lkotlin/jvm/functions/Function0;
+            move-object/from16 v3, v14
+            move-object/from16 v4, v15
+            move/from16 v5, v16
+            move-object/from16 v6, v17
+            move-object/from16 v7, v18
+            move-object/from16 v8, v19
+            const/16 v9, 0
+            move/from16 v10, v21
+            invoke-static/range { v0 .. v10 }, $rowClass->$rowName($signature)V
+            :done
+            return-void
+        """
+    )
+    drawer.methods.add(helper)
+}
+
 @Suppress("unused")
 val swipePatchesSettingsPatch = patch(
     name = "Patch settings",
@@ -546,7 +671,7 @@ val swipePatchesSettingsPatch = patch(
     category("Interface")
     compatibleWith(COMPATIBILITY_X)
 
-    dependsOn(xExtensionPatch, swipeSettingsStringsPatch)
+    dependsOn(xExtensionPatch, swipeSettingsStringsPatch, extrasIconsPatch)
 
     // finalize runs after every patch has executed, so Piko's settings classes are in the app by then
     // whatever order the patches are applied in.
@@ -561,6 +686,7 @@ val swipePatchesSettingsPatch = patch(
         } ?: error("Swipe Patches settings: SettingsRegistry.load() was not found")
 
         load.addInstructions(0, "invoke-static {}, $SETTINGS_CLASS->register()V")
+        addExtrasDrawerRow()
     }
 }
 

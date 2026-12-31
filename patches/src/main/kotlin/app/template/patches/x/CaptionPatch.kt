@@ -244,8 +244,7 @@ val videoExactTimePatch = bytecodePatch(
             ref?.string == "· "
         } ?: error("Exact post time: '· ' prefix not found in $tsClass->$tsName")
         val dotReg = (tsCode[dotIdx] as OneRegisterInstruction).registerA
-        // Drop the "· " separator: the time is pinned right and needs none.
-        tsMethod.replaceInstruction(dotIdx, "const-string v$dotReg, \"\"")
+        // The "· " separator stays here; headerText() drops it while the time is pinned.
 
         // Smaller, lighter minutes in "13h 32m". Kept stock if the shapes are not found.
         shrinkHeaderMinutes(tsClass, tsName, tsParams)
@@ -771,7 +770,9 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.shrinkHeaderMinutes(
     helper(
         "xsTimestampText", textParams, "V", 52,
         """
-            move-object/from16 v25, v26
+            invoke-static/range { v26 .. v26 }, $EXACT_TIME_CLASS->headerText(Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v25
+            move-object/from16 v26, v25
             invoke-static/range { v25 .. v25 }, $tsClass->xsStyled(Ljava/lang/String;)$annotated
             move-result-object v0
             if-nez v0, :styled

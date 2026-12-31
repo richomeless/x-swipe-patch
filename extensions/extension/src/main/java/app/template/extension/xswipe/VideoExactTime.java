@@ -128,7 +128,8 @@ public final class VideoExactTime {
     /** Returns max(contentWidth, pendingMaxWidth) and stores it for this header lambda. */
     public static int expandHeaderWidth(Object lambda, int contentWidth) {
         int maxW = pendingMaxWidth;
-        int width = (maxW > contentWidth && maxW < (Integer.MAX_VALUE / 2)) ? maxW : contentWidth;
+        readSettings();
+        int width = (pinTime && maxW > contentWidth && maxW < (Integer.MAX_VALUE / 2)) ? maxW : contentWidth;
         if (lambda != null) {
             headerWidths.put(lambda, width);
         }
@@ -148,7 +149,29 @@ public final class VideoExactTime {
             return naturalX;
         }
         int pinnedX = headerW - timestampWidth;
-        return pinnedX > naturalX ? pinnedX : naturalX;
+        readSettings();
+        return pinTime && pinnedX > naturalX ? pinnedX : naturalX;
+    }
+
+    private static long settingsReadAt;
+    private static boolean pinTime = true;
+    private static boolean secondUnit = true;
+
+    /** The header switches, re-read at most once a second: layout asks for them for every post. */
+    private static void readSettings() {
+        long now = System.currentTimeMillis();
+        if (now - settingsReadAt < 1000L) return;
+        settingsReadAt = now;
+        pinTime = SwipeSettings.value(SwipeSettings.PIN_TIME, true);
+        secondUnit = SwipeSettings.value(SwipeSettings.SECOND_UNIT, true);
+    }
+
+    /** Applies both switches to the header text ("· 13h 32m"). */
+    public static String headerText(String text) {
+        readSettings();
+        if (pinTime && text.startsWith("\u00b7 ")) text = text.substring(2);
+        if (!secondUnit) text = text.replaceFirst("([dh]) \\d+[hm]$", "$1");
+        return text;
     }
 
     /** "13h 32m" / "1d 23h" with a thin gap before the small second unit. */
