@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T06:43:59",
-  "description": "## [1.15.0-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.10...v1.15.0-dev.11) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** remove the dot before the header time ([5778007](https://github.com/richomeless/x-swipe-patch/commit/5778007efd1ff779a82fd24ebeb028cd308f12cd))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.15.0-dev.11/patches-1.15.0-dev.11.mpp",
+  "created_at": "2026-12-31T06:49:35",
+  "description": "## [1.15.0-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.11...v1.15.0-dev.12) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** small second unit for days in the header time ([cf6ec55](https://github.com/richomeless/x-swipe-patch/commit/cf6ec555f8e8a3ec80f5cb086fad39dd56ae8958))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.15.0-dev.12/patches-1.15.0-dev.12.mpp",
   "signature_download_url": "",
-  "version": "1.15.0-dev.11"
+  "version": "1.15.0-dev.12"
 }
