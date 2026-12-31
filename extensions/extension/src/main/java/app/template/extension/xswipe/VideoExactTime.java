@@ -44,6 +44,54 @@ public final class VideoExactTime {
         return format(epochMillis, System.currentTimeMillis(), collapsedOnly);
     }
 
+    /**
+     * Timeline post header form: stock shows one unit ("5h"); this keeps
+     * the stock thresholds but adds the next unit down, so "5h 23m" and
+     * "2d 3h". Under an hour the minute is already exact, and from a week
+     * stock shows the date, so both stay as stock. No "ago": the header
+     * has no room for it and stock does not show it either.
+     */
+    public static String formatTimeline(Object instant) {
+        long epochMillis;
+        try {
+            epochMillis = (Long) instant.getClass().getMethod("e").invoke(instant);
+        } catch (Exception e) {
+            return "";
+        }
+        return formatTimeline(epochMillis, System.currentTimeMillis());
+    }
+
+    static String formatTimeline(long epochMillis, long nowMillis) {
+        long elapsedSeconds = (nowMillis - epochMillis) / 1000L;
+        if (elapsedSeconds <= 0L) {
+            return "now";
+        }
+        long days = elapsedSeconds / 86400L;
+        long hours = (elapsedSeconds % 86400L) / 3600L;
+        long minutes = (elapsedSeconds % 3600L) / 60L;
+        if (days >= 7L) {
+            Calendar then = Calendar.getInstance();
+            then.setTimeInMillis(epochMillis);
+            Calendar now = Calendar.getInstance();
+            now.setTimeInMillis(nowMillis);
+            String pattern = then.get(Calendar.YEAR) == now.get(Calendar.YEAR)
+                    ? "MMM d"
+                    : "MMM d, yyyy";
+            return new SimpleDateFormat(pattern, Locale.getDefault())
+                    .format(new Date(epochMillis));
+        }
+        if (days >= 1L) {
+            return days + "d " + hours + "h";
+        }
+        if (hours >= 1L) {
+            return hours + "h " + minutes + "m";
+        }
+        if (minutes >= 1L) {
+            return minutes + "m";
+        }
+        return elapsedSeconds + "s";
+    }
+
     static String format(long epochMillis, long nowMillis) {
         return format(epochMillis, nowMillis, false);
     }
