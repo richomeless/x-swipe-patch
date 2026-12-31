@@ -1,3 +1,9 @@
+## [1.15.0-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.8...v1.15.0-dev.9) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** revert smaller minutes, fixes startup crash ([7a32c26](https://github.com/richomeless/x-swipe-patch/commit/7a32c26611b3eaf1d3f7dc7b88c5693242f41b6e))
+
 ## [1.15.0-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.7...v1.15.0-dev.8) (2026-12-31)
 
 ### 🐛 Bug Fixes
