@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T12:15:05",
-  "description": "## [1.15.0-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.14...v1.15.0-dev.15) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** keep Piko Settings and show the Extras drawer row ([a3a11b3](https://github.com/richomeless/x-swipe-patch/commit/a3a11b36d5252cc5a24993055644b4645e3c9f9a))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.15.0-dev.15/patches-1.15.0-dev.15.mpp",
+  "created_at": "2026-12-31T12:30:16",
+  "description": "## [1.15.0-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.15...v1.15.0-dev.16) (2026-12-31)\n\n### ✨ New Features\n\n* **Twitter:** Extras footer, App icon row icon and restart button ([a5fca36](https://github.com/richomeless/x-swipe-patch/commit/a5fca36ec562ca8a15389b639d7ecc0854dc306f))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.15.0-dev.16/patches-1.15.0-dev.16.mpp",
   "signature_download_url": "",
-  "version": "1.15.0-dev.15"
+  "version": "1.15.0-dev.16"
 }
