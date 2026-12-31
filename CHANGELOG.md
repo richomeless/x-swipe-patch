@@ -1,3 +1,9 @@
+## [1.15.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.3...v1.15.0-dev.4) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** log header width alignment numbers temporarily ([de881f5](https://github.com/richomeless/x-swipe-patch/commit/de881f56be44774b1e2d105b9d21862ab88b8e5b))
+
 ## [1.15.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.2...v1.15.0-dev.3) (2026-12-31)
 
 ### 🐛 Bug Fixes
