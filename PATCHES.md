@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.0-dev.8** (`dev`) · **20 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.0-dev.9** (`dev`) · **20 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -14,6 +14,7 @@
 | **Background audio fades** | When an X video plays, audio from other apps (YouTube, Spotify) fades down instead of stopping. Needs those apps set to ignore "audio focus"; without that, Android stops them completely when the video starts. |
 | **Bypass country withheld restrictions** | Routes X API traffic through an optional in-app SOCKS5/HTTP proxy without a system VPN, falls back to a relay API for withheld TweetTombstone notices, and clears client-side withheld_in_countries metadata.<br><sub>Options: Serverless API relay URL (no VPN), In-app proxy type, Proxy host, +6 more</sub> |
 | **Clean share links** | Copied and shared post links carry no tracking: X does not create an attributed share link that identifies you as the sharer, and no s= source code is added to the link. |
+| **Exact post time** | Post times show the exact age instead of one rounded unit: 5h 23m in the timeline header, and in the video viewer the exact time is always shown under the caption (for example 6d 2h 48m ago, then Dec 23, 1:47 PM).<br><sub>Options: Enable in video, Enable in timeline</sub> |
 | **Floating frosted glass navigation bar** | Turns on X's frosted glass navigation bar (floating, like the iOS 27 navigation bar) and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet. |
 | **Hide bars in landscape fullscreen** | In landscape fullscreen, the status bar and navigation bar hide with the video controls, so the video fills the whole screen. Portrait is unchanged. |
 | **Hosts on their own row** | In a Space, the host and co-hosts get a centered first row of their own. |
@@ -29,6 +30,5 @@
 | **Sync Spaces mic with audio** | When listening to a Space, mic on/off changes appear when the matching audio is heard. |
 | **Translate in text selection** | Adds a Translate button to the text-selection menu of posts (next to Copy and Ask Grok). It opens the selected text in Google Translate. |
 | **Unlock app icons** | Use the X Premium custom app icons without a subscription. The chosen icon is no longer reset to default for non-subscribers, and no analytics event is sent when you change it. Pick the icon in Piko settings &gt; Swipe Patches &gt; Video viewer &gt; App icon (needs the Patch settings patch). |
-| **Video exact time** | In the video viewer, the post’s exact time is always shown under the caption (for example 6d 2h 48m ago, then Dec 23, 1:47 PM). |
 
 ---

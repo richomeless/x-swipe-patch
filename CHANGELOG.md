@@ -1,3 +1,9 @@
+## [1.14.0-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.8...v1.14.0-dev.9) (2026-12-31)
+
+### ✨ New Features
+
+* Exact post time in timeline with options ([fba0967](https://github.com/richomeless/x-swipe-patch/commit/fba09671db87406e94ec5420fa28c07eff20a897))
+
 ## [1.14.0-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.7...v1.14.0-dev.8) (2026-12-30)
 
 ### ✨ New Features
