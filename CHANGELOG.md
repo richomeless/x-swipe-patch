@@ -1,3 +1,9 @@
+## [1.15.0-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.12...v1.15.0-dev.13) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** no zero part in the header time ([b5e297e](https://github.com/richomeless/x-swipe-patch/commit/b5e297e1d53a20731caace636344357702f833d3))
+
 ## [1.15.0-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.11...v1.15.0-dev.12) (2026-12-31)
 
 ### 🐛 Bug Fixes
