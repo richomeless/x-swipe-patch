@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T20:31:16",
-  "description": "## [1.17.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.1...v1.17.0-dev.2) (2026-12-31)\n\n### ✨ New Features\n\n* **Twitter:** Smooth show more ([5ce373d](https://github.com/richomeless/x-swipe-patch/commit/5ce373d8f58903d45f9541b958d8f9d1c52863e0))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.2/patches-1.17.0-dev.2.mpp",
+  "created_at": "2026-12-31T20:38:31",
+  "description": "## [1.17.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.2...v1.17.0-dev.3) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Smooth show more fade distance ([fd69fa0](https://github.com/richomeless/x-swipe-patch/commit/fd69fa0361f0bf3ab5388c42655da3d2bc40ad5c))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.3/patches-1.17.0-dev.3.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.2"
+  "version": "1.17.0-dev.3"
 }
