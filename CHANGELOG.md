@@ -1,3 +1,9 @@
+## [1.15.0-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.6...v1.15.0-dev.7) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** store header width per lambda so right-aligned time never shifts ([78a2e0f](https://github.com/richomeless/x-swipe-patch/commit/78a2e0fe993365a5dd3aca0925f175522d4f71d6))
+
 ## [1.15.0-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.5...v1.15.0-dev.6) (2026-12-31)
 
 ### 🐛 Bug Fixes
