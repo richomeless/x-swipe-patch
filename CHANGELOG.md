@@ -1,3 +1,9 @@
+## [1.15.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.1...v1.15.0-dev.2) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** remove Frame drop diagnostics and restore Enable in timeline option ([c76db7c](https://github.com/richomeless/x-swipe-patch/commit/c76db7cd2493945dfab97cd010a74268d30f8431))
+
 ## [1.15.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0...v1.15.0-dev.1) (2026-12-31)
 
 ### ✨ New Features
