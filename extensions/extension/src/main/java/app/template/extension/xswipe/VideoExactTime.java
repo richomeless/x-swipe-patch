@@ -113,6 +113,32 @@ public final class VideoExactTime {
         return formatTimeline(epochMillis, System.currentTimeMillis());
     }
 
+    private static int pendingMaxWidth;
+    private static int lastHeaderWidth;
+
+    /** Called at the start of the header MeasurePolicy with bounded maxWidth (or 0). */
+    public static void setPendingMaxWidth(int maxWidth) {
+        pendingMaxWidth = maxWidth;
+    }
+
+    /** Returns max(contentWidth, pendingMaxWidth) and records it for timestamp placement. */
+    public static int expandHeaderWidth(int contentWidth) {
+        int maxW = pendingMaxWidth;
+        int width = (maxW > contentWidth && maxW < (Integer.MAX_VALUE / 2)) ? maxW : contentWidth;
+        lastHeaderWidth = width;
+        return width;
+    }
+
+    /** Pins timestampLayoutId to the far right edge without overlapping the username. */
+    public static int timestampX(int naturalX, int timestampWidth) {
+        int headerW = lastHeaderWidth;
+        if (headerW <= 0) {
+            return naturalX;
+        }
+        int pinnedX = headerW - timestampWidth;
+        return pinnedX > naturalX ? pinnedX : naturalX;
+    }
+
     static String formatTimeline(long epochMillis, long nowMillis) {
         long elapsedSeconds = (nowMillis - epochMillis) / 1000L;
         if (elapsedSeconds <= 0L) {

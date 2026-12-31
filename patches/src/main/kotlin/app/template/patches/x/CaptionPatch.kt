@@ -6,6 +6,8 @@ import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -14,6 +16,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 /**
  * Exact post time in the timeline header and the immersive video caption
@@ -208,6 +215,139 @@ val videoExactTimePatch = bytecodePatch(
                 return-object p1
             """
         )
+
+        // 1. Strip the "· " prefix inside timestampLayoutId composable (e0.k / attribution.k.S).
+        val tsDotMatches = mutableListOf<Triple<String, String, List<String>>>()
+        classDefForEach { classDef ->
+            for (method in classDef.methods) {
+                val insns = method.implementation?.instructions ?: continue
+                val hasTsId = insns.any {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "timestampLayoutId"
+                }
+                val callsFmt = insns.any {
+                    val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.definingClass == formatterClass && ref.name == formatterName
+                }
+                if (hasTsId && callsFmt) {
+                    tsDotMatches += Triple(classDef.type, method.name, method.parameterTypes.map { it.toString() })
+                }
+            }
+        }
+        check(tsDotMatches.size == 1) { "Exact post time: expected one timestampLayoutId composable, found ${tsDotMatches.size}" }
+        val (tsClass, tsName, tsParams) = tsDotMatches.single()
+        val tsMethod = mutableClassDefBy(tsClass).methods.single { method ->
+            method.name == tsName && method.parameterTypes.map { it.toString() } == tsParams
+        }
+        val tsCode = tsMethod.implementation!!.instructions.toList()
+        val dotIdx = tsCode.indices.firstOrNull { i ->
+            val ref = (tsCode[i] as? ReferenceInstruction)?.reference as? StringReference
+            ref?.string == "· "
+        } ?: error("Exact post time: '· ' prefix not found in $tsClass->$tsName")
+        val dotReg = (tsCode[dotIdx] as OneRegisterInstruction).registerA
+        tsMethod.replaceInstruction(dotIdx, "const-string v$dotReg, \"\"")
+
+        // 2. Find header MeasurePolicy (r0.a / q0.a).
+        val mpMatches = mutableListOf<Triple<String, String, List<String>>>()
+        classDefForEach { classDef ->
+            for (method in classDef.methods) {
+                val insns = method.implementation?.instructions ?: continue
+                val strs = insns.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }.toSet()
+                if ("timestampLayoutId" in strs && "displayNameId" in strs && "usernameId" in strs) {
+                    mpMatches += Triple(classDef.type, method.name, method.parameterTypes.map { it.toString() })
+                }
+            }
+        }
+        check(mpMatches.size == 1) { "Exact post time: expected one header MeasurePolicy, found ${mpMatches.size}" }
+        val (mpClass, mpName, mpParams) = mpMatches.single()
+        val mpMutableClass = mutableClassDefBy(mpClass)
+        val mpMethod = mpMutableClass.methods.single { method ->
+            method.name == mpName && method.parameterTypes.map { it.toString() } == mpParams
+        }
+        val mpCode = mpMethod.implementation!!.instructions.toList()
+        val getMaxWidthRef = mpCode.firstNotNullOfOrNull { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.takeIf { it.returnType.toString() == "I" && it.parameterTypes.map { p -> p.toString() } == listOf("J") }
+        } ?: error("Exact post time: getMaxWidth(J)I not found")
+        val hasBoundedRef = mpCode.firstNotNullOfOrNull { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.takeIf { it.returnType.toString() == "Z" && it.parameterTypes.map { p -> p.toString() } == listOf("J") }
+        } ?: error("Exact post time: hasBoundedWidth(J)Z not found")
+        val u0Idx = mpCode.indices.lastOrNull { i ->
+            val ref = (mpCode[i] as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.parameterTypes?.map { it.toString() } == listOf("I", "I", "Ljava/util/Map;", "Lkotlin/jvm/functions/Function1;")
+        } ?: error("Exact post time: MeasureScope.layout not found")
+        val u0Ref = (mpCode[u0Idx] as ReferenceInstruction).reference as MethodReference
+        val u0Insn = mpCode[u0Idx] as FiveRegisterInstruction
+        val lambdaClass = (u0Idx - 1 downTo 0).firstNotNullOfOrNull { i ->
+            val ref = (mpCode[i] as? ReferenceInstruction)?.reference as? TypeReference
+            ref?.type?.takeIf { it.startsWith("Lcom/x/ui/common/") }
+        } ?: error("Exact post time: placement lambda class not found")
+
+        val xsCapName = "xsCaptureMaxWidth"
+        if (mpMutableClass.methods.none { it.name == xsCapName }) {
+            val cap = ImmutableMethod(mpClass, xsCapName, listOf(ImmutableMethodParameter("J", null, null)), "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(3, emptyList(), emptyList(), emptyList())).toMutable()
+            cap.addInstructions(0, """
+                invoke-static { v1, v2 }, ${hasBoundedRef.definingClass}->${hasBoundedRef.name}(J)Z
+                move-result v0
+                if-eqz v0, :xs_unbounded
+                invoke-static { v1, v2 }, ${getMaxWidthRef.definingClass}->${getMaxWidthRef.name}(J)I
+                move-result v0
+                goto :xs_save_w
+                :xs_unbounded
+                const/4 v0, 0x0
+                :xs_save_w
+                invoke-static { v0 }, $EXACT_TIME_CLASS->setPendingMaxWidth(I)V
+                return-void
+            """)
+            mpMutableClass.methods.add(cap)
+        }
+        val xsLayoutName = "xsLayout"
+        val i1Type = u0Ref.definingClass
+        val f1Type = u0Ref.returnType.toString()
+        if (mpMutableClass.methods.none { it.name == xsLayoutName }) {
+            val lay = ImmutableMethod(mpClass, xsLayoutName, listOf(i1Type, "I", "I", "Ljava/util/Map;", "Lkotlin/jvm/functions/Function1;").map { ImmutableMethodParameter(it, null, null) }, f1Type, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(5, emptyList(), emptyList(), emptyList())).toMutable()
+            lay.addInstructions(0, """
+                invoke-static { p1 }, $EXACT_TIME_CLASS->expandHeaderWidth(I)I
+                move-result p1
+                invoke-interface { p0, p1, p2, p3, p4 }, $i1Type->${u0Ref.name}(IILjava/util/Map;Lkotlin/jvm/functions/Function1;)$f1Type
+                move-result-object p0
+                return-object p0
+            """)
+            mpMutableClass.methods.add(lay)
+        }
+        val u0Args = listOf(u0Insn.registerC, u0Insn.registerD, u0Insn.registerE, u0Insn.registerF, u0Insn.registerG).joinToString(", ") { "v$it" }
+        mpMethod.replaceInstruction(u0Idx, "invoke-static { $u0Args }, $mpClass->$xsLayoutName($i1Type${"IILjava/util/Map;Lkotlin/jvm/functions/Function1;"})$f1Type")
+        mpMethod.addInstructions(0, "invoke-static { p3, p4 }, $mpClass->$xsCapName(J)V")
+
+        // 3. Redirect the 4th (timestampLayoutId) place call in k.invoke / l.invoke.
+        val lambdaMutableClass = mutableClassDefBy(lambdaClass)
+        val invokeMethod = lambdaMutableClass.methods.single { it.name == "invoke" && it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/Object;") }
+        val invokeCode = invokeMethod.implementation!!.instructions.toList()
+        val placeCalls = invokeCode.indices.filter { i ->
+            val ref = (invokeCode[i] as? ReferenceInstruction)?.reference as? MethodReference ?: return@filter false
+            val params = ref.parameterTypes.map { it.toString() }
+            ref.returnType.toString() == "V" && params.size == 4 && params[0] == "Landroidx/compose/ui/layout/c2;" && params[1] == "I" && params[2] == "I" && params[3] == "F"
+        }
+        check(placeCalls.size >= 4) { "Exact post time: expected >=4 place calls, found ${placeCalls.size}" }
+        val tsPlaceIdx = placeCalls.last()
+        val tsPlaceRef = (invokeCode[tsPlaceIdx] as ReferenceInstruction).reference as MethodReference
+        val tsPlaceInsn = invokeCode[tsPlaceIdx] as FiveRegisterInstruction
+        val scopeType = tsPlaceRef.definingClass
+        val placeableType = "Landroidx/compose/ui/layout/c2;"
+        val xsPlaceName = "xsPlaceTimestamp"
+        if (lambdaMutableClass.methods.none { it.name == xsPlaceName }) {
+            val placeHelper = ImmutableMethod(lambdaClass, xsPlaceName, listOf(scopeType, placeableType, "I", "I", "F").map { ImmutableMethodParameter(it, null, null) }, "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(6, emptyList(), emptyList(), emptyList())).toMutable()
+            placeHelper.addInstructions(0, """
+                iget v0, p1, $placeableType->a:I
+                invoke-static { p2, v0 }, $EXACT_TIME_CLASS->timestampX(II)I
+                move-result p2
+                invoke-virtual { p0, p1, p2, p3, p4 }, $scopeType->${tsPlaceRef.name}($placeableType${"IIF"})V
+                return-void
+            """)
+            lambdaMutableClass.methods.add(placeHelper)
+        }
+        val placeArgs = listOf(tsPlaceInsn.registerC, tsPlaceInsn.registerD, tsPlaceInsn.registerE, tsPlaceInsn.registerF, tsPlaceInsn.registerG).joinToString(", ") { "v$it" }
+        invokeMethod.replaceInstruction(tsPlaceIdx, "invoke-static { $placeArgs }, $lambdaClass->$xsPlaceName($scopeType$placeableType${"IIF"})V")
 
         }
 
