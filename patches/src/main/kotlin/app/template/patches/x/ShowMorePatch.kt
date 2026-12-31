@@ -11,10 +11,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 private const val SHOW_MORE_CLASS = "Lapp/template/extension/xswipe/ShowMore;"
 
 // X's "Show more" size animation, names as in X 12.54.3-prod.01: e.b(distance) builds the
-// spring, f.E1 draws the fade of the new text over 150 px.
+// spring, f.E1 draws the fade of the new text over 160 px.
 private const val SPEC_CLASS = "Lcom/x/urt/items/post/expand/e;"
 private const val NODE_CLASS = "Lcom/x/urt/items/post/expand/f;"
-private val X_FADE_PX = 150f.toRawBits()
+private val X_FADE_PX = 160f.toRawBits()
 
 @Suppress("unused")
 val smoothShowMorePatch = bytecodePatch(

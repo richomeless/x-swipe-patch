@@ -13,9 +13,9 @@ public final class ShowMore {
         return adjust(original, systemScale(), SwipeSettings.enabled(SwipeSettings.SHOW_MORE));
     }
 
-    /** Height in px over which the new text fades in (X uses 150). */
+    /** Height in px over which the new text fades in (X uses 160). */
     public static float fade() {
-        return SwipeSettings.enabled(SwipeSettings.SHOW_MORE) ? 320f : 150f;
+        return SwipeSettings.enabled(SwipeSettings.SHOW_MORE) ? 320f : 160f;
     }
 
     // Spring time grows with 1/sqrt(stiffness), and Android multiplies it by the system scale:
