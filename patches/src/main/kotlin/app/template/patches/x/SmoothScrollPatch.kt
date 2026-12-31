@@ -148,19 +148,29 @@ val smoothScrollingPatch = bytecodePatch(
         // stores p3 into a field typed animation/core/o. Without restoring p3's declared
         // type, ART verification rejects the whole snapping/j class (Object is not
         // assignable to o), same failure as pager/j0 below.
-        // registerSnap runs in the same block, right after snapSpec, while p1 still
-        // holds the provider: at the end of the constructor the body has reused that
-        // register, which is why the diag version's end-of-constructor registration
-        // never recorded anything.
-        SnapFlingBehaviorFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-static {p1, p3}, $SPEED_CLASS->snapSpec(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object p3
-                check-cast p3, Landroidx/compose/animation/core/o;
-                invoke-static {p0, p1}, $SPEED_CLASS->registerSnap(Ljava/lang/Object;Ljava/lang/Object;)V
-            """
-        )
+        // registerSnap must NOT run in this block: p0 is still Uninitialized This
+        // before the super call, and passing it to a static method makes ART reject
+        // the class (VerifyError at 0x6, seen on device 2026-12-31). It runs before
+        // the final return-void instead, reading the provider back from field a:
+        // the constructor body reuses p1 (sget-object at offset 9 in both X
+        // versions), so the provider argument itself is gone by then, but field a
+        // was stored from it at offset 3 and is intact.
+        SnapFlingBehaviorFingerprint.method.apply {
+            addInstructions(
+                0,
+                """
+                    invoke-static {p1, p3}, $SPEED_CLASS->snapSpec(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object p3
+                    check-cast p3, Landroidx/compose/animation/core/o;
+                """
+            )
+            val index = implementation!!.instructions.toList()
+                .indexOfLast { it.opcode == Opcode.RETURN_VOID }
+            addInstructions(
+                index,
+                "invoke-static/range {p0 .. p0}, $SPEED_CLASS->registerSnap(Ljava/lang/Object;)V"
+            )
+        }
 
         // Fling entry retry, void call, no move-result.
         (snapPerformFling("b").methodOrNull ?: snapPerformFling("c").methodOrNull
