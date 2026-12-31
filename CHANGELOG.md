@@ -1,3 +1,9 @@
+## [1.15.0-dev.17](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.16...v1.15.0-dev.17) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* Exact post time drops seconds in video ([58daef2](https://github.com/richomeless/x-swipe-patch/commit/58daef2e94a180ca8bf7a998e0b2cfbd9b2bb47f))
+
 ## [1.15.0-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.15...v1.15.0-dev.16) (2026-12-31)
 
 ### ✨ New Features
