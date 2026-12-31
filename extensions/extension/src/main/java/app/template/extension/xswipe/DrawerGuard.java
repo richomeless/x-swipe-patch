@@ -26,6 +26,9 @@ public final class DrawerGuard {
     private static float downX, downY;
     private static boolean pagerDeciding, pagerBlocked;
     private static final java.util.Map<Object, Boolean> homePagers = new java.util.WeakHashMap<>();
+    private static final java.util.Map<Window, Boolean> wrappedWindows =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static int cachedTouchSlop = -1;
 
     private DrawerGuard() {
     }
@@ -83,14 +86,30 @@ public final class DrawerGuard {
             final Window window = activity.getWindow();
             final Window.Callback original = window.getCallback();
             if (original == null) return;
+            // Guard per Window so another proxy wrapper (e.g. SmoothScroll) cannot cause
+            // unbounded re-wrapping across every onActivityResumed().
+            if (Boolean.TRUE.equals(wrappedWindows.get(window))) return;
             if (Proxy.isProxyClass(original.getClass())
-                    && Proxy.getInvocationHandler(original) instanceof Handler) return;
+                    && Proxy.getInvocationHandler(original) instanceof Handler) {
+                wrappedWindows.put(window, Boolean.TRUE);
+                return;
+            }
             window.setCallback((Window.Callback) Proxy.newProxyInstance(
                     Window.Callback.class.getClassLoader(),
                     new Class<?>[]{Window.Callback.class},
                     new Handler(window, original)));
+            wrappedWindows.put(window, Boolean.TRUE);
         } catch (Throwable ignored) {
         }
+    }
+
+    private static int touchSlop(View decor) {
+        int slop = cachedTouchSlop;
+        if (slop < 0) {
+            slop = ViewConfiguration.get(decor.getContext()).getScaledTouchSlop();
+            cachedTouchSlop = slop;
+        }
+        return slop;
     }
 
     private static void track(Window window, MotionEvent e) {
@@ -117,7 +136,7 @@ public final class DrawerGuard {
             float dx = Math.abs(e.getX() - downX);
             float dy = Math.abs(e.getY() - downY);
             // One touch slop, so this is decided before the pager starts to move.
-            if (Math.hypot(dx, dy) >= ViewConfiguration.get(decor.getContext()).getScaledTouchSlop()) {
+            if (Math.hypot(dx, dy) >= touchSlop(decor)) {
                 pagerBlocked = dy > dx * MAX_SLOPE;
             }
         }
@@ -125,7 +144,7 @@ public final class DrawerGuard {
             float dx = e.getX() - downX;
             float dy = Math.abs(e.getY() - downY);
             // Twice the touch slop: the first few pixels of a thumb swipe give a noisy angle.
-            float enough = 2f * ViewConfiguration.get(decor.getContext()).getScaledTouchSlop();
+            float enough = 2f * touchSlop(decor);
             if (Math.hypot(dx, dy) < enough) return;
             deciding = false;
             float opening = rtl ? -dx : dx;

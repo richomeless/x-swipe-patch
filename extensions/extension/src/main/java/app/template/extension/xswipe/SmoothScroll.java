@@ -49,6 +49,29 @@ public final class SmoothScroll {
     private static final Set<Object> lists =
             Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
     private static final Map<Object, Boolean> homePagers = new WeakHashMap<>();
+    private static final Map<Window, Boolean> wrappedWindows =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    // Cached reflection handles to avoid per-ACTION_DOWN lookups on the UI thread.
+    private static volatile Class<?> cachedListClass;
+    private static volatile Field cachedFieldF;
+    private static volatile Field cachedFieldJ;
+    private static volatile Class<?> cachedInfoStateClass;
+    private static volatile Method cachedGetValue;
+    private static volatile Class<?> cachedInfoClass;
+    private static volatile Field cachedFieldQ;
+    private static volatile Field cachedFieldN;
+    private static volatile Class<?> cachedScrollableClass;
+    private static volatile Method cachedIsScrolling;
+    private static volatile Field cachedFieldC;
+    private static volatile Class<?> cachedMutexClass;
+    private static volatile Field cachedFieldA;
+    private static volatile Class<?> cachedAtomicClass;
+    private static volatile Method cachedAtomicGet;
+    private static volatile Class<?> cachedMutatorClass;
+    private static volatile Field cachedFieldB;
+    private static volatile Class<?> cachedJobClass;
+    private static volatile Method cachedJobCancel;
 
     private SmoothScroll() {
     }
@@ -107,18 +130,16 @@ public final class SmoothScroll {
                         // Large and on screen only: small lists and off-screen states
                         // (other tabs, dialogs) keep their animations.
                         if (r == null || r[0] < 20 || r[1] == 0) continue;
-                        Object scrollable = field(state, "j");
-                        if (!boolMethod(scrollable, "a")) continue;
-                        Object mutex = field(scrollable, "c");
-                        Object atomic = field(mutex, "a");
-                        Object mutator = atomic.getClass().getMethod("get").invoke(atomic);
+                        Object scrollable = fieldJ(state);
+                        if (!isScrollInProgress(scrollable)) continue;
+                        Object mutex = fieldC(scrollable);
+                        Object atomic = fieldA(mutex);
+                        Object mutator = atomicGet(atomic);
                         if (mutator == null) continue;
-                        Object job = field(mutator, "b");
-                        for (Method m : job.getClass().getMethods()) {
-                            if (m.getName().equals("cancel") && m.getParameterCount() == 1) {
-                                m.invoke(job, new CancellationException("smooth scrolling"));
-                                break;
-                            }
+                        Object job = fieldB(mutator);
+                        Method cancel = jobCancelMethod(job);
+                        if (cancel != null) {
+                            cancel.invoke(job, new CancellationException("smooth scrolling"));
                         }
                     } catch (Throwable ignored) {
                     }
@@ -131,27 +152,128 @@ public final class SmoothScroll {
     /** Returns {totalItems, visibleCount} or null. */
     private static int[] readList(Object state) {
         try {
-            Object infoState = field(state, "f");
-            Object info = infoState.getClass().getMethod("getValue").invoke(infoState);
-            int total = info.getClass().getField("q").getInt(info);
-            List<?> visible = (List<?>) field(info, "n");
+            Object infoState = fieldF(state);
+            Object info = getStateValue(infoState);
+            if (info == null) return null;
+            Class<?> ic = info.getClass();
+            Field q = cachedFieldQ;
+            Field n = cachedFieldN;
+            if (cachedInfoClass != ic || q == null || n == null) {
+                q = ic.getField("q");
+                n = ic.getField("n");
+                cachedFieldQ = q;
+                cachedFieldN = n;
+                cachedInfoClass = ic;
+            }
+            int total = q.getInt(info);
+            List<?> visible = (List<?>) n.get(info);
             return new int[]{total, visible == null ? 0 : visible.size()};
         } catch (Throwable t) {
             return null;
         }
     }
 
-    private static Object field(Object o, String name) throws Exception {
-        Field fld = o.getClass().getField(name);
-        return fld.get(o);
+    private static void ensureListFields(Object state) throws Exception {
+        Class<?> lc = state.getClass();
+        if (cachedListClass != lc || cachedFieldF == null || cachedFieldJ == null) {
+            cachedFieldF = lc.getField("f");
+            cachedFieldJ = lc.getField("j");
+            cachedListClass = lc;
+        }
     }
 
-    private static boolean boolMethod(Object o, String name) {
+    private static Object fieldF(Object state) throws Exception {
+        ensureListFields(state);
+        return cachedFieldF.get(state);
+    }
+
+    private static Object fieldJ(Object state) throws Exception {
+        ensureListFields(state);
+        return cachedFieldJ.get(state);
+    }
+
+    private static Object getStateValue(Object infoState) throws Exception {
+        Class<?> sc = infoState.getClass();
+        Method m = cachedGetValue;
+        if (cachedInfoStateClass != sc || m == null) {
+            m = sc.getMethod("getValue");
+            cachedGetValue = m;
+            cachedInfoStateClass = sc;
+        }
+        return m.invoke(infoState);
+    }
+
+    private static void ensureScrollableMembers(Object scrollable) throws Exception {
+        Class<?> sc = scrollable.getClass();
+        if (cachedScrollableClass != sc || cachedIsScrolling == null || cachedFieldC == null) {
+            cachedIsScrolling = sc.getMethod("a");
+            cachedFieldC = sc.getField("c");
+            cachedScrollableClass = sc;
+        }
+    }
+
+    private static boolean isScrollInProgress(Object scrollable) {
         try {
-            return Boolean.TRUE.equals(o.getClass().getMethod(name).invoke(o));
+            ensureScrollableMembers(scrollable);
+            return Boolean.TRUE.equals(cachedIsScrolling.invoke(scrollable));
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    private static Object fieldC(Object scrollable) throws Exception {
+        ensureScrollableMembers(scrollable);
+        return cachedFieldC.get(scrollable);
+    }
+
+    private static Object fieldA(Object mutex) throws Exception {
+        Class<?> mc = mutex.getClass();
+        Field f = cachedFieldA;
+        if (cachedMutexClass != mc || f == null) {
+            f = mc.getField("a");
+            cachedFieldA = f;
+            cachedMutexClass = mc;
+        }
+        return f.get(mutex);
+    }
+
+    private static Object atomicGet(Object atomic) throws Exception {
+        Class<?> ac = atomic.getClass();
+        Method m = cachedAtomicGet;
+        if (cachedAtomicClass != ac || m == null) {
+            m = ac.getMethod("get");
+            cachedAtomicGet = m;
+            cachedAtomicClass = ac;
+        }
+        return m.invoke(atomic);
+    }
+
+    private static Object fieldB(Object mutator) throws Exception {
+        Class<?> mc = mutator.getClass();
+        Field f = cachedFieldB;
+        if (cachedMutatorClass != mc || f == null) {
+            f = mc.getField("b");
+            cachedFieldB = f;
+            cachedMutatorClass = mc;
+        }
+        return f.get(mutator);
+    }
+
+    private static Method jobCancelMethod(Object job) {
+        Class<?> jc = job.getClass();
+        Method m = cachedJobCancel;
+        if (cachedJobClass != jc || m == null) {
+            m = null;
+            for (Method candidate : jc.getMethods()) {
+                if (candidate.getName().equals("cancel") && candidate.getParameterCount() == 1) {
+                    m = candidate;
+                    break;
+                }
+            }
+            cachedJobCancel = m;
+            cachedJobClass = jc;
+        }
+        return m;
     }
 
     private static void wrap(Activity activity) {
@@ -159,12 +281,19 @@ public final class SmoothScroll {
             final Window window = activity.getWindow();
             final Window.Callback original = window.getCallback();
             if (original == null) return;
+            // Guard per Window so another proxy wrapper (e.g. DrawerGuard) cannot cause
+            // unbounded re-wrapping across every onActivityResumed().
+            if (Boolean.TRUE.equals(wrappedWindows.get(window))) return;
             if (Proxy.isProxyClass(original.getClass())
-                    && Proxy.getInvocationHandler(original) instanceof Handler) return;
+                    && Proxy.getInvocationHandler(original) instanceof Handler) {
+                wrappedWindows.put(window, Boolean.TRUE);
+                return;
+            }
             window.setCallback((Window.Callback) Proxy.newProxyInstance(
                     Window.Callback.class.getClassLoader(),
                     new Class<?>[]{Window.Callback.class},
                     new Handler(original)));
+            wrappedWindows.put(window, Boolean.TRUE);
         } catch (Throwable ignored) {
         }
     }

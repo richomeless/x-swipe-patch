@@ -1,9 +1,12 @@
 package app.template.extension.xswipe;
 
+import java.lang.reflect.Method;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Formats a post's exact time for the immersive video caption, Instagram style:
@@ -27,6 +30,32 @@ public final class VideoExactTime {
 
     private static boolean collapsedOnly;
 
+    private static volatile Class<?> cachedInstantClass;
+    private static volatile Method cachedEpochMethod;
+
+    private static final ThreadLocal<Calendar> THREAD_THEN = ThreadLocal.withInitial(Calendar::getInstance);
+    private static final ThreadLocal<Calendar> THREAD_NOW = ThreadLocal.withInitial(Calendar::getInstance);
+    private static final ThreadLocal<Date> THREAD_DATE = ThreadLocal.withInitial(Date::new);
+    private static final ThreadLocal<LocaleFormats> THREAD_FORMATS = new ThreadLocal<>();
+
+    private static final class LocaleFormats {
+        final Locale locale;
+        final Map<String, SimpleDateFormat> map = new HashMap<>(4);
+
+        LocaleFormats(Locale locale) {
+            this.locale = locale;
+        }
+
+        SimpleDateFormat get(String pattern) {
+            SimpleDateFormat fmt = map.get(pattern);
+            if (fmt == null) {
+                fmt = new SimpleDateFormat(pattern, locale);
+                map.put(pattern, fmt);
+            }
+            return fmt;
+        }
+    }
+
     private VideoExactTime() {
     }
 
@@ -34,10 +63,33 @@ public final class VideoExactTime {
         collapsedOnly = collapsed;
     }
 
+    private static long toEpochMillis(Object instant) throws Exception {
+        Class<?> ic = instant.getClass();
+        Method m = cachedEpochMethod;
+        if (cachedInstantClass != ic || m == null) {
+            m = ic.getMethod("e");
+            cachedEpochMethod = m;
+            cachedInstantClass = ic;
+        }
+        return (Long) m.invoke(instant);
+    }
+
+    private static String formatDate(String pattern, long epochMillis) {
+        Locale locale = Locale.getDefault();
+        LocaleFormats formats = THREAD_FORMATS.get();
+        if (formats == null || !locale.equals(formats.locale)) {
+            formats = new LocaleFormats(locale);
+            THREAD_FORMATS.set(formats);
+        }
+        Date date = THREAD_DATE.get();
+        date.setTime(epochMillis);
+        return formats.get(pattern).format(date);
+    }
+
     public static String format(Object instant) {
         long epochMillis;
         try {
-            epochMillis = (Long) instant.getClass().getMethod("e").invoke(instant);
+            epochMillis = toEpochMillis(instant);
         } catch (Exception e) {
             return "";
         }
@@ -54,7 +106,7 @@ public final class VideoExactTime {
     public static String formatTimeline(Object instant) {
         long epochMillis;
         try {
-            epochMillis = (Long) instant.getClass().getMethod("e").invoke(instant);
+            epochMillis = toEpochMillis(instant);
         } catch (Exception e) {
             return "";
         }
@@ -70,15 +122,14 @@ public final class VideoExactTime {
         long hours = (elapsedSeconds % 86400L) / 3600L;
         long minutes = (elapsedSeconds % 3600L) / 60L;
         if (days >= 7L) {
-            Calendar then = Calendar.getInstance();
+            Calendar then = THREAD_THEN.get();
             then.setTimeInMillis(epochMillis);
-            Calendar now = Calendar.getInstance();
+            Calendar now = THREAD_NOW.get();
             now.setTimeInMillis(nowMillis);
             String pattern = then.get(Calendar.YEAR) == now.get(Calendar.YEAR)
                     ? "MMM d"
                     : "MMM d, yyyy";
-            return new SimpleDateFormat(pattern, Locale.getDefault())
-                    .format(new Date(epochMillis));
+            return formatDate(pattern, epochMillis);
         }
         if (days >= 1L) {
             return days + "d " + hours + "h";
@@ -97,16 +148,15 @@ public final class VideoExactTime {
     }
 
     static String format(long epochMillis, long nowMillis, boolean relativeOnly) {
-        Calendar then = Calendar.getInstance();
+        Calendar then = THREAD_THEN.get();
         then.setTimeInMillis(epochMillis);
-        Calendar now = Calendar.getInstance();
+        Calendar now = THREAD_NOW.get();
         now.setTimeInMillis(nowMillis);
 
         String pattern = then.get(Calendar.YEAR) == now.get(Calendar.YEAR)
                 ? "MMM d, h:mm a"
                 : "MMM d, yyyy, h:mm a";
-        String absolute = new SimpleDateFormat(pattern, Locale.getDefault())
-                .format(new Date(epochMillis));
+        String absolute = formatDate(pattern, epochMillis);
 
         long elapsedSeconds = Math.max(0L, (nowMillis - epochMillis) / 1000L);
         long days = elapsedSeconds / 86400L;
