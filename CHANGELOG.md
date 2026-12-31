@@ -1,3 +1,9 @@
+## [1.17.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.2...v1.17.0-dev.3) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Smooth show more fade distance ([fd69fa0](https://github.com/richomeless/x-swipe-patch/commit/fd69fa0361f0bf3ab5388c42655da3d2bc40ad5c))
+
 ## [1.17.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.1...v1.17.0-dev.2) (2026-12-31)
 
 ### ✨ New Features
