@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T05:40:09",
-  "description": "## [1.15.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.4...v1.15.0-dev.5) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** restore dot prefix and log all header align stages ([be6adea](https://github.com/richomeless/x-swipe-patch/commit/be6adea1a2746adec3083fff2464622722b7b6fb))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.15.0-dev.5/patches-1.15.0-dev.5.mpp",
+  "created_at": "2026-12-31T05:45:12",
+  "description": "## [1.15.0-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.5...v1.15.0-dev.6) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** hook b2.k instead of b2.h for right-aligned timestamp ([e5d4fda](https://github.com/richomeless/x-swipe-patch/commit/e5d4fdaca8f773eff85a53c0537aee08123659cc))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.15.0-dev.6/patches-1.15.0-dev.6.mpp",
   "signature_download_url": "",
-  "version": "1.15.0-dev.5"
+  "version": "1.15.0-dev.6"
 }
