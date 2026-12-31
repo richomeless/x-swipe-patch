@@ -708,7 +708,26 @@ private val extrasDrawerPatch = bytecodePatch {
     dependsOn(xExtensionPatch)
     finalize {
         addExtrasDrawerRow()
+        writeExtrasVersion()
     }
+}
+
+/** Puts this bundle's version, read from the patches file manifest, into the extension. */
+private fun app.morphe.patcher.patch.BytecodePatchContext.writeExtrasVersion() {
+    val manifests = object {}.javaClass.classLoader?.getResources("META-INF/MANIFEST.MF") ?: return
+    var version: String? = null
+    for (url in manifests) {
+        val attributes = url.openStream().use { java.util.jar.Manifest(it) }.mainAttributes
+        if (attributes.getValue("Name") == "X Swipe Patches") version = attributes.getValue("Version")
+    }
+    val found = version ?: return println("Extras: bundle version not found")
+    mutableClassDefBy(EXTRAS_CLASS).methods.first { it.name == "version" }.addInstructions(
+        0,
+        """
+            const-string v0, "$found"
+            return-object v0
+        """
+    )
 }
 
 @Suppress("unused")
