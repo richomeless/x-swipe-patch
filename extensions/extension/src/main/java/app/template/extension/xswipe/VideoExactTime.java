@@ -181,10 +181,14 @@ public final class VideoExactTime {
             return formatDate(pattern, epochMillis);
         }
         if (days >= 1L) {
+            // No zero part: exactly one day reads "24h", not "1d 0h".
+            if (hours == 0L) {
+                return days == 1L ? "24h" : days + "d";
+            }
             return days + "d " + hours + "h";
         }
         if (hours >= 1L) {
-            return hours + "h " + minutes + "m";
+            return minutes == 0L ? hours + "h" : hours + "h " + minutes + "m";
         }
         if (minutes >= 1L) {
             return minutes + "m";
