@@ -122,14 +122,18 @@ val videoExactTimePatch = bytecodePatch(
     // the gear, despite the declared default, so null must mean on. Reading
     // the Option object's value directly and comparing to true silently
     // skipped both surfaces on device while the patch reported success.
+    // Keys carry a V2 suffix because that first build could also persist an
+    // explicit false for anyone who opened the gear while the value was
+    // still null; fresh keys discard that saved false and start from the
+    // declared default again.
     val enableInVideo by booleanOption(
-        key = "enableInVideo",
+        key = "enableInVideoV2",
         default = true,
         title = "Enable in video",
         description = "Show the exact time under the caption in the video viewer.",
     )
     val enableInTimeline by booleanOption(
-        key = "enableInTimeline",
+        key = "enableInTimelineV2",
         default = true,
         title = "Enable in timeline",
         description = "Show hours and minutes (5h 23m) in the timeline post header.",
