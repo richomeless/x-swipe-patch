@@ -117,14 +117,18 @@ val videoExactTimePatch = bytecodePatch(
 
     // Gear options, both on by default. Read at patch time: each surface's
     // hooks are simply not applied when its option is off, so no runtime
-    // setting needs wiring into the extension.
-    val enableInVideo = booleanOption(
+    // setting needs wiring into the extension. Delegated like the withheld
+    // patch's options: the delegate reads null when the user never opened
+    // the gear, despite the declared default, so null must mean on. Reading
+    // the Option object's value directly and comparing to true silently
+    // skipped both surfaces on device while the patch reported success.
+    val enableInVideo by booleanOption(
         key = "enableInVideo",
         default = true,
         title = "Enable in video",
         description = "Show the exact time under the caption in the video viewer.",
     )
-    val enableInTimeline = booleanOption(
+    val enableInTimeline by booleanOption(
         key = "enableInTimeline",
         default = true,
         title = "Enable in timeline",
@@ -132,7 +136,7 @@ val videoExactTimePatch = bytecodePatch(
     )
 
     execute {
-        if (enableInTimeline.value == true) {
+        if (enableInTimeline != false) {
             // Timeline post header: the user row composable
             // (com.x.ui.common.user.r1.b in both versions, 19 parameters
             // with the post Instant at index 4 and the Composer at 15)
@@ -214,7 +218,7 @@ val videoExactTimePatch = bytecodePatch(
             )
         }
 
-        if (enableInVideo.value != true) return@execute
+        if (enableInVideo == false) return@execute
 
         // The author+caption column, by its two unique constants.
         val matches = mutableListOf<Triple<String, String, List<String>>>()
