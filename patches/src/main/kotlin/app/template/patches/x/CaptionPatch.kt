@@ -2,6 +2,7 @@ package app.template.patches.x
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -15,7 +16,9 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
- * Immersive video caption: right-align RTL text and always show the date.
+ * Exact post time in the timeline header and the immersive video caption
+ * (right-align RTL text and always show the date there). Two gear options,
+ * both on by default, switch each surface at patch time.
  *
  * Verified in X 12.53.0-prod.01 and 12.54.3-prod.01 (classes3.dex in both).
  * The author+caption column is com.x.video.tab.l5.j in 12.53 and
@@ -100,17 +103,119 @@ private const val TEXT_FONT_SIZE_BIT = 16
 
 @Suppress("unused")
 val videoExactTimePatch = bytecodePatch(
-    name = "Video exact time",
-    description = "In the video viewer, the post\u2019s exact time is always shown under the caption (for example 6d 2h 48m ago, then Dec 23, 1:47 PM).",
+    name = "Exact post time",
+    description = "Post times show the exact age instead of one rounded unit: " +
+        "5h 23m in the timeline header, and in the video viewer the exact time " +
+        "is always shown under the caption (for example 6d 2h 48m ago, then Dec 23, 1:47 PM).",
     default = true
 ) {
-    category("Video & audio")
+    category("Interface")
     compatibleWith(COMPATIBILITY_X)
 
     // Brings in the shared extension code (VideoExactTime).
     dependsOn(xExtensionPatch)
 
+    // Gear options, both on by default. Read at patch time: each surface's
+    // hooks are simply not applied when its option is off, so no runtime
+    // setting needs wiring into the extension.
+    val enableInVideo = booleanOption(
+        key = "enableInVideo",
+        default = true,
+        title = "Enable in video",
+        description = "Show the exact time under the caption in the video viewer.",
+    )
+    val enableInTimeline = booleanOption(
+        key = "enableInTimeline",
+        default = true,
+        title = "Enable in timeline",
+        description = "Show hours and minutes (5h 23m) in the timeline post header.",
+    )
+
     execute {
+        if (enableInTimeline.value == true) {
+            // Timeline post header: the user row composable
+            // (com.x.ui.common.user.r1.b in both versions, 19 parameters
+            // with the post Instant at index 4 and the Composer at 15)
+            // formats the header time with the short relative formatter
+            // (Instant, Resources, clock) -> String (utils/w2.j in 12.54,
+            // utils/r2.j in 12.53), remembered per Instant. It is the only
+            // such call in that method, and no other method in the user
+            // package matches the shape, so shape alone is the fingerprint;
+            // class and method names are never used. Replacing the call
+            // with the extension formatter changes only the string: the
+            // following move-result-object already expects a String, so
+            // no check-cast is needed. Quoted posts use the same row, so
+            // they get the exact time too.
+            val headerMatches = mutableListOf<Triple<String, String, List<String>>>()
+            classDefForEach { classDef ->
+                if (!classDef.type.startsWith("Lcom/x/ui/common/user/")) {
+                    return@classDefForEach
+                }
+                for (method in classDef.methods) {
+                    val parameters = method.parameterTypes.map { it.toString() }
+                    if (method.returnType.toString() != "V" ||
+                        parameters.size != 19 ||
+                        parameters[4] != INSTANT_TYPE ||
+                        parameters[15] != COMPOSER_TYPE
+                    ) {
+                        continue
+                    }
+                    val formatterCalls = method.implementation?.instructions
+                        ?.count { instruction ->
+                            val reference = (instruction as? ReferenceInstruction)
+                                ?.reference as? MethodReference ?: return@count false
+                            val callParameters =
+                                reference.parameterTypes.map { it.toString() }
+                            reference.returnType.toString() == "Ljava/lang/String;" &&
+                                callParameters == listOf(
+                                    INSTANT_TYPE,
+                                    "Landroid/content/res/Resources;",
+                                    "Lcom/x/clock/c;"
+                                )
+                        } ?: 0
+                    if (formatterCalls == 1) {
+                        headerMatches += Triple(classDef.type, method.name, parameters)
+                    }
+                }
+            }
+            check(headerMatches.size == 1) {
+                "Exact post time: expected one timeline header, found ${headerMatches.size}"
+            }
+            val (headerClass, headerName, headerParameters) = headerMatches.single()
+            val header = mutableClassDefBy(headerClass).methods.single { method ->
+                method.name == headerName &&
+                    method.parameterTypes.map { it.toString() } == headerParameters
+            }
+            val headerCode = header.implementation!!.instructions.toList()
+            val headerFormatterCall = headerCode.indexOfFirst { instruction ->
+                val reference = (instruction as? ReferenceInstruction)?.reference
+                    as? MethodReference ?: return@indexOfFirst false
+                reference.returnType.toString() == "Ljava/lang/String;" &&
+                    reference.parameterTypes.map { it.toString() } == listOf(
+                        INSTANT_TYPE,
+                        "Landroid/content/res/Resources;",
+                        "Lcom/x/clock/c;"
+                    )
+            }
+            check(headerFormatterCall >= 0) {
+                "Exact post time: timeline header formatter call not found"
+            }
+            val headerInstantRegister =
+                (headerCode[headerFormatterCall] as FiveRegisterInstruction).registerC
+            header.replaceInstruction(
+                headerFormatterCall,
+                if (headerInstantRegister <= 15) {
+                    "invoke-static { v$headerInstantRegister }, " +
+                        "$EXACT_TIME_CLASS->formatTimeline(Ljava/lang/Object;)Ljava/lang/String;"
+                } else {
+                    "invoke-static/range { v$headerInstantRegister .. v$headerInstantRegister }, " +
+                        "$EXACT_TIME_CLASS->formatTimeline(Ljava/lang/Object;)Ljava/lang/String;"
+                }
+            )
+        }
+
+        if (enableInVideo.value != true) return@execute
+
         // The author+caption column, by its two unique constants.
         val matches = mutableListOf<Triple<String, String, List<String>>>()
         classDefForEach { classDef ->
@@ -129,7 +234,7 @@ val videoExactTimePatch = bytecodePatch(
             }
         }
         check(matches.size == 1) {
-            "Video exact time: expected one caption column, found ${matches.size}"
+            "Exact post time: expected one caption column, found ${matches.size}"
         }
         val (captionClass, captionName, captionParameters) = matches.single()
         val postType = captionParameters[6]
@@ -147,14 +252,14 @@ val videoExactTimePatch = bytecodePatch(
                         ?.any { it.narrowLiteral == DATE_GROUP_KEY } == true
                 ) {
                     check(dateMethodName == null) {
-                        "Video exact time: more than one date composable"
+                        "Exact post time: more than one date composable"
                     }
                     dateMethodName = method.name
                 }
             }
         }
         val dateName = checkNotNull(dateMethodName) {
-            "Video exact time: date composable not found"
+            "Exact post time: date composable not found"
         }
 
         // Exact time: replace the stock relative-date formatter call inside
@@ -177,7 +282,7 @@ val videoExactTimePatch = bytecodePatch(
                 parameters[3] == "Z"
         }
         check(formatterCalls.size == 1) {
-            "Video exact time: expected one date formatter call, found ${formatterCalls.size}"
+            "Exact post time: expected one date formatter call, found ${formatterCalls.size}"
         }
         val formatterCall = formatterCalls.single()
         val instantRegister =
@@ -212,7 +317,7 @@ val videoExactTimePatch = bytecodePatch(
                 instruction.registerCount == 26
         }
         check(textCalls.size == 1) {
-            "Video exact time: expected one date Text call, found ${textCalls.size}"
+            "Exact post time: expected one date Text call, found ${textCalls.size}"
         }
         val textCall = textCalls.single()
         val textStart = (dateCode[textCall] as RegisterRangeInstruction).startRegister
@@ -256,7 +361,7 @@ val videoExactTimePatch = bytecodePatch(
                         parameters[21] == COMPOSER_TYPE
                 } &&
                 instruction.startRegister + instruction.registerCount - 1 == maskRegister
-        } ?: error("Video exact time: collapsed caption call not found")
+        } ?: error("Exact post time: collapsed caption call not found")
         val richTextInstruction = code[richText] as RegisterRangeInstruction
         val modifierRegister = richTextInstruction.startRegister + 3
         // The argument after the modifier is a defaulted null; borrow its
@@ -271,7 +376,7 @@ val videoExactTimePatch = bytecodePatch(
             val reference = methodRef(index) ?: return@firstOrNull false
             reference.returnType.toString() == MODIFIER_TYPE &&
                 reference.parameterTypes.map { it.toString() } == listOf(MODIFIER_TYPE, "F")
-        } ?: error("Video exact time: fillMaxWidth not found")
+        } ?: error("Exact post time: fillMaxWidth not found")
         val fillReference = methodRef(fillMaxWidth)!!
         val companion = (fillMaxWidth - 1 downTo 0).firstNotNullOfOrNull { index ->
             val reference = (code[index] as? ReferenceInstruction)?.reference
@@ -280,7 +385,7 @@ val videoExactTimePatch = bytecodePatch(
                 it.type == it.definingClass &&
                     it.definingClass.startsWith("Landroidx/compose/ui/")
             }
-        } ?: error("Video exact time: Modifier companion not found")
+        } ?: error("Exact post time: Modifier companion not found")
 
         // The post parameter register itself (index 6; static method, so
         // parameters sit at the top of the register file). A local copy
@@ -302,7 +407,7 @@ val videoExactTimePatch = bytecodePatch(
             val reference = methodRef(index) ?: return@firstOrNull false
             reference.name == "u" &&
                 reference.parameterTypes.map { it.toString() } == listOf("Z")
-        } ?: error("Video exact time: caption box close not found")
+        } ?: error("Exact post time: caption box close not found")
 
         // The collapsed caption Box's padding call, the only
         // (Modifier, F, F, F, F, I) -> Modifier invoke in the method
@@ -316,18 +421,18 @@ val videoExactTimePatch = bytecodePatch(
                 listOf(MODIFIER_TYPE, "F", "F", "F", "F", "I")
         }
         check(paddingCalls.size == 1) {
-            "Video exact time: expected one caption padding call, found ${paddingCalls.size}"
+            "Exact post time: expected one caption padding call, found ${paddingCalls.size}"
         }
         val paddingCall = paddingCalls.single()
         check(paddingCall < richText) {
-            "Video exact time: caption padding call is not in the collapsed branch"
+            "Exact post time: caption padding call is not in the collapsed branch"
         }
         val paddingClass = methodRef(paddingCall)!!.definingClass
         val paddingInstruction = code[paddingCall] as RegisterRangeInstruction
         val paddingBottomRegister = paddingInstruction.startRegister + 4
         val fRegister = caption.implementation!!.registerCount - paramSlots
         check(paddingBottomRegister != fRegister) {
-            "Video exact time: caption padding bottom aliases the f parameter"
+            "Exact post time: caption padding bottom aliases the f parameter"
         }
 
         // Spacer(Modifier) in the same layout class as the padding call:
@@ -342,13 +447,13 @@ val videoExactTimePatch = bytecodePatch(
                         listOf(COMPOSER_TYPE, MODIFIER_TYPE)
                     ) {
                         check(name == null) {
-                            "Video exact time: more than one Spacer in $layoutClass"
+                            "Exact post time: more than one Spacer in $layoutClass"
                         }
                         name = method.name
                     }
                 }
             }
-            return checkNotNull(name) { "Video exact time: Spacer not found" }
+            return checkNotNull(name) { "Exact post time: Spacer not found" }
         }
 
         // Date first, so the rich-text index below stays valid.
