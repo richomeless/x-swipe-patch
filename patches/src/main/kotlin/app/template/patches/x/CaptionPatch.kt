@@ -329,7 +329,11 @@ val videoExactTimePatch = bytecodePatch(
             ref.returnType.toString() == "V" && params.size == 4 && params[0] == "Landroidx/compose/ui/layout/c2;" && params[1] == "I" && params[2] == "I" && params[3] == "F"
         }
         check(placeCalls.size >= 4) { "Exact post time: expected >=4 place calls, found ${placeCalls.size}" }
-        val tsPlaceIdx = placeCalls.last()
+        val kCalls = placeCalls.groupBy {
+            ((invokeCode[it] as ReferenceInstruction).reference as MethodReference).name
+        }.values.maxBy { it.size }
+        check(kCalls.size == 4) { "Exact post time: expected 4 timestamp-row place calls, found ${kCalls.size}" }
+        val tsPlaceIdx = kCalls.last()
         val tsPlaceRef = (invokeCode[tsPlaceIdx] as ReferenceInstruction).reference as MethodReference
         val tsPlaceInsn = invokeCode[tsPlaceIdx] as FiveRegisterInstruction
         val scopeType = tsPlaceRef.definingClass
