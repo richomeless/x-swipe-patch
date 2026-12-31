@@ -31,6 +31,7 @@ public final class SwipeSettings {
     private static final String REGISTRY = "app.morphe.extension.crimera.settings.SettingsRegistry";
     private static final String SHARED_UTILS = "app.morphe.extension.shared.Utils";
 
+    public static final String SHOW_MORE = "swipepatches.show_more";
     public static final String PIN_TIME = "swipepatches.pin_time";
     public static final String SECOND_UNIT = "swipepatches.second_unit";
 
@@ -159,6 +160,8 @@ public final class SwipeSettings {
             toggle(reg, GROUP_TIMELINE, PIN_TIME, "swipepatches_pin_time_title", "swipepatches_pin_time_summary", 100);
             toggle(reg, GROUP_TIMELINE, SECOND_UNIT, "swipepatches_second_unit_title",
                     "swipepatches_second_unit_summary", 200);
+            toggle(reg, GROUP_TIMELINE, SHOW_MORE, "swipepatches_show_more_title",
+                    "swipepatches_show_more_summary", 300);
 
             group(reg, GROUP_VIDEO, "swipepatches_group_video_title", "swipepatches_group_video_summary",
                     "xs_ic_video", 100);
@@ -263,6 +266,7 @@ public final class SwipeSettings {
     }
 
     private static final String[] STRINGS = {
+            "swipepatches_show_more_title", "swipepatches_show_more_summary",
             "swipepatches_group_timeline_title", "swipepatches_group_timeline_summary",
             "swipepatches_pin_time_title", "swipepatches_pin_time_summary",
             "swipepatches_second_unit_title", "swipepatches_second_unit_summary",

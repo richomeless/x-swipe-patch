@@ -495,6 +495,8 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_pin_time_summary" to "Keep the post time at the top right of the post",
     "swipepatches_second_unit_title" to "Minutes and hours",
     "swipepatches_second_unit_summary" to "Show 13h 32m and 1d 23h instead of 13h and 1d",
+    "swipepatches_show_more_title" to "Smooth show more",
+    "swipepatches_show_more_summary" to "iPhone-like animation when expanding and collapsing posts",
     "swipepatches_category_summary" to "Timeline, ambient mode, app icon, login token",
     "swipepatches_group_video_title" to "Video viewer",
     "swipepatches_group_video_summary" to "Ambient glow around the video",
