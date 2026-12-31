@@ -89,9 +89,9 @@ private fun snapPerformFling(name: String) = Fingerprint(
  * list / tab transition was still settling from the previous fling. Two halves:
  *  - SmoothScroll freezes any large visible list still settling, pre-dispatch on
  *    ACTION_DOWN, so the drag that follows starts from a stopped list.
- *  - PagerSpeed multiplies the home pager's snap/animate spring stiffness by 4
+ *  - PagerSpeed multiplies the home pager's snap/animate spring stiffness by 2
  *    (spring settling time scales with 1/sqrt(stiffness)), so the For You /
- *    Following transition settles in about half the time. Gated to the home pager
+ *    Following transition settles about 30% faster. 4x felt abrupt on device. Gated to the home pager
  *    via the home tabs composable hook below; the hard-fling spline decay path is
  *    untouched.
  * Self-contained: it installs its own window callback and home-pager registry, so it
@@ -100,7 +100,7 @@ private fun snapPerformFling(name: String) = Fingerprint(
 @Suppress("unused")
 val smoothScrollingPatch = bytecodePatch(
     name = "Smooth scrolling",
-    description = "Stops timeline scrolls from being swallowed while the list is still settling from the previous fling, and makes For You / Following tab transitions settle about twice as fast.",
+    description = "Stops timeline scrolls from being swallowed while the list is still settling from the previous fling, and makes For You / Following tab transitions settle faster.",
     default = true
 ) {
     category("Interface")
