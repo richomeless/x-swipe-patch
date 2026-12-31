@@ -1,3 +1,9 @@
+## [1.17.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.3...v1.17.0-dev.4) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Enable show more animation ([5eb4d6c](https://github.com/richomeless/x-swipe-patch/commit/5eb4d6c0a9c6cbaab87360bce0a07fdeda2f755e))
+
 ## [1.17.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.2...v1.17.0-dev.3) (2026-12-31)
 
 ### 🐛 Bug Fixes
