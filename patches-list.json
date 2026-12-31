@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0-dev.12",
+  "version": "1.14.0-dev.13",
   "patches": [
     {
       "name": "Ambient mode",
@@ -258,7 +258,7 @@
       ],
       "options": [
         {
-          "key": "enableInVideo",
+          "key": "enableInVideoV2",
           "title": "Enable in video",
           "description": "Show the exact time under the caption in the video viewer.",
           "required": false,
@@ -267,7 +267,7 @@
           "values": null
         },
         {
-          "key": "enableInTimeline",
+          "key": "enableInTimelineV2",
           "title": "Enable in timeline",
           "description": "Show hours and minutes (5h 23m) in the timeline post header.",
           "required": false,
@@ -585,7 +585,7 @@
     },
     {
       "name": "Smooth scrolling",
-      "description": "Stops timeline scrolls from being swallowed while the list is still settling from the previous fling, and makes For You / Following tab transitions settle about twice as fast.",
+      "description": "Stops timeline scrolls from being swallowed while the list is still settling from the previous fling, and makes For You / Following tab transitions settle faster.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [

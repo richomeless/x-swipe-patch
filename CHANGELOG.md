@@ -1,3 +1,10 @@
+## [1.14.0-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.12...v1.14.0-dev.13) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Exact post time options reset ([92a38bb](https://github.com/richomeless/x-swipe-patch/commit/92a38bbf981eb135182782c706cc3a90521caa38))
+* **Twitter:** Smooth scrolling transition stiffness ([9c69b63](https://github.com/richomeless/x-swipe-patch/commit/9c69b63a32b0a56ee12c87c3583596486374d739))
+
 ## [1.14.0-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.11...v1.14.0-dev.12) (2026-12-31)
 
 ### 🐛 Bug Fixes
