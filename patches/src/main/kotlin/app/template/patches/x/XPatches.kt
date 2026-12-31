@@ -578,88 +578,129 @@ private val extrasIconsPatch = resourcePatch {
 
 private const val EXTRAS_CLASS = "Lapp/template/extension/xswipe/ExtrasEntry;"
 
+/** One drawer row composable: a title, an icon, a click and a Composer among its parameters. */
+private data class ExtrasRow(val owner: String, val name: String, val params: List<String>) {
+    val signature get() = params.joinToString("")
+}
+
 /**
- * Adds the Extras row to the side drawer. The row calls in the drawer method are left exactly as they
- * are (Piko locates its own rows by them); a call to xsAfterRow with the same registers is added after
- * each one, and it draws our row only after the Settings row.
+ * Adds the Extras row above Settings in the side drawer. Every row call is preceded by a call to our
+ * helper with the same registers, and the helper draws Extras only for the Settings row.
+ *
+ * The helper has to run before the row, not after it: Piko adds its own row right after Settings and
+ * refuses to do so if anything there still reads the row's registers.
  */
 private fun app.morphe.patcher.patch.BytecodePatchContext.addExtrasDrawerRow() {
-    var owner: String? = null
-    var rowName = ""
-    var rowParams = emptyList<String>()
+    val function0 = "Lkotlin/jvm/functions/Function0;"
+    val composer = "Landroidx/compose/runtime/Composer;"
+    val rows = mutableListOf<ExtrasRow>()
+    val drawerClasses = mutableListOf<String>()
+    val iconsWithId = mutableSetOf<String>()
+
     classDefForEach { classDef ->
+        if (classDef.type.startsWith("Lcom/x/icons/")) {
+            // An abstract icon class could not be created at runtime.
+            if (!AccessFlags.ABSTRACT.isSet(classDef.accessFlags) && classDef.methods.any { m ->
+                    m.name == "<init>" && m.parameterTypes.map { it.toString() } == listOf("I")
+                }
+            ) iconsWithId.add(classDef.type)
+        }
         if (!classDef.type.startsWith("Lcom/x/main/drawer/")) return@classDefForEach
+        drawerClasses.add(classDef.type)
         for (method in classDef.methods) {
             val params = method.parameterTypes.map { it.toString() }
-            if (method.returnType == "V" && params.size == 11 && params[0] == "Ljava/lang/String;" &&
-                params[1].startsWith("Lcom/x/icons/") && params[2] == "Lkotlin/jvm/functions/Function0;"
-            ) {
-                owner = classDef.type
-                rowName = method.name
-                rowParams = params
+            if (AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                params.count { it == "Ljava/lang/String;" } == 1 &&
+                params.count { it.startsWith("Lcom/x/icons/") } == 1 &&
+                params.count { it == function0 } == 1 &&
+                params.count { it == composer } == 1 &&
+                params.none { it == "J" || it == "D" } && params.size <= 15
+            ) rows.add(ExtrasRow(classDef.type, method.name, params))
+        }
+    }
+    if (rows.isEmpty()) return println("Extras: drawer row method not found, no drawer entry")
+
+    val hooked = mutableSetOf<ExtrasRow>()
+    drawerClasses.forEach { type ->
+        mutableClassDefBy(type).methods.toList().forEach methods@{ method ->
+            // A row that delegates to another row would otherwise draw Extras twice.
+            val own = method.parameterTypes.joinToString("") { it.toString() }
+            if (rows.any { it.owner == type && it.name == method.name && it.signature == own }) return@methods
+            val code = method.implementation?.instructions?.toList() ?: return@methods
+            code.indices.reversed().forEach { i ->
+                val ref = (code[i] as? ReferenceInstruction)?.reference as? MethodReference ?: return@forEach
+                val range = code[i] as? RegisterRangeInstruction ?: return@forEach
+                val refSignature = ref.parameterTypes.joinToString("") { it.toString() }
+                val row = rows.firstOrNull {
+                    it.owner == ref.definingClass && it.name == ref.name && it.signature == refSignature
+                } ?: return@forEach
+                if (row.params.first { it.startsWith("Lcom/x/icons/") } !in iconsWithId) return@forEach
+                val window = "{ v${range.startRegister} .. v${range.startRegister + row.params.size - 1} }"
+                // Replace and re-add, so jumps that target the row call also run the helper.
+                method.replaceInstruction(
+                    i,
+                    "invoke-static/range $window, ${row.owner}->xsRow_${row.name}(${row.signature})V"
+                )
+                method.addInstructions(
+                    i + 1,
+                    "invoke-static/range $window, ${row.owner}->${row.name}(${row.signature})V"
+                )
+                hooked.add(row)
             }
         }
     }
-    val rowClass = owner ?: return println("Extras: drawer row method not found, no drawer entry")
-    val icon = rowParams[1]
-    val signature = rowParams.joinToString("")
-    val drawer = mutableClassDefBy(rowClass)
+    if (hooked.isEmpty()) return println("Extras: no drawer row call found, no drawer entry")
 
-    var added = 0
-    drawer.methods.toList().forEach { method ->
-        val code = method.implementation?.instructions?.toList() ?: return@forEach
-        code.indices.reversed().forEach { i ->
-            val ref = (code[i] as? ReferenceInstruction)?.reference as? MethodReference ?: return@forEach
-            val range = code[i] as? RegisterRangeInstruction ?: return@forEach
-            if (ref.definingClass != rowClass || ref.name != rowName ||
-                ref.parameterTypes.joinToString("") != signature
-            ) return@forEach
-            method.addInstructions(
-                i + 1,
-                "invoke-static/range { v${range.startRegister} .. v${range.startRegister + 10} }, " +
-                    "$rowClass->xsAfterRow($signature)V"
-            )
-            added++
+    hooked.forEach { row ->
+        val count = row.params.size
+        val icon = row.params.first { it.startsWith("Lcom/x/icons/") }
+        val iconSlot = row.params.indexOf(icon)
+        // The first int after the Composer is the "changed" mask; zero makes Compose compare again.
+        val changedSlot = (row.params.indexOf(composer) + 1 until count).firstOrNull { row.params[it] == "I" }
+
+        // v0..v(count-1) are the row's arguments, v(count) is scratch, the parameters follow.
+        val helper = ImmutableMethod(
+            row.owner, "xsRow_${row.name}", row.params.map { ImmutableMethodParameter(it, null, null) }, "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+            ImmutableMethodImplementation(count * 2 + 1, emptyList(), emptyList(), emptyList())
+        ).toMutable()
+
+        val body = StringBuilder()
+        body.appendLine("move-object/from16 v0, v${count + 1 + iconSlot}")
+        body.appendLine("invoke-static { v0 }, $EXTRAS_CLASS->isSettingsRow(Ljava/lang/Object;)Z")
+        body.appendLine("move-result v0")
+        body.appendLine("if-eqz v0, :done")
+        row.params.forEachIndexed { slot, type ->
+            val source = "v${count + 1 + slot}"
+            when {
+                type == "Ljava/lang/String;" -> {
+                    body.appendLine("invoke-static {}, $EXTRAS_CLASS->title()Ljava/lang/String;")
+                    body.appendLine("move-result-object v$slot")
+                }
+                slot == iconSlot -> {
+                    body.appendLine("invoke-static {}, $EXTRAS_CLASS->iconId()I")
+                    body.appendLine("move-result v$count")
+                    body.appendLine("new-instance v$slot, $icon")
+                    body.appendLine("invoke-direct { v$slot, v$count }, $icon-><init>(I)V")
+                }
+                type == function0 -> {
+                    body.appendLine("invoke-static {}, $EXTRAS_CLASS->click()Ljava/lang/Object;")
+                    body.appendLine("move-result-object v$slot")
+                    body.appendLine("check-cast v$slot, $function0")
+                }
+                slot == changedSlot -> body.appendLine("const/16 v$slot, 0")
+                type.startsWith("L") || type.startsWith("[") ->
+                    body.appendLine("move-object/from16 v$slot, $source")
+                else -> body.appendLine("move/from16 v$slot, $source")
+            }
         }
-    }
-    if (added == 0) return println("Extras: no drawer row call found, no drawer entry")
+        body.appendLine("invoke-static/range { v0 .. v${count - 1} }, ${row.owner}->${row.name}(${row.signature})V")
+        body.appendLine(":done")
+        body.appendLine("return-void")
 
-    val helper = ImmutableMethod(
-        rowClass, "xsAfterRow", rowParams.map { ImmutableMethodParameter(it, null, null) }, "V",
-        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
-        ImmutableMethodImplementation(22, emptyList(), emptyList(), emptyList())
-    ).toMutable()
-    // v0..v10 are the row's arguments; the parameters sit at v11..v21.
-    helper.addInstructions(
-        0,
-        """
-            move-object/from16 v0, v12
-            invoke-static { v0 }, $EXTRAS_CLASS->isSettingsRow(Ljava/lang/Object;)Z
-            move-result v0
-            if-eqz v0, :done
-            invoke-static {}, $EXTRAS_CLASS->title()Ljava/lang/String;
-            move-result-object v0
-            invoke-static {}, $EXTRAS_CLASS->iconId()I
-            move-result v2
-            new-instance v1, $icon
-            invoke-direct { v1, v2 }, $icon-><init>(I)V
-            invoke-static {}, $EXTRAS_CLASS->click()Ljava/lang/Object;
-            move-result-object v2
-            check-cast v2, Lkotlin/jvm/functions/Function0;
-            move-object/from16 v3, v14
-            move-object/from16 v4, v15
-            move/from16 v5, v16
-            move-object/from16 v6, v17
-            move-object/from16 v7, v18
-            move-object/from16 v8, v19
-            const/16 v9, 0
-            move/from16 v10, v21
-            invoke-static/range { v0 .. v10 }, $rowClass->$rowName($signature)V
-            :done
-            return-void
-        """
-    )
-    drawer.methods.add(helper)
+        helper.addInstructions(0, body.toString())
+        mutableClassDefBy(row.owner).methods.add(helper)
+    }
 }
 
 /** A bytecode patch of its own: only its blocks have the BytecodePatchContext the drawer code needs. */

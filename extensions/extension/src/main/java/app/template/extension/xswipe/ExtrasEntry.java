@@ -33,6 +33,8 @@ public final class ExtrasEntry {
 
     private static boolean installed;
     private static Object click;
+    /** Set once the drawer really drew Extras; until then Piko's list keeps the section. */
+    private static volatile boolean shown;
 
     // ---------------------------------------------------------------- drawer row (called from smali)
 
@@ -44,19 +46,25 @@ public final class ExtrasEntry {
         return id("xs_ic_glow");
     }
 
-    /** True for the drawer's Settings row (or Piko's, when Piko placed it between Settings and us). */
+    /** True for the drawer's own Settings row. */
     public static boolean isSettingsRow(Object icon) {
-        try {
-            if (icon == null || iconId() == 0) return false;
-            for (Field field : icon.getClass().getDeclaredFields()) {
+        if (icon == null || iconId() == 0) return false;
+        // The resource id may live in a superclass of the icon.
+        for (Class<?> type = icon.getClass(); type != null; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
                 if (field.getType() != int.class || Modifier.isStatic(field.getModifiers())) continue;
-                field.setAccessible(true);
-                String name = context().getResources().getResourceEntryName(field.getInt(icon));
-                return "ic_vector_settings_stroke".equals(name)
-                        || "piko_ic_vector_settings_stroke".equals(name);
+                try {
+                    field.setAccessible(true);
+                    String name = context().getResources().getResourceEntryName(field.getInt(icon));
+                    if ("ic_vector_settings_stroke".equals(name)) {
+                        shown = true;
+                        install();
+                        return true;
+                    }
+                } catch (Throwable ignored) {
+                    // not a resource id
+                }
             }
-        } catch (Throwable ignored) {
-            // no row
         }
         return false;
     }
@@ -154,7 +162,7 @@ public final class ExtrasEntry {
                         }
                     }
                 });
-            } else {
+            } else if (shown) {
                 remove(screen.getPreferenceScreen(), TITLE);
             }
         } catch (Throwable t) {
