@@ -1,3 +1,9 @@
+## [1.15.0-dev.18](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.17...v1.15.0-dev.18) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* Exact post time restore full extension ([ba3d24d](https://github.com/richomeless/x-swipe-patch/commit/ba3d24d5155c6491fdb74ba553e1d8290f3df14c))
+
 ## [1.15.0-dev.17](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.16...v1.15.0-dev.17) (2026-12-31)
 
 ### 🐛 Bug Fixes
