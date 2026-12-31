@@ -28,7 +28,9 @@ private const val GUARD_CLASS = "Lapp/template/extension/xswipe/DrawerGuard;"
  * delegates to drawer/s.b(F), so the settle fingerprint alone must never pick the variant:
  * the drag, fling and home-tabs fingerprints decide, all-or-nothing per version.
  */
-private class DrawerVariant(
+// Internal, not private: SmoothScrollPatch reuses the homeTabs fingerprint to register
+// the home PagerState for its own gate, without depending on this patch being selected.
+internal class DrawerVariant(
     val stateClass: String,
     val floatStateClass: String,
     val settle: Fingerprint,
@@ -44,7 +46,7 @@ private class DrawerVariant(
 private const val PAGER = "Landroidx/compose/foundation/pager"
 private const val PAGER_STATE = "$PAGER/j0;"
 
-private val drawerVariant1253 = DrawerVariant(
+internal val drawerVariant1253 = DrawerVariant(
     stateClass = "Lcom/x/ui/common/drawer/p;",
     floatStateClass = "Landroidx/compose/runtime/w1;",
     // a(F) settles with a fling velocity.
@@ -83,7 +85,7 @@ private val drawerVariant1253 = DrawerVariant(
     ),
 )
 
-private val drawerVariant1254 = DrawerVariant(
+internal val drawerVariant1254 = DrawerVariant(
     stateClass = "Lcom/x/ui/common/drawer/s;",
     floatStateClass = "Landroidx/compose/runtime/x1;",
     // d(F) is 12.53's a(F): same body, settles with a fling velocity.
