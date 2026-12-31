@@ -1,3 +1,13 @@
+## [1.14.0-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.10...v1.14.0-dev.11) (2026-12-31)
+
+### ✨ New Features
+
+* Smooth scrolling ([fac66d5](https://github.com/richomeless/x-swipe-patch/commit/fac66d5f25878e3c1127425b13341e5e7949f3a9))
+
+### 🐛 Bug Fixes
+
+* Exact post time options default on ([300672b](https://github.com/richomeless/x-swipe-patch/commit/300672bec9d66880fa8c7a6e5a3f3d032a3f63f4))
+
 ## [1.14.0-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.9...v1.14.0-dev.10) (2026-12-31)
 
 ### 🐛 Bug Fixes
