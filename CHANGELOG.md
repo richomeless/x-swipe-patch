@@ -1,3 +1,9 @@
+## [1.14.0-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.9...v1.14.0-dev.10) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* clean share links coexists with Piko custom sharing domain ([06e9018](https://github.com/richomeless/x-swipe-patch/commit/06e9018f24f6ad4d83f0e4862f62a049d0148062))
+
 ## [1.14.0-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.8...v1.14.0-dev.9) (2026-12-31)
 
 ### ✨ New Features
