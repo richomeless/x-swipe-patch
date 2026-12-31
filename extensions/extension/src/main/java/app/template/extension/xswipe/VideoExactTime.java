@@ -151,15 +151,15 @@ public final class VideoExactTime {
         return pinnedX > naturalX ? pinnedX : naturalX;
     }
 
-    /** "13h 32m" with a thin gap before the minutes, so they sit closer. */
+    /** "13h 32m" / "1d 23h" with a thin gap before the small second unit. */
     public static String thinGap(String text) {
-        return text.replaceFirst("h (?=\\d+m$)", "h\u2009");
+        return text.replaceFirst("([dh]) (?=\\d+[hm]$)", "$1\u2009");
     }
 
-    /** Index where the small minutes part starts (the thin gap), or -1. */
+    /** Index where the small second unit starts (the thin gap), or -1. */
     public static int minutesStart(String text) {
         int gap = text.lastIndexOf('\u2009');
-        return gap > 0 && text.endsWith("m") ? gap : -1;
+        return gap > 0 && (text.endsWith("m") || text.endsWith("h")) ? gap : -1;
     }
 
     static String formatTimeline(long epochMillis, long nowMillis) {
