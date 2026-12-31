@@ -1,3 +1,9 @@
+## [1.15.0-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.7...v1.15.0-dev.8) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** smaller, lighter minutes in the header time ([53dc8e9](https://github.com/richomeless/x-swipe-patch/commit/53dc8e956596319e75b829af3f8e5d9ab3a3692d))
+
 ## [1.15.0-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.6...v1.15.0-dev.7) (2026-12-31)
 
 ### 🐛 Bug Fixes
