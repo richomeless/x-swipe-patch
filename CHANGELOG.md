@@ -1,3 +1,9 @@
+## [1.14.0-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.11...v1.14.0-dev.12) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* Smooth scrolling crash ([10236ce](https://github.com/richomeless/x-swipe-patch/commit/10236ce89e59a3d11159c12df77cdd7841b0a312))
+
 ## [1.14.0-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.10...v1.14.0-dev.11) (2026-12-31)
 
 ### ✨ New Features
