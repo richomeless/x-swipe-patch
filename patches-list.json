@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0-dev.15",
+  "version": "1.14.0-dev.16",
   "patches": [
     {
       "name": "Ambient mode",
@@ -272,6 +272,40 @@
       "name": "Floating frosted glass navigation bar",
       "description": "Turns on X's frosted glass navigation bar (floating, like the iOS 27 navigation bar) and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet.",
       "default": true,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Frame drop diagnostics",
+      "description": "Logs slow frames (>=16.7ms) and 10-second summaries to Download/x-frame-diag.txt and logcat tag XFrameDiag to diagnose scroll jank.",
+      "default": false,
       "category": "Interface",
       "compatiblePackages": [
         {

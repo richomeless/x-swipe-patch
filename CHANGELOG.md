@@ -1,3 +1,9 @@
+## [1.14.0-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.15...v1.14.0-dev.16) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** add opt-in Frame drop diagnostics patch ([e8dbfa0](https://github.com/richomeless/x-swipe-patch/commit/e8dbfa0ed3fcd25b99c9117c8d9e84044311946c))
+
 ## [1.14.0-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.14...v1.14.0-dev.15) (2026-12-31)
 
 ### 🐛 Bug Fixes
