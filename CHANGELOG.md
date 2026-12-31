@@ -1,3 +1,9 @@
+## [1.15.0-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.10...v1.15.0-dev.11) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** remove the dot before the header time ([5778007](https://github.com/richomeless/x-swipe-patch/commit/5778007efd1ff779a82fd24ebeb028cd308f12cd))
+
 ## [1.15.0-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.9...v1.15.0-dev.10) (2026-12-31)
 
 ### 🐛 Bug Fixes
