@@ -1,3 +1,9 @@
+## [1.14.0-dev.17](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.16...v1.14.0-dev.17) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** right-align timeline post time and shrink minutes to 12sp ([acfa36e](https://github.com/richomeless/x-swipe-patch/commit/acfa36e9a235fd539632bf85e724de9e30e7ff8a))
+
 ## [1.14.0-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.15...v1.14.0-dev.16) (2026-12-31)
 
 ### 🐛 Bug Fixes
