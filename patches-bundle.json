@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T16:47:42",
-  "description": "## [1.14.0-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.7...v1.14.0-dev.8) (2026-12-30)\n\n### ✨ New Features\n\n* Clean share links ([17fdbf5](https://github.com/richomeless/x-swipe-patch/commit/17fdbf52878ecd5b49dd3fe9fbf18a051864d04e))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.14.0-dev.8/patches-1.14.0-dev.8.mpp",
+  "created_at": "2026-12-31T02:14:08",
+  "description": "## [1.14.0-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0-dev.8...v1.14.0-dev.9) (2026-12-31)\n\n### ✨ New Features\n\n* Exact post time in timeline with options ([fba0967](https://github.com/richomeless/x-swipe-patch/commit/fba09671db87406e94ec5420fa28c07eff20a897))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.14.0-dev.9/patches-1.14.0-dev.9.mpp",
   "signature_download_url": "",
-  "version": "1.14.0-dev.8"
+  "version": "1.14.0-dev.9"
 }
