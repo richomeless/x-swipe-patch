@@ -1,3 +1,9 @@
+## [1.15.0-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.15...v1.15.0-dev.16) (2026-12-31)
+
+### ✨ New Features
+
+* **Twitter:** Extras footer, App icon row icon and restart button ([a5fca36](https://github.com/richomeless/x-swipe-patch/commit/a5fca36ec562ca8a15389b639d7ecc0854dc306f))
+
 ## [1.15.0-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.14...v1.15.0-dev.15) (2026-12-31)
 
 ### 🐛 Bug Fixes
