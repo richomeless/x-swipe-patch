@@ -1,3 +1,9 @@
+## [1.15.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.2...v1.15.0-dev.3) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** right-align timeline timestampLayoutId and remove leading dot ([3b46939](https://github.com/richomeless/x-swipe-patch/commit/3b46939f73d1a91f4624c6b5e3ebb227133c8134))
+
 ## [1.15.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.1...v1.15.0-dev.2) (2026-12-31)
 
 ### 🐛 Bug Fixes
