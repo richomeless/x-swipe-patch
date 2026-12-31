@@ -1208,11 +1208,63 @@ val cleanShareLinksPatch = patch(
         FeatureSwitchGetBooleanFingerprint.method.addInstructions(0, forceFalse)
         FeatureSwitchPeekBooleanFingerprint.method.addInstructions(0, forceFalse)
 
-        // The source-code append returns the link untouched (static
-        // method: p0 is the link, p1 the destination).
-        ShareSourceAppendFingerprint.method.addInstructions(
-            0,
-            "return-object p0"
-        )
+        // The source-code append must not gain an early return: Piko's
+        // NewX custom-sharing-domain patch fingerprints this same method
+        // (getCode, "s=", concat, return) and requires exactly one
+        // return-object, so a second return fails its patching outright.
+        // Instead the four-part concat call right after the "s=" string
+        // is swapped in place for our helper with the identical
+        // signature, which returns only the link. The method's shape -
+        // instruction sequence and single return - is unchanged, so
+        // Piko's fingerprint still matches whichever bundle runs first,
+        // and its domain rewrite then applies to the cleaned link.
+        val append = ShareSourceAppendFingerprint.method
+        val instructions = append.implementation!!.instructions.toList()
+        val sourceKeyIndices = instructions.mapIndexedNotNull { index, instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as?
+                com.android.tools.smali.dexlib2.iface.reference.StringReference
+            index.takeIf { reference?.string == "s=" }
+        }
+        check(sourceKeyIndices.size == 1) {
+            "Clean share links: \"s=\" not found exactly once in the " +
+                "share-source append method in this X version"
+        }
+        val concatIndex = sourceKeyIndices.single() + 1
+        val concat = instructions.getOrNull(concatIndex)
+        val concatReference = (concat as? ReferenceInstruction)?.reference as? MethodReference
+        check(
+            concatReference != null &&
+                concatReference.returnType == "Ljava/lang/String;" &&
+                concatReference.parameterTypes.map { it.toString() } ==
+                List(4) { "Ljava/lang/String;" }
+        ) {
+            "Clean share links: four-part concat after \"s=\" not found " +
+                "in this X version"
+        }
+        val target = "$CLEAN_SHARE_CLASS->withoutSourceCode(" +
+            "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;" +
+            "Ljava/lang/String;)Ljava/lang/String;"
+        val replacement = when (concat) {
+            is FiveRegisterInstruction -> {
+                val registers = listOf(
+                    concat.registerC, concat.registerD, concat.registerE,
+                    concat.registerF, concat.registerG,
+                ).take(concat.registerCount)
+                check(registers.size == 4) {
+                    "Clean share links: concat register count is not 4"
+                }
+                "invoke-static { ${registers.joinToString(", ") { "v$it" }} }, $target"
+            }
+            is RegisterRangeInstruction -> {
+                check(concat.registerCount == 4) {
+                    "Clean share links: concat register count is not 4"
+                }
+                val first = concat.startRegister
+                val last = first + concat.registerCount - 1
+                "invoke-static/range { v$first .. v$last }, $target"
+            }
+            else -> error("Clean share links: concat is not an invoke in this X version")
+        }
+        append.replaceInstruction(concatIndex, replacement)
     }
 }
