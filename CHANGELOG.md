@@ -1,3 +1,9 @@
+## [1.15.0-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.11...v1.15.0-dev.12) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** small second unit for days in the header time ([cf6ec55](https://github.com/richomeless/x-swipe-patch/commit/cf6ec555f8e8a3ec80f5cb086fad39dd56ae8958))
+
 ## [1.15.0-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.15.0-dev.10...v1.15.0-dev.11) (2026-12-31)
 
 ### 🐛 Bug Fixes
