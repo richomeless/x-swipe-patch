@@ -244,7 +244,8 @@ val videoExactTimePatch = bytecodePatch(
             ref?.string == "· "
         } ?: error("Exact post time: '· ' prefix not found in $tsClass->$tsName")
         val dotReg = (tsCode[dotIdx] as OneRegisterInstruction).registerA
-        // Keep "· " prefix attached to the left of the timestamp.
+        // Drop the "· " separator: the time is pinned right and needs none.
+        tsMethod.replaceInstruction(dotIdx, "const-string v$dotReg, \"\"")
 
         // Smaller, lighter minutes in "13h 32m". Kept stock if the shapes are not found.
         shrinkHeaderMinutes(tsClass, tsName, tsParams)
