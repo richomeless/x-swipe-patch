@@ -8,7 +8,7 @@ import java.util.WeakHashMap;
 
 /**
  * Smooth scrolling, transition half: makes the home timeline pager (For You /
- * Following) settle in about half the time, so a scroll-down right after a tab swipe
+ * Following) settle noticeably faster, so a scroll-down right after a tab swipe
  * is less likely to land while the page is still transitioning and get eaten.
  *
  * Mechanism, verified in X 12.53.0-prod.01 and 12.54.3-prod.01 (identical in both):
@@ -19,7 +19,10 @@ import java.util.WeakHashMap;
  * A tab tap animates through PagerState.animateScrollToPage
  * (androidx/compose/foundation/pager/j0.f) with a default spring of stiffness 1500.
  * A spring's settling time scales with 1/sqrt(stiffness), so multiplying stiffness
- * by 4 halves the transition time while keeping the same damping ratio (no bounce).
+ * by 2 shortens the transition by about 30% while keeping the same damping ratio
+ * (no bounce). 4x was tried first and felt abrupt on device once the gate actually
+ * matched (in diag the gate never matched, so the transition stayed stock-smooth);
+ * 2x keeps most of the dead-scroll window reduction without the snap.
  *
  * Both hooks are gated to the home pager only, via SmoothScroll's registry:
  *  - snapSpec: the SnapFlingBehavior constructor receives a SnapLayoutInfoProvider;
@@ -45,7 +48,7 @@ import java.util.WeakHashMap;
  */
 public final class PagerSpeed {
     /** 4x stiffness = about half the settling time for a spring. Tune here. */
-    private static final float STIFFNESS_MULTIPLIER = 4f;
+    private static final float STIFFNESS_MULTIPLIER = 2f;
 
     private static final String PAGER_PROVIDER = "androidx.compose.foundation.gestures.snapping.d";
     private static final String SPRING_SPEC = "androidx.compose.animation.core.t1";
