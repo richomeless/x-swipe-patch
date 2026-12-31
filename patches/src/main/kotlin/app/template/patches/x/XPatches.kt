@@ -662,6 +662,14 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.addExtrasDrawerRow() {
     drawer.methods.add(helper)
 }
 
+/** A bytecode patch of its own: only its blocks have the BytecodePatchContext the drawer code needs. */
+private val extrasDrawerPatch = bytecodePatch {
+    dependsOn(xExtensionPatch)
+    finalize {
+        addExtrasDrawerRow()
+    }
+}
+
 @Suppress("unused")
 val swipePatchesSettingsPatch = patch(
     name = "Patch settings",
@@ -671,7 +679,7 @@ val swipePatchesSettingsPatch = patch(
     category("Interface")
     compatibleWith(COMPATIBILITY_X)
 
-    dependsOn(xExtensionPatch, swipeSettingsStringsPatch, extrasIconsPatch)
+    dependsOn(xExtensionPatch, swipeSettingsStringsPatch, extrasIconsPatch, extrasDrawerPatch)
 
     // finalize runs after every patch has executed, so Piko's settings classes are in the app by then
     // whatever order the patches are applied in.
@@ -686,7 +694,6 @@ val swipePatchesSettingsPatch = patch(
         } ?: error("Swipe Patches settings: SettingsRegistry.load() was not found")
 
         load.addInstructions(0, "invoke-static {}, $SETTINGS_CLASS->register()V")
-        addExtrasDrawerRow()
     }
 }
 
