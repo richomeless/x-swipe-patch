@@ -6,9 +6,6 @@ import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -17,9 +14,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 /**
  * Exact post time in the timeline header and the immersive video caption
@@ -104,11 +98,6 @@ private const val INSTANT_TYPE = "Lkotlin/time/Instant;"
 private const val EXACT_TIME_CLASS = "Lapp/template/extension/xswipe/VideoExactTime;"
 // 13.sp as a packed TextUnit: Sp marker (1L shl 32) or float bits of 13f.
 private const val DATE_FONT_SIZE_SP = 5390729216L
-// 12.sp as a packed TextUnit: Sp marker (1L shl 32) or float bits of 12f.
-private const val TIMELINE_PART2_FONT_SIZE_SP = 5389680640L
-// Timeline header (com.x.ui.common.user.r1.b) composer group keys, identical in 12.53 and 12.54.3.
-private const val TIMELINE_DOT_GROUP_KEY = -1084390819
-private const val TIMELINE_TIME_GROUP_KEY = -1084275065
 // Stock Text $default mask in the date composable, and the fontSize bit.
 private const val TEXT_DEFAULT_MASK = 131066
 private const val TEXT_FONT_SIZE_BIT = 16
@@ -145,6 +134,13 @@ val videoExactTimePatch = bytecodePatch(
         description = "Show the exact time under the caption in the video viewer.",
     )
 
+    val enableInTimeline by booleanOption(
+        key = "enableInTimelineV2",
+        default = true,
+        title = "Enable in timeline",
+        description = "Show the exact age (for example 5h 23m) in the timeline header.",
+    )
+
     execute {
         // Timeline: hook the short relative formatter itself
         // (utils/w2.j in 12.54, utils/r2.j in 12.53), not one call site.
@@ -160,6 +156,7 @@ val videoExactTimePatch = bytecodePatch(
         // have one (k) and two (l) quantity calls, so this is unique in
         // both versions. No gear option gates this: a saved option value
         // silently disabling the surface is exactly what burned dev.9-13.
+        if (enableInTimeline != false) {
         val formatterMatches = mutableListOf<Triple<String, String, List<String>>>()
         classDefForEach { classDef ->
             for (method in classDef.methods) {
@@ -212,211 +209,7 @@ val videoExactTimePatch = bytecodePatch(
             """
         )
 
-        // Timeline header (com.x.ui.common.user.r1.b in both 12.53 and 12.54.3):
-        //  1. Replace the " • " separator before the timestamp with Spacer(RowScope.weight(1f, true))
-        //     so the timestamp always pins to the right next to the overflow menu.
-        //  2. Replace the timestamp Text call with a helper that renders the first unit ("6h") at
-        //     stock size and the second unit (" 33m") slightly smaller at 12.sp.
-        val headerMatches = mutableListOf<Triple<String, String, List<String>>>()
-        classDefForEach { classDef ->
-            for (method in classDef.methods) {
-                val literals = method.implementation?.instructions
-                    ?.filterIsInstance<NarrowLiteralInstruction>()
-                    ?.map { it.narrowLiteral }
-                    .orEmpty()
-                if (TIMELINE_DOT_GROUP_KEY in literals && TIMELINE_TIME_GROUP_KEY in literals) {
-                    headerMatches += Triple(
-                        classDef.type,
-                        method.name,
-                        method.parameterTypes.map { it.toString() }
-                    )
-                }
-            }
         }
-        check(headerMatches.size == 1) {
-            "Exact post time: expected one timeline header composable, found ${headerMatches.size}"
-        }
-        val (headerClass, headerName, headerParameters) = headerMatches.single()
-        val headerMutableClass = mutableClassDefBy(headerClass)
-        val headerMethod = headerMutableClass.methods.single { method ->
-            method.name == headerName &&
-                method.parameterTypes.map { it.toString() } == headerParameters
-        }
-        val headerCode = headerMethod.implementation!!.instructions.toList()
-
-        fun headerMethodRef(index: Int): MethodReference? =
-            (headerCode[index] as? ReferenceInstruction)?.reference as? MethodReference
-
-        // Find RowScope.a(float, Modifier, boolean) -> Modifier and its singleton instance.
-        val weightIdx = headerCode.indices.firstOrNull { index ->
-            val ref = headerMethodRef(index) ?: return@firstOrNull false
-            ref.returnType.toString() == MODIFIER_TYPE &&
-                ref.parameterTypes.map { it.toString() } == listOf("F", MODIFIER_TYPE, "Z")
-        } ?: error("Exact post time: RowScope weight method not found in timeline header")
-        val weightRef = headerMethodRef(weightIdx)!!
-        val weightOpcode = headerCode[weightIdx].opcode
-        val weightInvoke = when (weightOpcode) {
-            Opcode.INVOKE_INTERFACE -> "invoke-interface"
-            Opcode.INVOKE_VIRTUAL -> "invoke-virtual"
-            else -> error("Exact post time: unexpected weight opcode $weightOpcode")
-        }
-        val rowScopeInstance = headerCode.indices.firstNotNullOfOrNull { index ->
-            val insn = headerCode[index]
-            if (insn.opcode != Opcode.SGET_OBJECT) return@firstNotNullOfOrNull null
-            val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
-                ?: return@firstNotNullOfOrNull null
-            ref.takeIf {
-                it.type == it.definingClass &&
-                    it.definingClass.startsWith("Landroidx/compose/foundation/layout/")
-            }
-        } ?: error("Exact post time: RowScopeInstance field not found in timeline header")
-        val headerCompanion = headerCode.indices.firstNotNullOfOrNull { index ->
-            val insn = headerCode[index]
-            if (insn.opcode != Opcode.SGET_OBJECT) return@firstNotNullOfOrNull null
-            val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
-                ?: return@firstNotNullOfOrNull null
-            ref.takeIf {
-                it.type == it.definingClass &&
-                    it.definingClass.startsWith("Landroidx/compose/ui/")
-            }
-        } ?: error("Exact post time: Modifier companion not found in timeline header")
-
-        // Find Spacer(Composer, Modifier) -> V in foundation.layout.
-        val spacerCandidates = mutableListOf<Pair<String, String>>()
-        classDefForEach { classDef ->
-            if (!classDef.type.startsWith("Landroidx/compose/foundation/layout/")) return@classDefForEach
-            for (method in classDef.methods) {
-                if (AccessFlags.STATIC.isSet(method.accessFlags) &&
-                    method.returnType.toString() == "V" &&
-                    method.parameterTypes.map { it.toString() } == listOf(COMPOSER_TYPE, MODIFIER_TYPE)
-                ) {
-                    spacerCandidates += classDef.type to method.name
-                }
-            }
-        }
-        check(spacerCandidates.size == 1) {
-            "Exact post time: expected one Spacer(Composer, Modifier), found ${spacerCandidates.size}"
-        }
-        val (spacerClass, spacerMethod) = spacerCandidates.single()
-
-        // Find the " • " call inside TIMELINE_DOT_GROUP_KEY.
-        val dotGroupIdx = headerCode.indexOfFirst {
-            it is NarrowLiteralInstruction && it.narrowLiteral == TIMELINE_DOT_GROUP_KEY
-        }
-        val dotCallIdx = (dotGroupIdx + 1 until headerCode.size).firstOrNull { index ->
-            val ref = headerMethodRef(index) ?: return@firstOrNull false
-            ref.definingClass == headerClass &&
-                ref.returnType.toString() == "V" &&
-                ref.parameterTypes.map { it.toString() } ==
-                listOf("Ljava/lang/String;", COMPOSER_TYPE, "I")
-        } ?: error("Exact post time: dot separator call not found in timeline header")
-        val dotInsn = headerCode[dotCallIdx] as FiveRegisterInstruction
-
-        // Find the timestamp material3 Text call inside TIMELINE_TIME_GROUP_KEY.
-        val timeGroupIdx = headerCode.indexOfFirst {
-            it is NarrowLiteralInstruction && it.narrowLiteral == TIMELINE_TIME_GROUP_KEY
-        }
-        val timeTextIdx = (timeGroupIdx + 1 until headerCode.size).firstOrNull { index ->
-            val ref = headerMethodRef(index) ?: return@firstOrNull false
-            val insn = headerCode[index] as? RegisterRangeInstruction ?: return@firstOrNull false
-            val params = ref.parameterTypes.map { it.toString() }
-            ref.returnType.toString() == "V" &&
-                params.size == 22 &&
-                params[0] == "Ljava/lang/String;" &&
-                params[1] == MODIFIER_TYPE &&
-                params[2] == "J" &&
-                params[4] == "J" &&
-                params[18] == COMPOSER_TYPE &&
-                params[21] == "I" &&
-                insn.registerCount == 26
-        } ?: error("Exact post time: timestamp Text call not found in timeline header")
-        val timeTextRef = headerMethodRef(timeTextIdx)!!
-        val timeTextInsn = headerCode[timeTextIdx] as RegisterRangeInstruction
-        val timeTextParams = timeTextRef.parameterTypes.map { it.toString() }
-        val timeTextParamSig = timeTextParams.joinToString("")
-
-        // Helper 1: exact same (String, Composer, I)V shape as the dot helper, so no scratch
-        // registers are needed in r1.b.
-        val xsSpacerName = "xsTimelineSpacer"
-        if (headerMutableClass.methods.none { it.name == xsSpacerName }) {
-            val spacerHelper = ImmutableMethod(
-                headerClass,
-                xsSpacerName,
-                listOf("Ljava/lang/String;", COMPOSER_TYPE, "I").map {
-                    ImmutableMethodParameter(it, null, null)
-                },
-                "V",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                ImmutableMethodImplementation(7, emptyList(), emptyList(), emptyList()),
-            ).toMutable()
-            spacerHelper.addInstructions(
-                0,
-                """
-                    sget-object v0, ${rowScopeInstance.definingClass}->${rowScopeInstance.name}:${rowScopeInstance.type}
-                    sget-object v1, ${headerCompanion.definingClass}->${headerCompanion.name}:${headerCompanion.type}
-                    const/high16 v2, 0x3f800000
-                    const/4 v3, 0x1
-                    $weightInvoke { v0, v2, v1, v3 }, ${weightRef.definingClass}->${weightRef.name}(F$MODIFIER_TYPE${"Z"})$MODIFIER_TYPE
-                    move-result-object v0
-                    invoke-static { v5, v0 }, $spacerClass->$spacerMethod($COMPOSER_TYPE$MODIFIER_TYPE)V
-                    return-void
-                """
-            )
-            headerMutableClass.methods.add(spacerHelper)
-        }
-
-        // Helper 2: exact same 22-param / 26-slot shape as material3 Text.
-        // Draws part1 ("6h") at stock size and part2 (" 33m") at 12.sp.
-        val xsTimeTextName = "xsTimelineTimeText"
-        if (headerMutableClass.methods.none { it.name == xsTimeTextName }) {
-            val timeHelper = ImmutableMethod(
-                headerClass,
-                xsTimeTextName,
-                timeTextParams.map { ImmutableMethodParameter(it, null, null) },
-                "V",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                ImmutableMethodImplementation(28, emptyList(), emptyList(), emptyList()),
-            ).toMutable()
-            timeHelper.addInstructions(
-                0,
-                """
-                    move-object v0, v2
-                    invoke-static { v0 }, $EXACT_TIME_CLASS->part1(Ljava/lang/String;)Ljava/lang/String;
-                    move-result-object v2
-                    invoke-static/range { v2 .. v27 }, ${timeTextRef.definingClass}->${timeTextRef.name}($timeTextParamSig)V
-                    invoke-static { v0 }, $EXACT_TIME_CLASS->part2(Ljava/lang/String;)Ljava/lang/String;
-                    move-result-object v0
-                    invoke-virtual { v0 }, Ljava/lang/String;->isEmpty()Z
-                    move-result v1
-                    if-nez v1, :xs_tl_done
-                    move-object v2, v0
-                    const-wide v7, ${TIMELINE_PART2_FONT_SIZE_SP}L
-                    and-int/lit8 v27, v27, -17
-                    invoke-static/range { v2 .. v27 }, ${timeTextRef.definingClass}->${timeTextRef.name}($timeTextParamSig)V
-                    :xs_tl_done
-                    return-void
-                """
-            )
-            headerMutableClass.methods.add(timeHelper)
-        }
-
-        // Replace higher index first? Both are single-instruction replacements, so indices never shift.
-        val dotArgs = listOf(dotInsn.registerC, dotInsn.registerD, dotInsn.registerE)
-            .joinToString(", ") { "v$it" }
-        headerMethod.replaceInstruction(
-            dotCallIdx,
-            "invoke-static { $dotArgs }, $headerClass->$xsSpacerName(Ljava/lang/String;$COMPOSER_TYPE${"I"})V"
-        )
-        val timeStart = timeTextInsn.startRegister
-        val timeEnd = timeStart + timeTextInsn.registerCount - 1
-        headerMethod.replaceInstruction(
-            timeTextIdx,
-            "invoke-static/range { v$timeStart .. v$timeEnd }, $headerClass->$xsTimeTextName($timeTextParamSig)V"
-        )
 
         if (enableInVideo == false) return@execute
 
