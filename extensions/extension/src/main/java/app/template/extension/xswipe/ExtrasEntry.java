@@ -668,7 +668,7 @@ public final class ExtrasEntry {
         }
     }
 
-    /** One hairline, inset like X's own settings separators, coloured by the theme divider. */
+    /** One hairline, inset like X's own settings separators, in faint primary-text colour. */
     private static final class DividerPreference extends Preference {
         DividerPreference(Context context) {
             super(context);
@@ -684,17 +684,25 @@ public final class ExtrasEntry {
             box.setPaddingRelative((int) (16 * density), (int) (8 * density),
                     (int) (16 * density), (int) (8 * density));
             View line = box.getChildCount() > 0 ? box.getChildAt(0) : new View(context);
-            int color = 0x1F000000;
+            // The theme listDivider resolves to a near-black (or a drawable, leaving the
+            // old black fallback) on X's black theme, so the line was invisible. Derive
+            // it from the primary text colour at low alpha instead: subtle on any theme.
+            int color = 0x33FFFFFF;
             TypedValue value = new TypedValue();
-            if (context.getTheme().resolveAttribute(android.R.attr.listDivider, value, true)
+            if (context.getTheme().resolveAttribute(
+                    android.R.attr.textColorPrimary, value, true)
                     && value.type >= TypedValue.TYPE_FIRST_COLOR_INT
                     && value.type <= TypedValue.TYPE_LAST_COLOR_INT) {
-                color = value.data;
+                color = (value.data & 0x00FFFFFF) | 0x33000000;
             }
             line.setBackgroundColor(color);
+            LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    Math.max(1, Math.round(density)));
             if (line.getParent() == null) {
-                box.addView(line, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) density)));
+                box.addView(line, lineParams);
+            } else {
+                line.setLayoutParams(lineParams);
             }
             return box;
         }
