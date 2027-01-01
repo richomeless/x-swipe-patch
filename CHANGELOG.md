@@ -1,3 +1,10 @@
+## [1.17.0-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.11...v1.17.0-dev.12) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* Extras settings only show for selected patches ([ddb63f5](https://github.com/richomeless/x-swipe-patch/commit/ddb63f5782a2bf542071fa94654a22cf19e8c4cf))
+* Restart X button follows theme accent colour ([73f0d64](https://github.com/richomeless/x-swipe-patch/commit/73f0d64e67a1deb84f0aad874eefeb6031eee040))
+
 ## [1.17.0-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.10...v1.17.0-dev.11) (2027-01-01)
 
 ### 🐛 Bug Fixes
