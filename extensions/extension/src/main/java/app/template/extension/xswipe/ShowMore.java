@@ -3,11 +3,9 @@ package app.template.extension.xswipe;
 import android.animation.ValueAnimator;
 import android.content.res.Resources;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
-import android.graphics.Shader;
 import android.os.SystemClock;
 
 import java.lang.reflect.Field;
@@ -17,8 +15,20 @@ import java.util.ArrayDeque;
 /** Values and drawing for the "Smooth show more" patch. */
 public final class ShowMore {
     private static final float SLOWER = 1.5f;
-    private static final float FADE_IN_MS = 350f;
     private static final float EDGE_DP = 64f;
+    // Line cascade: the expand node carries no text or line metrics (its fields are the
+    // animated height, target height, expanded flag, animation and graphics layers; the
+    // text is an opaque Compose child), so exact per-line alpha is not reachable at draw
+    // time. The mask is therefore cut into bands one typical line high, snapped so the
+    // collapsed height divides evenly, and each band fades in after the one above it.
+    private static final float LINE_DP = 20.5f;
+    private static final float STAGGER_MS = 25f;
+    private static final float BAND_FADE_MS = 220f;
+    private static final float CASCADE_CAP_MS = 650f;
+    // Collapse runs the cascade backwards and faster.
+    private static final float COLLAPSE_STAGGER_MS = 12f;
+    private static final float COLLAPSE_FADE_MS = 150f;
+    private static final float COLLAPSE_CAP_MS = 380f;
     // Last part of the collapse, over which the old line turns into "Show more".
     private static final float SWAP_DP = 56f;
 
@@ -32,17 +42,26 @@ public final class ShowMore {
     private static final class Frame {
         Canvas canvas;
         int save;
-        float width, height, edge, alpha, top;
+        float width, height, edge, top;
         // Alpha at the very bottom of the edge gradient, as a share of alpha. Zero while the
         // bottom is a clip edge with more text under it; rises to one as the expanding height
         // reaches its target, so the shade is gone before the animation ends instead of being
         // dropped in the first frame after it.
         float bottom;
+        // Cascade state for this draw: band height, count, per-band delay and fade, and
+        // the cascade clock (ms), floored by height progress so it ends with the spring.
+        float band, stagger, fade, clock;
+        int bands;
+        boolean cascadeDown;
         Object scope;
         float swap = -1f;
     }
 
     private static final Frame NONE = new Frame();
+    // Reused every draw; the mask path allocates nothing per frame.
+    private static final Paint MASK = new Paint();
+    private static final PorterDuffXfermode DST_IN =
+            new PorterDuffXfermode(PorterDuff.Mode.DST_IN);
 
     private ShowMore() { }
 
@@ -91,19 +110,37 @@ public final class ShowMore {
         Frame f = frames.poll();
         if (f == null || f == NONE) return;
         if (f.swap >= 0f) drawNew(f);
-        Paint paint = new Paint();
-        paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-        int solid = Math.round(f.alpha * 255f) << 24;
+        MASK.setXfermode(DST_IN);
+        MASK.setShader(null);
         float edgeTop = f.height - f.edge;
-        if (edgeTop > f.top) {
-            paint.setColor(solid);
-            f.canvas.drawRect(0, f.top, f.width, edgeTop, paint);
-        }
-        if (f.edge > 0f) {
-            paint.setColor(0xFF000000);
-            int bottom = Math.round(f.alpha * f.bottom * 255f) << 24;
-            paint.setShader(new LinearGradient(0, edgeTop, 0, f.height, solid, bottom, Shader.TileMode.CLAMP));
-            f.canvas.drawRect(0, edgeTop, f.width, f.height, paint);
+        // One rect per band quarter: solid colours only, no shader allocation. The
+        // quartering carries both the within-band settle gradient and the edge shade.
+        for (int i = 0; i < f.bands; i++) {
+            float bandTop = f.top + i * f.band;
+            if (bandTop >= f.height) break;
+            int order = f.cascadeDown ? i : f.bands - 1 - i;
+            float t = (f.clock - order * f.stagger) / f.fade;
+            t = Math.max(0f, Math.min(1f, t));
+            float bandAlpha = t * t * (3f - 2f * t);
+            if (!f.cascadeDown) bandAlpha = 1f - bandAlpha;
+            for (int q = 0; q < 4; q++) {
+                float y0 = bandTop + f.band * q / 4f;
+                float y1 = Math.min(f.height, bandTop + f.band * (q + 1) / 4f);
+                if (y1 <= y0) continue;
+                // Settle: the top of a band leads its bottom while it fades in, so the
+                // line reads as dropping into place instead of only brightening.
+                float settle = f.cascadeDown
+                        ? 1f - (1f - bandAlpha) * (q / 3f) * 0.45f
+                        : bandAlpha;
+                float a = bandAlpha * settle;
+                float mid = (y0 + y1) / 2f;
+                if (f.edge > 0f && mid > edgeTop) {
+                    float k = Math.max(0f, Math.min(1f, (mid - edgeTop) / f.edge));
+                    a *= 1f - k * (1f - f.bottom);
+                }
+                MASK.setColor(Math.round(Math.max(0f, Math.min(1f, a)) * 255f) << 24);
+                f.canvas.drawRect(0, y0, f.width, y1, MASK);
+            }
         }
         f.canvas.restoreToCount(f.save);
     }
@@ -150,15 +187,32 @@ public final class ShowMore {
         f.top = boundary;
         float density = Resources.getSystem().getDisplayMetrics().density;
         f.edge = Math.max(0f, Math.min(EDGE_DP * density, height - boundary));
+        float elapsed = SystemClock.uptimeMillis() - start;
+        float region = Math.max(1f, (expanded ? target : startHeight) - boundary);
+        float fontScale = Resources.getSystem().getConfiguration().fontScale;
+        float nominal = LINE_DP * density * Math.max(0.85f, Math.min(1.3f, fontScale));
+        // Snap the band to a divisor of the collapsed height when it is close to a whole
+        // number of lines, so bands stay aligned with real lines down a long post.
+        float collapsedLines = boundary / nominal;
+        float snapped = collapsedLines >= 2f
+                ? boundary / Math.round(collapsedLines) : nominal;
+        f.band = Math.abs(snapped - nominal) <= nominal * 0.15f ? snapped : nominal;
+        f.bands = Math.max(1, (int) Math.ceil(region / f.band));
+        f.cascadeDown = expanded;
+        float stagger = expanded ? STAGGER_MS : COLLAPSE_STAGGER_MS;
+        f.fade = expanded ? BAND_FADE_MS : COLLAPSE_FADE_MS;
+        float cap = expanded ? CASCADE_CAP_MS : COLLAPSE_CAP_MS;
+        // Cap the whole cascade: on a long post the stagger shrinks instead of dragging.
+        f.stagger = f.bands > 1
+                ? Math.min(stagger, Math.max(0f, cap - f.fade) / (f.bands - 1)) : 0f;
+        float total = f.fade + f.stagger * (f.bands - 1);
         if (expanded) {
-            float t = Math.min(1f, (SystemClock.uptimeMillis() - start) / FADE_IN_MS);
-            f.alpha = t * t * (3f - 2f * t);
-            // The fade must also be finished when the height is, even if the spring settles
-            // before FADE_IN_MS: floor it by the height's own progress to the target.
+            // The cascade must also be finished when the height is, even if the spring
+            // settles first: floor its clock by the height's own progress.
             float span = target - startHeight;
             float progress = span > 0f
                     ? Math.max(0f, Math.min(1f, (height - startHeight) / span)) : 1f;
-            f.alpha = Math.max(f.alpha, progress * progress * (3f - 2f * progress));
+            f.clock = Math.max(elapsed, progress * total);
             // While more than an edge of height is still to come, the bottom stays a soft
             // clip (bottom = 0). Over the last edge of travel the shade lifts with the
             // height, reaching solid exactly at the target (and staying solid on overshoot),
@@ -167,8 +221,10 @@ public final class ShowMore {
             f.bottom = f.edge > 0f
                     ? Math.max(0f, Math.min(1f, 1f - remaining / f.edge)) : 1f;
         } else {
-            float left = (height - boundary) / Math.max(1f, startHeight - boundary);
-            f.alpha = (float) Math.sqrt(Math.max(0f, Math.min(1f, left)));
+            float left = Math.max(0f, Math.min(1f,
+                    (height - boundary) / Math.max(1f, startHeight - boundary)));
+            f.clock = Math.max(elapsed, (1f - left) * total);
+            f.bottom = 0f;
         }
         f.save = canvas.saveLayer(0, 0, f.width, height, null);
         if (collapsing) {
