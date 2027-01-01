@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T13:25:35",
-  "description": "## [1.17.0-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.11...v1.17.0-dev.12) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* Extras settings only show for selected patches ([ddb63f5](https://github.com/richomeless/x-swipe-patch/commit/ddb63f5782a2bf542071fa94654a22cf19e8c4cf))\n* Restart X button follows theme accent colour ([73f0d64](https://github.com/richomeless/x-swipe-patch/commit/73f0d64e67a1deb84f0aad874eefeb6031eee040))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.12/patches-1.17.0-dev.12.mpp",
+  "created_at": "2027-01-01T18:19:34",
+  "description": "## [1.17.0-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.12...v1.17.0-dev.13) (2027-01-01)\n\n### ✨ New Features\n\n* animate Restart X button through colours ([a46ef2a](https://github.com/richomeless/x-swipe-patch/commit/a46ef2a0b22721659d0181073d061a3c41512910))\n\n### 🐛 Bug Fixes\n\n* center the name in About this account ([bf53d6c](https://github.com/richomeless/x-swipe-patch/commit/bf53d6cf6d400c49333274d3c93c437060aa37a2))\n* lift the show-more edge shade with the expanding height so it does not pop at the end ([7664056](https://github.com/richomeless/x-swipe-patch/commit/7664056c6e3489af242e8c791a234ff55bfb031c))\n* Sub-options visibly indented with smaller switches ([2ca1cd6](https://github.com/richomeless/x-swipe-patch/commit/2ca1cd68910c4921fa34e828f37185b7474a88d8))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.13/patches-1.17.0-dev.13.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.12"
+  "version": "1.17.0-dev.13"
 }
