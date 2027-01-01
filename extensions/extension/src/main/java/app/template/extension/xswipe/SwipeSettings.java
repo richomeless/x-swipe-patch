@@ -32,6 +32,8 @@ public final class SwipeSettings {
     private static final String SHARED_UTILS = "app.morphe.extension.shared.Utils";
 
     public static final String SHOW_MORE = "swipepatches.show_more";
+    /** Master switch for the timeline post time; off = both options below off, their states kept. */
+    public static final String EXACT_TIME = "swipepatches.exact_time";
     /** On = swipe left in the video player does not open the author's profile. */
     public static final String PROFILE_SWIPE_OFF = "swipepatches.profile_swipe_off";
     public static final String PIN_TIME = "swipepatches.pin_time";
@@ -159,6 +161,8 @@ public final class SwipeSettings {
             // toggle(reg, GROUP_VIDEO, ROTATION, "swipepatches_rotation_title", "swipepatches_rotation_summary", 400, true);
             group(reg, GROUP_TIMELINE, "swipepatches_group_timeline_title", "swipepatches_group_timeline_summary",
                     "xs_ic_clock", 50);
+            toggle(reg, GROUP_TIMELINE, EXACT_TIME, "swipepatches_exact_time_title",
+                    "swipepatches_exact_time_summary", 50);
             toggle(reg, GROUP_TIMELINE, PIN_TIME, "swipepatches_pin_time_title", "swipepatches_pin_time_summary", 100);
             toggle(reg, GROUP_TIMELINE, SECOND_UNIT, "swipepatches_second_unit_title",
                     "swipepatches_second_unit_summary", 200);
@@ -272,6 +276,7 @@ public final class SwipeSettings {
 
     private static final String[] STRINGS = {
             "swipepatches_show_more_title", "swipepatches_show_more_summary",
+            "swipepatches_exact_time_title", "swipepatches_exact_time_summary",
             "swipepatches_profile_swipe_title", "swipepatches_profile_swipe_summary",
             "swipepatches_group_timeline_title", "swipepatches_group_timeline_summary",
             "swipepatches_pin_time_title", "swipepatches_pin_time_summary",

@@ -17,7 +17,9 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AbsListView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import java.lang.reflect.Field;
@@ -207,6 +209,10 @@ public final class ExtrasEntry {
         if (SwipeSettings.CATEGORY.equals(groupId)) {
             appIconRow(screen);
         } else if ((SwipeSettings.CATEGORY + ".timeline").equals(groupId)) {
+            subSwitches(activity, screen, SwipeSettings.EXACT_TIME, "Exact post time",
+                    new String[][]{
+                            {SwipeSettings.PIN_TIME, "Time at the right edge"},
+                            {SwipeSettings.SECOND_UNIT, "Minutes and hours"}});
             restartRow(activity, screen);
         }
     }
@@ -248,6 +254,79 @@ public final class ExtrasEntry {
             }
         });
         screen.addPreference(row);
+    }
+
+    /**
+     * Sub-switches sit under their master switch (Exact post time, Ambient mode): indented,
+     * slightly smaller, and greyed out and non-tappable while the master is off (their own
+     * states are kept and come back with it). Best effort: any surprise leaves the rows as
+     * Piko drew them; the timeline master still gates its features in VideoExactTime.
+     */
+    private static void subSwitches(Activity activity, PreferenceGroup screen,
+                                    String masterKey, String masterTitle, String[][] subs) {
+        try {
+            Preference master = findRow(screen, masterKey, masterTitle);
+            if (master == null || master.getKey() == null) return;
+            final java.util.Set<String> subTitles = new java.util.HashSet<>();
+            for (String[] sub : subs) {
+                subTitles.add(sub[1]);
+                Preference row = findRow(screen, sub[0], sub[1]);
+                if (row != null) row.setDependency(master.getKey());
+            }
+            final ListView list = activity.findViewById(android.R.id.list);
+            if (list == null) return;
+            list.post(new Runnable() {
+                @Override public void run() { indentSubRows(list, subTitles); }
+            });
+            list.setOnScrollListener(new AbsListView.OnScrollListener() {
+                @Override public void onScrollStateChanged(AbsListView view, int state) { }
+                @Override public void onScroll(AbsListView view, int first, int visible, int total) {
+                    indentSubRows(list, subTitles);
+                }
+            });
+        } catch (Throwable t) {
+            log(t);
+        }
+    }
+
+    private static Preference findRow(PreferenceGroup screen, String key, String title) {
+        Preference row = screen.findPreference(key);
+        if (row != null) return row;
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {
+            Preference candidate = screen.getPreference(i);
+            if (title.contentEquals(String.valueOf(candidate.getTitle()))) return candidate;
+        }
+        return null;
+    }
+
+    private static final java.util.Map<View, Integer> ROW_BASE_PADDING =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<View, Integer>());
+    private static final java.util.Set<TextView> SHRUNK_TITLES =
+            java.util.Collections.synchronizedSet(
+                    java.util.Collections.newSetFromMap(new java.util.WeakHashMap<TextView, Boolean>()));
+
+    /** Indents the two sub-switch rows and shrinks their titles a little. Idempotent per row view. */
+    private static void indentSubRows(ListView list, java.util.Set<String> subTitles) {
+        try {
+            float density = list.getResources().getDisplayMetrics().density;
+            for (int i = 0; i < list.getChildCount(); i++) {
+                View row = list.getChildAt(i);
+                TextView title = row.findViewById(android.R.id.title);
+                if (title == null) continue;
+                CharSequence text = title.getText();
+                boolean sub = text != null && subTitles.contains(text.toString());
+                Integer known = ROW_BASE_PADDING.get(row);
+                int base = known != null ? known : row.getPaddingStart();
+                if (known == null) ROW_BASE_PADDING.put(row, base);
+                row.setPaddingRelative(base + (sub ? (int) (28 * density) : 0),
+                        row.getPaddingTop(), row.getPaddingEnd(), row.getPaddingBottom());
+                if (sub && SHRUNK_TITLES.add(title)) {
+                    title.setTextSize(TypedValue.COMPLEX_UNIT_PX, title.getTextSize() * 0.92f);
+                }
+            }
+        } catch (Throwable t) {
+            log(t);
+        }
     }
 
     private static Preference pikoRow(Context context, String kind) {

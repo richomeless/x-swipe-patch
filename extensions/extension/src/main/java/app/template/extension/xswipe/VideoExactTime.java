@@ -112,7 +112,33 @@ public final class VideoExactTime {
         } catch (Exception e) {
             return "";
         }
-        return formatTimeline(epochMillis, System.currentTimeMillis());
+        readSettings();
+        long now = System.currentTimeMillis();
+        // Master off: stock single unit everywhere this formatter is used,
+        // not only in the header (quoted posts included).
+        return master ? formatTimeline(epochMillis, now) : formatStock(epochMillis, now);
+    }
+
+    /** Stock form: one rounded unit, date from a week. */
+    private static String formatStock(long epochMillis, long nowMillis) {
+        long elapsedSeconds = Math.max(0L, (nowMillis - epochMillis) / 1000L);
+        long days = elapsedSeconds / 86400L;
+        if (days >= 7L) return formatTimeline(epochMillis, nowMillis);
+        if (days >= 1L) return days + "d";
+        long hours = elapsedSeconds / 3600L;
+        if (hours >= 1L) return hours + "h";
+        long minutes = elapsedSeconds / 60L;
+        if (minutes >= 1L) return minutes + "m";
+        return elapsedSeconds + "s";
+    }
+
+    /**
+     * Video caption date: exact time while the master switch is on, X's own
+     * stock string (computed by the original call, kept by the patch) while off.
+     */
+    public static String formatOrStock(Object instant, String stock) {
+        readSettings();
+        return master ? format(instant) : stock;
     }
 
     private static int pendingMaxWidth;
@@ -154,6 +180,7 @@ public final class VideoExactTime {
     }
 
     private static long settingsReadAt;
+    private static boolean master = true;
     private static boolean pinTime = true;
     private static boolean secondUnit = true;
 
@@ -162,8 +189,11 @@ public final class VideoExactTime {
         long now = System.currentTimeMillis();
         if (now - settingsReadAt < 1000L) return;
         settingsReadAt = now;
-        pinTime = SwipeSettings.value(SwipeSettings.PIN_TIME, true);
-        secondUnit = SwipeSettings.value(SwipeSettings.SECOND_UNIT, true);
+        // Master switch: off turns both timeline options off whatever their own
+        // states are; the sub-switch values stay stored and return when it is back on.
+        master = SwipeSettings.value(SwipeSettings.EXACT_TIME, true);
+        pinTime = master && SwipeSettings.value(SwipeSettings.PIN_TIME, true);
+        secondUnit = master && SwipeSettings.value(SwipeSettings.SECOND_UNIT, true);
     }
 
     /**
