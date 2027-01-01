@@ -32,6 +32,8 @@ public final class SwipeSettings {
     private static final String SHARED_UTILS = "app.morphe.extension.shared.Utils";
 
     public static final String SHOW_MORE = "swipepatches.show_more";
+    /** On = swipe left in the video player does not open the author's profile. */
+    public static final String PROFILE_SWIPE_OFF = "swipepatches.profile_swipe_off";
     public static final String PIN_TIME = "swipepatches.pin_time";
     public static final String SECOND_UNIT = "swipepatches.second_unit";
 
@@ -192,6 +194,9 @@ public final class SwipeSettings {
             // group(reg, GROUP_AUDIO, "swipepatches_group_audio_title", "swipepatches_group_audio_summary", 200);
             // toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100);
 
+            toggle(reg, GROUP_VIDEO, PROFILE_SWIPE_OFF, "swipepatches_profile_swipe_title",
+                    "swipepatches_profile_swipe_summary", 400);
+
             action(reg, CATEGORY, "swipepatches.video.app_icon",
                     "swipepatches_app_icon_title", "swipepatches_app_icon_summary", 320,
                     "Lapp/template/extension/xswipe/AppIconAction;");
@@ -267,6 +272,7 @@ public final class SwipeSettings {
 
     private static final String[] STRINGS = {
             "swipepatches_show_more_title", "swipepatches_show_more_summary",
+            "swipepatches_profile_swipe_title", "swipepatches_profile_swipe_summary",
             "swipepatches_group_timeline_title", "swipepatches_group_timeline_summary",
             "swipepatches_pin_time_title", "swipepatches_pin_time_summary",
             "swipepatches_second_unit_title", "swipepatches_second_unit_summary",
