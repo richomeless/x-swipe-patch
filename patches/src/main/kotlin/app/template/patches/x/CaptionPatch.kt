@@ -432,10 +432,20 @@ val videoExactTimePatch = bytecodePatch(
         val formatterCall = formatterCalls.single()
         val instantRegister =
             (dateCode[formatterCall] as FiveRegisterInstruction).registerC
-        dateMethod.replaceInstruction(
-            formatterCall,
-            "invoke-static { v$instantRegister }, " +
-                "$EXACT_TIME_CLASS->format(Ljava/lang/Object;)Ljava/lang/String;"
+        // Keep X's stock formatter call and post-process its result, so the
+        // Exact post time master switch can hand the stock string back
+        // untouched while it is off (see VideoExactTime.formatOrStock).
+        val resultMove = dateCode.getOrNull(formatterCall + 1)
+        check(resultMove?.opcode == com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_OBJECT) {
+            "Exact post time: stock date formatter result not found"
+        }
+        val resultRegister = (resultMove as OneRegisterInstruction).registerA
+        dateMethod.addInstructions(
+            formatterCall + 2,
+            """
+                invoke-static { v$instantRegister, v$resultRegister }, $EXACT_TIME_CLASS->formatOrStock(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v$resultRegister
+            """
         )
 
         // Slightly smaller date text in both states: pass an explicit
@@ -464,8 +474,9 @@ val videoExactTimePatch = bytecodePatch(
         check(textCalls.size == 1) {
             "Exact post time: expected one date Text call, found ${textCalls.size}"
         }
-        val textCall = textCalls.single()
-        val textStart = (dateCode[textCall] as RegisterRangeInstruction).startRegister
+        // +2 for the formatOrStock instructions inserted above.
+        val textCall = textCalls.single() + 2
+        val textStart = (dateCode[textCall - 2] as RegisterRangeInstruction).startRegister
         // Slot offsets: text, modifier, color (wide), autoSize, then the
         // wide fontSize; $default is the last slot.
         val fontSizeRegister = textStart + 5
