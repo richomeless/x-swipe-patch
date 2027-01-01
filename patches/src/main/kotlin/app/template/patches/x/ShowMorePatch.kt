@@ -61,6 +61,20 @@ val smoothShowMorePatch = bytecodePatch(
             """
         )
 
+        // X starts its crossfade from H1; take it over.
+        val swap = mutableClassDefBy(NODE_CLASS).methods.first { it.name == "H1" }
+        swap.addInstructions(
+            0,
+            """
+                invoke-static/range {p0 .. p0}, $SHOW_MORE_CLASS->handOver(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :original
+                return-void
+                :original
+                nop
+            """
+        )
+
         val draw = mutableClassDefBy(NODE_CLASS).methods.first { it.name == "M0" }
         val returns = draw.implementation!!.instructions.withIndex()
             .filter { it.value.opcode == Opcode.RETURN_VOID }

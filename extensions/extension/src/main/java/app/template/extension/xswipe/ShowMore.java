@@ -19,6 +19,8 @@ public final class ShowMore {
     private static final float SLOWER = 1.5f;
     private static final float FADE_IN_MS = 350f;
     private static final float EDGE_DP = 64f;
+    // Last part of the collapse, over which the old line turns into "Show more".
+    private static final float SWAP_DP = 56f;
 
     // Draw runs on the UI thread only.
     private static final ArrayDeque<Frame> frames = new ArrayDeque<>();
@@ -31,6 +33,8 @@ public final class ShowMore {
         Canvas canvas;
         int save;
         float width, height, edge, alpha, top;
+        Object scope;
+        float swap = -1f;
     }
 
     private static final Frame NONE = new Frame();
@@ -45,6 +49,24 @@ public final class ShowMore {
     /** X only animates when its own flag is on; the switch turns it on too. */
     public static boolean animate(boolean original) {
         return original || SwipeSettings.enabled(SwipeSettings.SHOW_MORE);
+    }
+
+    /**
+     * Replaces X's own "Show more" crossfade, which jumps in one frame: while this is on, the old
+     * text is kept until the height animation ends, and {@link #end()} does the crossfade.
+     */
+    public static boolean handOver(Object node) {
+        if (!SwipeSettings.enabled(SwipeSettings.SHOW_MORE)) return false;
+        try {
+            if (get(node, "u") == null) {
+                Method release = node.getClass().getDeclaredMethod("F1");
+                release.setAccessible(true);
+                release.invoke(node);
+            }
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** Called before the post body draws. */
@@ -63,6 +85,7 @@ public final class ShowMore {
     public static void end() {
         Frame f = frames.poll();
         if (f == null || f == NONE) return;
+        if (f.swap >= 0f) drawNew(f);
         Paint paint = new Paint();
         paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         int solid = Math.round(f.alpha * 255f) << 24;
@@ -79,6 +102,23 @@ public final class ShowMore {
         f.canvas.restoreToCount(f.save);
     }
 
+    // The old text was just drawn; add the collapsed one on top. Adding (not covering) keeps the
+    // lines both have in common steady, so only the end of the last line visibly changes.
+    private static void drawNew(Frame f) {
+        f.canvas.restore();
+        Paint add = new Paint();
+        add.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
+        add.setAlpha(Math.round(f.swap * 255f));
+        int save = f.canvas.saveLayer(0, 0, f.width, f.height, add);
+        try {
+            f.scope.getClass().getMethod("a").invoke(f.scope);
+        } catch (Throwable ignored) {
+            // Unknown X build: the new text shows when the animation ends.
+        } finally {
+            f.canvas.restoreToCount(save);
+        }
+    }
+
     private static Frame open(Object node, Object scope, Object current) throws Exception {
         float height = (Integer) get(node, "w");
         float target = (Integer) get(node, "s");
@@ -90,7 +130,8 @@ public final class ShowMore {
             startHeight = height;
             boundary = Math.min(height, target);
         }
-        if (height <= boundary) return NONE;
+        boolean collapsing = !expanded && get(node, "y") != null;
+        if (height <= boundary && !collapsing) return NONE;
 
         Object drawScope = get(get(scope, "a"), "b");
         Method canvasGetter = drawScope.getClass().getMethod("E");
@@ -102,7 +143,7 @@ public final class ShowMore {
         f.height = height;
         f.top = boundary;
         float density = Resources.getSystem().getDisplayMetrics().density;
-        f.edge = Math.min(EDGE_DP * density, height - boundary);
+        f.edge = Math.max(0f, Math.min(EDGE_DP * density, height - boundary));
         if (expanded) {
             float t = Math.min(1f, (SystemClock.uptimeMillis() - start) / FADE_IN_MS);
             f.alpha = t * t * (3f - 2f * t);
@@ -111,6 +152,13 @@ public final class ShowMore {
             f.alpha = (float) Math.sqrt(Math.max(0f, Math.min(1f, left)));
         }
         f.save = canvas.saveLayer(0, 0, f.width, height, null);
+        if (collapsing) {
+            float span = Math.max(1f, Math.min(SWAP_DP * density, startHeight - target));
+            float t = 1f - Math.max(0f, Math.min(1f, (height - target) / span));
+            f.swap = t * t * (3f - 2f * t);
+            f.scope = scope;
+            canvas.saveLayerAlpha(0, 0, f.width, height, Math.round((1f - f.swap) * 255f));
+        }
         return f;
     }
 
