@@ -352,8 +352,21 @@ public final class ExtrasEntry {
                     + (header.getHeight() - button.getMeasuredHeight()) / 2;
         }
         if (button instanceof TextView) {
+            final TextView text = (TextView) button;
             int themed = themeAccent(activity, decor);
-            if (themed != 0) ((TextView) button).setTextColor(themed);
+            if (themed != 0) text.setTextColor(themed);
+            // The preference rows (and their switches) may not be bound yet when
+            // this runs, leaving only the grey attr fallback. Recolour once the
+            // list has had a chance to draw its switches.
+            decor.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        int late = switchAccent(decor);
+                        if (late != 0) text.setTextColor(late);
+                    } catch (Throwable ignored) { }
+                }
+            }, 250);
         }
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) button.getLayoutParams();
         params.gravity = Gravity.TOP | Gravity.END;
@@ -402,33 +415,55 @@ public final class ExtrasEntry {
      * including Piko's), then the app package's own primary/accent attributes by name,
      * then the platform accent. 0 when nothing resolves.
      */
+    /** Checked track tint of a real switch on screen, or 0 when none is bound yet. */
+    private static int switchAccent(View root) {
+        View switchView = findSwitch(root);
+        if (switchView == null) return 0;
+        for (String getter : new String[]{"getTrackTintList", "getThumbTintList"}) {
+            try {
+                Object tint = switchView.getClass().getMethod(getter).invoke(switchView);
+                if (tint instanceof android.content.res.ColorStateList) {
+                    // Enabled must be in the state set: checked alone matches no
+                    // spec in Material's tint lists and falls back to the grey
+                    // default/disabled colour (the grey button on device).
+                    int color = ((android.content.res.ColorStateList) tint)
+                            .getColorForState(new int[]{
+                                    android.R.attr.state_enabled,
+                                    android.R.attr.state_checked}, 0);
+                    if (color != 0) return color;
+                }
+            } catch (Throwable ignored) { }
+        }
+        return 0;
+    }
+
     private static int themeAccent(Activity activity, View root) {
         try {
+            int fromSwitch = switchAccent(root);
+            if (fromSwitch != 0) return fromSwitch;
+            // colorControlActivated is what AppCompat switches actually draw
+            // with; in X it chains to colorPrimary/colorAccent, and Piko's
+            // theme overlay re-points it at the user's accent. Resolve it in
+            // the switch row's own context first (that is where the overlay
+            // lives), then the activity theme. Plain colorPrimary in the
+            // activity theme resolved grey on device.
             View switchView = findSwitch(root);
-            if (switchView != null) {
-                for (String getter : new String[]{"getTrackTintList", "getThumbTintList"}) {
-                    try {
-                        Object tint = switchView.getClass().getMethod(getter).invoke(switchView);
-                        if (tint instanceof android.content.res.ColorStateList) {
-                            int color = ((android.content.res.ColorStateList) tint)
-                                    .getColorForState(
-                                            new int[]{android.R.attr.state_checked}, 0);
-                            if (color != 0) return color;
-                        }
-                    } catch (Throwable ignored) { }
-                }
-            }
+            android.content.Context[] contexts = switchView != null
+                    ? new android.content.Context[]{switchView.getContext(), activity}
+                    : new android.content.Context[]{activity};
             String pkg = activity.getPackageName();
-            for (String name : new String[]{"colorPrimary", "colorAccent",
-                    "colorSecondary", "accentColor"}) {
-                int attr = activity.getResources().getIdentifier(name, "attr", pkg);
-                if (attr == 0) continue;
-                TypedValue value = new TypedValue();
-                if (activity.getTheme().resolveAttribute(attr, value, true)
-                        && value.type >= TypedValue.TYPE_FIRST_COLOR_INT
-                        && value.type <= TypedValue.TYPE_LAST_COLOR_INT
-                        && value.data != 0) {
-                    return value.data;
+            for (android.content.Context context : contexts) {
+                for (String name : new String[]{"colorControlActivated", "colorPrimary",
+                        "colorAccent", "colorSecondary", "accentColor"}) {
+                    int attr = context.getResources().getIdentifier(name, "attr", pkg);
+                    if (attr == 0) continue;
+                    TypedValue value = new TypedValue();
+                    if (context.getTheme().resolveAttribute(attr, value, true)
+                            && value.type >= TypedValue.TYPE_FIRST_COLOR_INT
+                            && value.type <= TypedValue.TYPE_LAST_COLOR_INT
+                            && value.data != 0) {
+                        return value.data;
+                    }
                 }
             }
             TypedValue accent = new TypedValue();
