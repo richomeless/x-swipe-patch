@@ -1,3 +1,9 @@
+## [1.17.0-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.15...v1.17.0-dev.16) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* keep the last collapsed line clear during the cascade ([c35dc8e](https://github.com/richomeless/x-swipe-patch/commit/c35dc8e00d54327a478877e830057abbdcd53761))
+
 ## [1.17.0-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.14...v1.17.0-dev.15) (2027-01-01)
 
 ### 🐛 Bug Fixes
