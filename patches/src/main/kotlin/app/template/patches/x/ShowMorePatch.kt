@@ -31,6 +31,10 @@ val smoothShowMorePatch = bytecodePatch(
 
     dependsOn(xExtensionPatch)
 
+    finalize {
+        markSettingsPresent("showMorePresent")
+    }
+
     execute {
         val postClass = POST_CLASSES.first { type ->
             mutableClassDefBy(type).methods.any { method ->

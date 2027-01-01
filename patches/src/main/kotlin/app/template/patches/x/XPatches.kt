@@ -34,6 +34,22 @@ private const val AUDIO_DUCK_CLASS = "Lapp/template/extension/xswipe/AudioDuck;"
 private const val DUCK_SPACES_CLASS = "Lapp/template/extension/xswipe/DuckSpaces;"
 private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 private const val SETTINGS_CLASS = "Lapp/template/extension/xswipe/SwipeSettings;"
+
+/**
+ * Marks a patch as present in this build: rewrites its SwipeSettings marker
+ * (false as shipped) to return true, so Patch settings only registers that
+ * patch's Extras rows when the patch was selected in Morphe. Same mechanism
+ * as writeExtrasVersion(). Call from the patch's finalize block.
+ */
+internal fun app.morphe.patcher.patch.BytecodePatchContext.markSettingsPresent(marker: String) {
+    mutableClassDefBy(SETTINGS_CLASS).methods.first { it.name == marker }.addInstructions(
+        0,
+        """
+            const/4 v0, 0x1
+            return v0
+        """
+    )
+}
 private const val PIKO_SETTINGS_REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsRegistry;"
 
 // Named "Twitter", not "X": Piko declares the same package as "Twitter", and Morphe Manager
@@ -228,6 +244,10 @@ val ambientModePatch = patch(
             "invoke-static/range {p0 .. p0}, $AMBIENT_CLASS;->install(Landroid/app/Application;)V"
         )
     }
+
+    finalize {
+        markSettingsPresent("ambientPresent")
+    }
 }
 
 /* Disabled 2026-12-20: X 12.53 added native swipe to dismiss; kept for possible revival.
@@ -369,6 +389,8 @@ val unlockAppIconsPatch = patch(
     category("Interface")
     compatibleWith(COMPATIBILITY_X)
 
+    dependsOn(xExtensionPatch)
+
     execute {
         // The monitor that resets the icon for non-subscribers: return Unit at once.
         AppIconMonitorFingerprint.method.addInstructions(
@@ -395,6 +417,10 @@ val unlockAppIconsPatch = patch(
             }
         }
         check(silenced > 0) { "Unlock app icons: analytics call not found in this X version" }
+    }
+
+    finalize {
+        markSettingsPresent("appIconPresent")
     }
 }
 
@@ -500,9 +526,9 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_second_unit_summary" to "13h 32m instead of 13h",
     "swipepatches_show_more_title" to "Smooth show more",
     "swipepatches_show_more_summary" to "Animation when expanding and collapsing posts",
-    "swipepatches_category_summary" to "Timeline, ambient mode, app icon, login token",
+    "swipepatches_category_summary" to "Timeline, video viewer, app icon, login token",
     "swipepatches_group_video_title" to "Video viewer",
-    "swipepatches_group_video_summary" to "Ambient glow around the video",
+    "swipepatches_group_video_summary" to "Video player options",
     "swipepatches_group_audio_title" to "Audio",
     "swipepatches_group_audio_summary" to "How X video sound behaves with other apps",
     "swipepatches_swipe_title" to "Swipe to fullscreen",
@@ -995,6 +1021,10 @@ val loginTokenPatch = patch(
             0,
             "invoke-static/range {p0 .. p0}, Lapp/template/extension/xswipe/LoginTokenHooks;->install(Landroid/app/Application;)V"
         )
+    }
+
+    finalize {
+        markSettingsPresent("loginTokenPresent")
     }
 }
 

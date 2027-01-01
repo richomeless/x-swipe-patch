@@ -123,6 +123,10 @@ val videoExactTimePatch = bytecodePatch(
     // Brings in the shared extension code (VideoExactTime).
     dependsOn(xExtensionPatch)
 
+    finalize {
+        markSettingsPresent("exactTimePresent")
+    }
+
     // Gear options, both on by default. Read at patch time: each surface's
     // hooks are simply not applied when its option is off, so no runtime
     // setting needs wiring into the extension. Delegated like the withheld

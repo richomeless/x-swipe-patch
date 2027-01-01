@@ -43,6 +43,10 @@ val disableSwipeToProfilePatch = bytecodePatch(
 
     dependsOn(xExtensionPatch)
 
+    finalize {
+        markSettingsPresent("profileSwipePresent")
+    }
+
     execute {
         // p3 is the enabled flag. The extension forces it off while the
         // "Disable swipe to profile" switch in Extras is on (the default)
