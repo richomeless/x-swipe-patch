@@ -1,3 +1,9 @@
+## [1.17.0-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.14...v1.17.0-dev.15) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* make the line cascade clearly visible and keep the first line in sequence ([8335aa9](https://github.com/richomeless/x-swipe-patch/commit/8335aa9343ef6f5a46f4208becd2cd369b1d73cc))
+
 ## [1.17.0-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.13...v1.17.0-dev.14) (2027-01-01)
 
 ### ✨ New Features
