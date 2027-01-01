@@ -6,6 +6,7 @@ import android.app.Fragment;
 import android.app.FragmentManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Build;
@@ -13,7 +14,9 @@ import android.os.Bundle;
 import android.preference.Preference;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceGroup;
+import android.provider.Settings;
 import android.util.TypedValue;
+import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -299,7 +302,7 @@ public final class ExtrasEntry {
 
     private static TextView makeRestartButton(final Activity activity) {
         float density = activity.getResources().getDisplayMetrics().density;
-        TextView button = new TextView(activity);
+        RestartButton button = new RestartButton(activity);
         button.setTag(RESTART_TAG);
         button.setText("Restart X");
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -308,12 +311,13 @@ public final class ExtrasEntry {
                 (int) (12 * density), (int) (8 * density));
         button.setClickable(true);
         button.setFocusable(true);
-        // Colour follows the app theme (the pink of the switches), not the platform
-        // accent: sampled from a real switch when one is on screen, else the app's
-        // own primary/accent attributes. Re-applied on every placement, once the
-        // list (and its switches) exists.
+        // The colour cycle starts at the app theme accent (the pink of the
+        // switches), not the platform accent: sampled from a real switch when
+        // one is on screen, else the app's own primary/accent attributes.
+        // Re-sampled on every placement, once the list (and its switches)
+        // exists; see RestartButton for how the cycle is driven.
         int themed = themeAccent(activity, activity.getWindow().getDecorView());
-        if (themed != 0) button.setTextColor(themed);
+        if (themed != 0) button.setAccent(themed, null);
         TypedValue ripple = new TypedValue();
         if (activity.getTheme().resolveAttribute(
                 android.R.attr.selectableItemBackgroundBorderless, ripple, true)
@@ -351,19 +355,28 @@ public final class ExtrasEntry {
             top = at[1] - decorAt[1] - decor.getPaddingTop()
                     + (header.getHeight() - button.getMeasuredHeight()) / 2;
         }
-        if (button instanceof TextView) {
-            final TextView text = (TextView) button;
+        if (button instanceof RestartButton) {
+            final RestartButton text = (RestartButton) button;
+            // The header title is drawn in the theme's foreground colour, so
+            // its lightness says whether the screen behind the button is dark
+            // (black/dim) or light, which the cycle needs to stay readable.
+            final Boolean darkBackground = header == null ? null
+                    : RestartButton.luminance(header.getCurrentTextColor()) > 0.5;
             int themed = themeAccent(activity, decor);
-            if (themed != 0) text.setTextColor(themed);
+            if (themed != 0) {
+                text.setAccent(themed, darkBackground);
+            } else if (darkBackground != null) {
+                text.setDarkBackground(darkBackground);
+            }
             // The preference rows (and their switches) may not be bound yet when
-            // this runs, leaving only the grey attr fallback. Recolour once the
+            // this runs, leaving only the grey attr fallback. Re-sample once the
             // list has had a chance to draw its switches.
             decor.postDelayed(new Runnable() {
                 @Override
                 public void run() {
                     try {
                         int late = switchAccent(decor);
-                        if (late != 0) text.setTextColor(late);
+                        if (late != 0) text.setAccent(late, darkBackground);
                     } catch (Throwable ignored) { }
                 }
             }, 250);
@@ -373,6 +386,207 @@ public final class ExtrasEntry {
         params.topMargin = Math.max(0, top);
         params.setMarginEnd((int) (8 * density));
         button.setLayoutParams(params);
+    }
+
+    /**
+     * The Restart X button, its text colour cycling smoothly through the hues.
+     * One full turn takes eight seconds (45 degrees a second): clearly moving,
+     * never flashing. It starts at the theme accent's hue, so the first colour
+     * is the one the button always had, and takes its saturation from that
+     * accent, clamped so a grey fallback still cycles in colour and a neon
+     * accent does not shout. Brightness is not the accent's: at a fixed HSV
+     * value yellow glares on a light screen and blue sinks into a black one,
+     * so each hue's value is scaled towards a target luminance for the screen
+     * behind it (bright on dark, deep on light), keeping the bold text
+     * readable all the way round.
+     *
+     * Driven by Choreographer frame timestamps and its own clock, never by a
+     * ValueAnimator: an animator's duration is scaled by the device animator
+     * duration scale, so on a phone set faster than default the cycle would
+     * race. The one scale value honoured is zero (animations off), which
+     * leaves the button in its starting colour.
+     *
+     * Nothing here is static. The frame callback is an instance field, posted
+     * only while the button is attached and shown, and removed on detach,
+     * hide and window hide, so it never outlives the screen or holds the
+     * activity. Stopping keeps the current hue; showing again resumes from it.
+     */
+    private static final class RestartButton extends TextView {
+        private static final long PERIOD_NANOS = 8_000_000_000L;
+
+        private float saturation = 0.70f;
+        private boolean darkBackground = true;
+        private boolean hasAccent;
+        /** Current (or paused) hue, degrees. Starts near the switch pink. */
+        private float hue = 330f;
+        private float startHue = hue;
+        private long startNanos;
+        private boolean attached;
+        private boolean running;
+
+        private final Choreographer.FrameCallback frame =
+                new Choreographer.FrameCallback() {
+                    @Override
+                    public void doFrame(long frameTimeNanos) {
+                        if (!running) return;
+                        if (!isShown() || getWindowVisibility() != VISIBLE) {
+                            stopCycle();
+                            return;
+                        }
+                        if (startNanos == 0) startNanos = frameTimeNanos;
+                        long elapsed = frameTimeNanos - startNanos;
+                        hue = (startHue + 360f * ((elapsed % PERIOD_NANOS)
+                                / (float) PERIOD_NANOS)) % 360f;
+                        if (hue < 0) hue += 360f;
+                        applyColour();
+                        Choreographer.getInstance().postFrameCallback(this);
+                    }
+                };
+
+        RestartButton(Context context) {
+            super(context);
+        }
+
+        /**
+         * Feeds the sampled theme accent in. The first sample (and a truer one
+         * arriving within the first second, the late switch sample replacing a
+         * grey fallback) sets the hue; later samples only refresh saturation
+         * and background, so re-placing the button never makes the colour jump.
+         */
+        void setAccent(int accent, Boolean dark) {
+            float[] hsv = new float[3];
+            Color.colorToHSV(accent, hsv);
+            saturation = clamp(hsv[1], 0.55f, 0.85f);
+            if (dark != null) darkBackground = dark;
+            if (!hasAccent) {
+                hue = hsv[0];
+                startHue = hue;
+            } else if (running && startNanos != 0
+                    && System.nanoTime() - startNanos < 1_000_000_000L) {
+                long elapsed = System.nanoTime() - startNanos;
+                startHue = hsv[0] - 360f * (elapsed / (float) PERIOD_NANOS);
+                hue = hsv[0];
+            }
+            hasAccent = true;
+            applyColour();
+        }
+
+        void setDarkBackground(boolean dark) {
+            darkBackground = dark;
+            applyColour();
+        }
+
+        private void applyColour() {
+            float value = darkBackground ? 0.95f : 0.72f;
+            float[] hsv = {hue, saturation, value};
+            int colour = Color.HSVToColor(hsv);
+            double lum = luminance(colour);
+            double target = darkBackground ? 0.30 : 0.12;
+            if (lum > 0.001) {
+                // Scaling HSV value scales RGB linearly and luminance by
+                // roughly its 2.2 power, so one step lands near the target.
+                hsv[2] = clamp((float) (value * Math.pow(target / lum, 1.0 / 2.2)),
+                        0.35f, 1f);
+                colour = Color.HSVToColor(hsv);
+                // Blue at full value is still dark on a black screen; easing
+                // its saturation towards periwinkle is the only way up.
+                while (darkBackground && luminance(colour) < target && hsv[1] > 0.35f) {
+                    hsv[1] -= 0.1f;
+                    colour = Color.HSVToColor(hsv);
+                }
+            }
+            setTextColor(colour);
+        }
+
+        /** Relative luminance, 0 (black) to 1 (white). */
+        static double luminance(int colour) {
+            return 0.2126 * linear(Color.red(colour))
+                    + 0.7152 * linear(Color.green(colour))
+                    + 0.0722 * linear(Color.blue(colour));
+        }
+
+        private static double linear(int channel) {
+            double c = channel / 255.0;
+            return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        }
+
+        private static float clamp(float value, float low, float high) {
+            return Math.max(low, Math.min(high, value));
+        }
+
+        private void startCycle() {
+            if (running || !attached || getVisibility() != VISIBLE
+                    || getWindowVisibility() != VISIBLE) {
+                return;
+            }
+            if (animationsOff()) {
+                applyColour();
+                return;
+            }
+            running = true;
+            startHue = hue;
+            startNanos = 0;
+            Choreographer.getInstance().postFrameCallback(frame);
+        }
+
+        private void stopCycle() {
+            if (!running) return;
+            running = false;
+            Choreographer.getInstance().removeFrameCallback(frame);
+        }
+
+        private boolean animationsOff() {
+            try {
+                return Settings.Global.getFloat(getContext().getContentResolver(),
+                        Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            attached = true;
+            startCycle();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            stopCycle();
+            attached = false;
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        public void setVisibility(int visibility) {
+            super.setVisibility(visibility);
+            if (visibility == VISIBLE) {
+                startCycle();
+            } else {
+                stopCycle();
+            }
+        }
+
+        @Override
+        protected void onVisibilityChanged(View changedView, int visibility) {
+            super.onVisibilityChanged(changedView, visibility);
+            if (visibility == VISIBLE) {
+                startCycle();
+            } else {
+                stopCycle();
+            }
+        }
+
+        @Override
+        protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            if (visibility == VISIBLE) {
+                startCycle();
+            } else {
+                stopCycle();
+            }
+        }
     }
 
     /**
