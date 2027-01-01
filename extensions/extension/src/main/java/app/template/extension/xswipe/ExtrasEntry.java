@@ -20,7 +20,6 @@ import android.view.ViewGroup;
 import android.widget.AbsListView;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.TextView;
 
 import java.lang.reflect.Field;
@@ -472,17 +471,28 @@ public final class ExtrasEntry {
                 Preference row = findRow(screen, sub[0], sub[1]);
                 if (row != null) row.setDependency(master.getKey());
             }
-            final ListView list = activity.findViewById(android.R.id.list);
+            final ViewGroup list = findList(activity);
             if (list == null) return;
-            list.post(new Runnable() {
+            // Piko's screens are RecyclerView-backed, so android.R.id.list alone finds
+            // nothing and the indent never landed. Re-apply on every layout (rows are
+            // recycled while scrolling); indentSubRows only writes when a row changes.
+            final Runnable indent = new Runnable() {
                 @Override public void run() { indentSubRows(list, subTitles); }
-            });
-            list.setOnScrollListener(new AbsListView.OnScrollListener() {
-                @Override public void onScrollStateChanged(AbsListView view, int state) { }
-                @Override public void onScroll(AbsListView view, int first, int visible, int total) {
-                    indentSubRows(list, subTitles);
-                }
-            });
+            };
+            list.post(indent);
+            list.getViewTreeObserver().addOnGlobalLayoutListener(
+                    new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                        @Override public void onGlobalLayout() { indent.run(); }
+                    });
+            if (list instanceof AbsListView) {
+                ((AbsListView) list).setOnScrollListener(new AbsListView.OnScrollListener() {
+                    @Override public void onScrollStateChanged(AbsListView view, int state) { }
+                    @Override public void onScroll(AbsListView view, int first, int visible,
+                                                    int total) {
+                        indent.run();
+                    }
+                });
+            }
         } catch (Throwable t) {
             log(t);
         }
@@ -504,10 +514,45 @@ public final class ExtrasEntry {
             java.util.Collections.synchronizedSet(
                     java.util.Collections.newSetFromMap(new java.util.WeakHashMap<TextView, Boolean>()));
 
-    /** Indents the two sub-switch rows and shrinks their titles a little. Idempotent per row view. */
-    private static void indentSubRows(ListView list, java.util.Set<String> subTitles) {
+    /** The preference list: framework ListView or AndroidX RecyclerView, whichever hosts it. */
+    private static ViewGroup findList(Activity activity) {
+        View list = activity.findViewById(android.R.id.list);
+        if (list instanceof ViewGroup) return (ViewGroup) list;
+        int recycler = activity.getResources().getIdentifier(
+                "recycler_view", "id", activity.getPackageName());
+        if (recycler != 0) {
+            list = activity.findViewById(recycler);
+            if (list instanceof ViewGroup) return (ViewGroup) list;
+        }
+        return findListIn(activity.getWindow().getDecorView());
+    }
+
+    private static ViewGroup findListIn(View view) {
+        if (view instanceof AbsListView
+                || view.getClass().getName().contains("RecyclerView")) {
+            return (ViewGroup) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ViewGroup found = findListIn(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Indents the sub-switch rows 48dp from the start edge and shrinks their titles a
+     * little, so they clearly read as belonging to the master above. The shift goes on
+     * the title/summary container, not the row: Piko's row layout can swallow row
+     * padding, and shifting both would double the indent where it does not.
+     * Idempotent per row view; writes only on change.
+     */
+    private static void indentSubRows(ViewGroup list, java.util.Set<String> subTitles) {
         try {
             float density = list.getResources().getDisplayMetrics().density;
+            int indent = (int) (48 * density);
             for (int i = 0; i < list.getChildCount(); i++) {
                 View row = list.getChildAt(i);
                 TextView title = row.findViewById(android.R.id.title);
@@ -517,14 +562,90 @@ public final class ExtrasEntry {
                 Integer known = ROW_BASE_PADDING.get(row);
                 int base = known != null ? known : row.getPaddingStart();
                 if (known == null) ROW_BASE_PADDING.put(row, base);
-                row.setPaddingRelative(base + (sub ? (int) (28 * density) : 0),
-                        row.getPaddingTop(), row.getPaddingEnd(), row.getPaddingBottom());
+                int start = base;
+                if (row.getPaddingStart() != start) {
+                    row.setPaddingRelative(start, row.getPaddingTop(),
+                            row.getPaddingEnd(), row.getPaddingBottom());
+                }
+                View texts = title.getParent() instanceof View
+                        ? (View) title.getParent() : title;
+                Integer knownTexts = ROW_BASE_PADDING.get(texts);
+                int textsBase = knownTexts != null ? knownTexts : texts.getPaddingStart();
+                if (knownTexts == null) ROW_BASE_PADDING.put(texts, textsBase);
+                int textsStart = textsBase + (sub ? indent : 0);
+                if (texts.getPaddingStart() != textsStart) {
+                    texts.setPaddingRelative(textsStart, texts.getPaddingTop(),
+                            texts.getPaddingEnd(), texts.getPaddingBottom());
+                }
                 if (sub && SHRUNK_TITLES.add(title)) {
                     title.setTextSize(TypedValue.COMPLEX_UNIT_PX, title.getTextSize() * 0.92f);
                 }
+                // The control itself reads as subordinate too: switch widgets (and, on
+                // value rows like Ambient reach/blur, the value text and three-dot menu)
+                // shrink to 85% and inset 16dp from the end edge, away from the master
+                // switch flush at the edge. Restored when a row view is recycled.
+                shrinkControl(row, sub, density);
             }
         } catch (Throwable t) {
             log(t);
+        }
+    }
+
+    private static void shrinkControl(View row, boolean sub, float density) {
+        float scale = sub ? 0.85f : 1f;
+        int inset = sub ? (int) (16 * density) : 0;
+        java.util.List<View> controls = new java.util.ArrayList<>();
+        collectControls(row, row, controls);
+        for (View control : controls) {
+            if (control.getScaleX() != scale) {
+                control.setScaleX(scale);
+                control.setScaleY(scale);
+            }
+            if (control.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams params =
+                        (ViewGroup.MarginLayoutParams) control.getLayoutParams();
+                Integer known = ROW_BASE_PADDING.get(control);
+                int base = known != null ? known : params.getMarginEnd();
+                if (known == null) ROW_BASE_PADDING.put(control, base);
+                if (params.getMarginEnd() != base + inset) {
+                    params.setMarginEnd(base + inset);
+                    control.setLayoutParams(params);
+                }
+            } else {
+                boolean rtl = control.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                float shift = rtl ? inset : -inset;
+                if (control.getTranslationX() != shift) control.setTranslationX(shift);
+            }
+            if (sub && control instanceof TextView
+                    && SHRUNK_TITLES.add((TextView) control)) {
+                TextView value = (TextView) control;
+                value.setTextSize(TypedValue.COMPLEX_UNIT_PX, value.getTextSize() * 0.92f);
+            }
+        }
+    }
+
+    /** Switch widgets, three-dot menus, and value texts (not title/summary) in a row. */
+    private static void collectControls(View row, View view, java.util.List<View> out) {
+        String name = view.getClass().getName();
+        int id = view.getId();
+        // ImageViews only on the end half (the three-dot menu), never a start icon.
+        boolean endImage = view instanceof android.widget.ImageView
+                && (row.getWidth() == 0 || view.getLeft() > row.getWidth() / 2
+                        || view.getParent() == row);
+        if (name.contains("Switch")
+                || endImage
+                || (view instanceof TextView && id != android.R.id.title
+                        && id != android.R.id.summary
+                        && ((TextView) view).getText() != null
+                        && ((TextView) view).getText().length() > 0)) {
+            out.add(view);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectControls(row, group.getChildAt(i), out);
+            }
         }
     }
 
