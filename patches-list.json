@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.17.0-dev.9",
+  "version": "1.17.0-dev.10",
   "patches": [
     {
       "name": "Ambient mode",
@@ -214,6 +214,47 @@
     {
       "name": "Clean share links",
       "description": "Copied and shared post links carry no tracking: X does not create an attributed share link that identifies you as the sharer, and no s= source code is added to the link.",
+      "default": true,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.54.4-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable swipe to profile",
+      "description": "Swipe left in the video player no longer opens the author's profile. Turn it back on in Extras > Video viewer > Disable swipe to profile.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -724,7 +765,7 @@
     },
     {
       "name": "Smooth show more",
-      "description": "iPhone-like animation when expanding and collapsing posts",
+      "description": "Animation when expanding and collapsing posts",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
