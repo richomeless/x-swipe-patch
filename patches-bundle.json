@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T09:53:52",
-  "description": "## [1.17.0-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.8...v1.17.0-dev.9) (2027-01-01)\n\n### ✨ New Features\n\n* Support X 12.54.4-prod.01 ([ab158ab](https://github.com/richomeless/x-swipe-patch/commit/ab158ab2c91ed5417ef1cf7eac87bdb163d39e02))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.9/patches-1.17.0-dev.9.mpp",
+  "created_at": "2027-01-01T12:48:29",
+  "description": "## [1.17.0-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.9...v1.17.0-dev.10) (2027-01-01)\n\n### ✨ New Features\n\n* Ambient options as sub-options under Ambient mode ([b226bec](https://github.com/richomeless/x-swipe-patch/commit/b226bec930935cce3a4f8f1fa6bf9c7ab04ecd09))\n* Disable swipe to profile in video player ([bb8ce56](https://github.com/richomeless/x-swipe-patch/commit/bb8ce5653a33280429b98568effbcf767beeec17))\n* Divider lines between patch groups in settings ([8ea5d5f](https://github.com/richomeless/x-swipe-patch/commit/8ea5d5fdfa5a36020048b9fde42473a70657e1fe))\n* Master switch for timeline time options ([0d1b8c7](https://github.com/richomeless/x-swipe-patch/commit/0d1b8c7cf054088f9ccc6e9a5e5d1efa466feb59))\n* Restart X button at top right of settings ([a31e7c5](https://github.com/richomeless/x-swipe-patch/commit/a31e7c5ef680561ddee376f70afcaf2919303b7a))\n\n### 🐛 Bug Fixes\n\n* Drop iPhone-like from Smooth show more description ([f0d03e0](https://github.com/richomeless/x-swipe-patch/commit/f0d03e054497beb606629ca7bb55622271fd574f))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.10/patches-1.17.0-dev.10.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.9"
+  "version": "1.17.0-dev.10"
 }
