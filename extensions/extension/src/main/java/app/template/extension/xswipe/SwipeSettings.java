@@ -141,6 +141,19 @@ public final class SwipeSettings {
         }
     }
 
+    // ------------------------------------------------- patch-selection markers
+    // Each returns false in the extension as shipped. When the matching patch is
+    // selected in Morphe, that patch rewrites its marker to return true at patch
+    // time (same mechanism as ExtrasEntry.version()). register() only adds a
+    // patch's rows when its marker is true, so Extras never shows settings for
+    // a patch that is not in the build.
+    public static boolean ambientPresent() { return false; }
+    public static boolean exactTimePresent() { return false; }
+    public static boolean showMorePresent() { return false; }
+    public static boolean profileSwipePresent() { return false; }
+    public static boolean appIconPresent() { return false; }
+    public static boolean loginTokenPresent() { return false; }
+
     // ---------------------------------------------------------------- register
 
     /** Injected at the start of SettingsRegistry.load(). Never throws. */
@@ -159,18 +172,27 @@ public final class SwipeSettings {
             // toggle(reg, GROUP_VIDEO, SWIPE, "swipepatches_swipe_title", "swipepatches_swipe_summary", 100, true);
             // toggle(reg, GROUP_VIDEO, HAPTIC, "swipepatches_haptic_title", "swipepatches_haptic_summary", 200, true);
             // toggle(reg, GROUP_VIDEO, ROTATION, "swipepatches_rotation_title", "swipepatches_rotation_summary", 400, true);
-            group(reg, GROUP_TIMELINE, "swipepatches_group_timeline_title", "swipepatches_group_timeline_summary",
-                    "xs_ic_clock", 50);
-            toggle(reg, GROUP_TIMELINE, EXACT_TIME, "swipepatches_exact_time_title",
-                    "swipepatches_exact_time_summary", 50);
-            toggle(reg, GROUP_TIMELINE, PIN_TIME, "swipepatches_pin_time_title", "swipepatches_pin_time_summary", 100);
-            toggle(reg, GROUP_TIMELINE, SECOND_UNIT, "swipepatches_second_unit_title",
-                    "swipepatches_second_unit_summary", 200);
-            toggle(reg, GROUP_TIMELINE, SHOW_MORE, "swipepatches_show_more_title",
-                    "swipepatches_show_more_summary", 300);
+            if (exactTimePresent() || showMorePresent()) {
+                group(reg, GROUP_TIMELINE, "swipepatches_group_timeline_title", "swipepatches_group_timeline_summary",
+                        "xs_ic_clock", 50);
+                if (exactTimePresent()) {
+                    toggle(reg, GROUP_TIMELINE, EXACT_TIME, "swipepatches_exact_time_title",
+                            "swipepatches_exact_time_summary", 50);
+                    toggle(reg, GROUP_TIMELINE, PIN_TIME, "swipepatches_pin_time_title", "swipepatches_pin_time_summary", 100);
+                    toggle(reg, GROUP_TIMELINE, SECOND_UNIT, "swipepatches_second_unit_title",
+                            "swipepatches_second_unit_summary", 200);
+                }
+                if (showMorePresent()) {
+                    toggle(reg, GROUP_TIMELINE, SHOW_MORE, "swipepatches_show_more_title",
+                            "swipepatches_show_more_summary", 300);
+                }
+            }
 
-            group(reg, GROUP_VIDEO, "swipepatches_group_video_title", "swipepatches_group_video_summary",
-                    "xs_ic_video", 100);
+            if (ambientPresent() || profileSwipePresent()) {
+                group(reg, GROUP_VIDEO, "swipepatches_group_video_title", "swipepatches_group_video_summary",
+                        "xs_ic_video", 100);
+            }
+            if (ambientPresent()) {
             toggle(reg, GROUP_VIDEO, AMBIENT, "swipepatches_ambient_title", "swipepatches_ambient_summary", 300, true);
             // Reach and blur are single-choice lists. Each one is registered on its own, and only when Piko
             // has every call it needs, so an older Piko just goes without them (the glow keeps its defaults).
@@ -192,27 +214,34 @@ public final class SwipeSettings {
             } catch (Throwable t) {
                 try { android.util.Log.d("XSwipe", "settings: blur not registered: " + t); } catch (Throwable ignored) { }
             }
+            }
 
             // Keep audio playing was removed from the bundle 2026-12-21; its dead toggle is no longer
             // registered. Code and strings kept for possible revival.
             // group(reg, GROUP_AUDIO, "swipepatches_group_audio_title", "swipepatches_group_audio_summary", 200);
             // toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100);
 
-            toggle(reg, GROUP_VIDEO, PROFILE_SWIPE_OFF, "swipepatches_profile_swipe_title",
-                    "swipepatches_profile_swipe_summary", 400);
+            if (profileSwipePresent()) {
+                toggle(reg, GROUP_VIDEO, PROFILE_SWIPE_OFF, "swipepatches_profile_swipe_title",
+                        "swipepatches_profile_swipe_summary", 400);
+            }
 
-            action(reg, CATEGORY, "swipepatches.video.app_icon",
-                    "swipepatches_app_icon_title", "swipepatches_app_icon_summary", 320,
-                    "Lapp/template/extension/xswipe/AppIconAction;");
+            if (appIconPresent()) {
+                action(reg, CATEGORY, "swipepatches.video.app_icon",
+                        "swipepatches_app_icon_title", "swipepatches_app_icon_summary", 320,
+                        "Lapp/template/extension/xswipe/AppIconAction;");
+            }
 
-            group(reg, GROUP_ACCOUNT, "swipepatches_group_account_title", "swipepatches_group_account_summary",
-                    "xs_ic_account", 300);
-            action(reg, GROUP_ACCOUNT, "swipepatches.account.export_token",
-                    "swipepatches_export_token_title", "swipepatches_export_token_summary", 100,
-                    "Lapp/template/extension/xswipe/LoginTokenActions$Export;");
-            action(reg, GROUP_ACCOUNT, "swipepatches.account.import_token",
-                    "swipepatches_import_token_title", "swipepatches_import_token_summary", 200,
-                    "Lapp/template/extension/xswipe/LoginTokenActions$Import;");
+            if (loginTokenPresent()) {
+                group(reg, GROUP_ACCOUNT, "swipepatches_group_account_title", "swipepatches_group_account_summary",
+                        "xs_ic_account", 300);
+                action(reg, GROUP_ACCOUNT, "swipepatches.account.export_token",
+                        "swipepatches_export_token_title", "swipepatches_export_token_summary", 100,
+                        "Lapp/template/extension/xswipe/LoginTokenActions$Export;");
+                action(reg, GROUP_ACCOUNT, "swipepatches.account.import_token",
+                        "swipepatches_import_token_title", "swipepatches_import_token_summary", 200,
+                        "Lapp/template/extension/xswipe/LoginTokenActions$Import;");
+            }
         } catch (Throwable t) {
             try { android.util.Log.d("XSwipe", "settings: register failed: " + t); } catch (Throwable ignored) { }
         }

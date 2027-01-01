@@ -210,7 +210,9 @@ public final class ExtrasEntry {
         if (SwipeSettings.CATEGORY.equals(groupId)) {
             appIconRow(screen);
         } else if ((SwipeSettings.CATEGORY + ".timeline").equals(groupId)) {
-            divider(screen, "xs_divider_timeline", 250);
+            if (SwipeSettings.exactTimePresent() && SwipeSettings.showMorePresent()) {
+                divider(screen, "xs_divider_timeline", 250);
+            }
             subSwitches(activity, screen, SwipeSettings.EXACT_TIME, "Exact post time",
                     new String[][]{
                             {SwipeSettings.PIN_TIME, "Time at the right edge"},
@@ -218,7 +220,9 @@ public final class ExtrasEntry {
         } else if ((SwipeSettings.CATEGORY + ".video").equals(groupId)) {
             // Ambient reach/blur are sub-options of Ambient mode. The
             // Disable swipe to profile row in this screen stays full-size.
-            divider(screen, "xs_divider_video", 350);
+            if (SwipeSettings.ambientPresent() && SwipeSettings.profileSwipePresent()) {
+                divider(screen, "xs_divider_video", 350);
+            }
             subSwitches(activity, screen, SwipeSettings.AMBIENT, "Ambient mode",
                     new String[][]{
                             {SwipeSettings.AMBIENT_REACH, "Ambient reach"},
