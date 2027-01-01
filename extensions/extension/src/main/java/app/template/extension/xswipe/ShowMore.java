@@ -33,6 +33,11 @@ public final class ShowMore {
         Canvas canvas;
         int save;
         float width, height, edge, alpha, top;
+        // Alpha at the very bottom of the edge gradient, as a share of alpha. Zero while the
+        // bottom is a clip edge with more text under it; rises to one as the expanding height
+        // reaches its target, so the shade is gone before the animation ends instead of being
+        // dropped in the first frame after it.
+        float bottom;
         Object scope;
         float swap = -1f;
     }
@@ -96,7 +101,8 @@ public final class ShowMore {
         }
         if (f.edge > 0f) {
             paint.setColor(0xFF000000);
-            paint.setShader(new LinearGradient(0, edgeTop, 0, f.height, solid, 0, Shader.TileMode.CLAMP));
+            int bottom = Math.round(f.alpha * f.bottom * 255f) << 24;
+            paint.setShader(new LinearGradient(0, edgeTop, 0, f.height, solid, bottom, Shader.TileMode.CLAMP));
             f.canvas.drawRect(0, edgeTop, f.width, f.height, paint);
         }
         f.canvas.restoreToCount(f.save);
@@ -147,6 +153,19 @@ public final class ShowMore {
         if (expanded) {
             float t = Math.min(1f, (SystemClock.uptimeMillis() - start) / FADE_IN_MS);
             f.alpha = t * t * (3f - 2f * t);
+            // The fade must also be finished when the height is, even if the spring settles
+            // before FADE_IN_MS: floor it by the height's own progress to the target.
+            float span = target - startHeight;
+            float progress = span > 0f
+                    ? Math.max(0f, Math.min(1f, (height - startHeight) / span)) : 1f;
+            f.alpha = Math.max(f.alpha, progress * progress * (3f - 2f * progress));
+            // While more than an edge of height is still to come, the bottom stays a soft
+            // clip (bottom = 0). Over the last edge of travel the shade lifts with the
+            // height, reaching solid exactly at the target (and staying solid on overshoot),
+            // so the end of the animation removes nothing.
+            float remaining = target - height;
+            f.bottom = f.edge > 0f
+                    ? Math.max(0f, Math.min(1f, 1f - remaining / f.edge)) : 1f;
         } else {
             float left = (height - boundary) / Math.max(1f, startHeight - boundary);
             f.alpha = (float) Math.sqrt(Math.max(0f, Math.min(1f, left)));
