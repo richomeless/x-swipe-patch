@@ -1,3 +1,9 @@
+## [1.17.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.4...v1.17.0-dev.5) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Fade post text on show more and show less ([904e80f](https://github.com/richomeless/x-swipe-patch/commit/904e80f8cb939d7071ffe00cc765d5922d3fe1e1))
+
 ## [1.17.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.3...v1.17.0-dev.4) (2026-12-31)
 
 ### 🐛 Bug Fixes
