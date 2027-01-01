@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION_CLASS = "Lapp/template/extension/xswipe/SwipeFullscreenPatch"
@@ -109,6 +110,122 @@ private object ApplicationOnCreateFingerprint : Fingerprint(
  */
 internal val xExtensionPatch = bytecodePatch {
     extendWith("extensions/extension.mpe")
+
+    finalize {
+        fixAboutThisAccountNameAlignment()
+    }
+}
+
+/**
+ * The "About this account" header composable, matched by shape because its holder class is
+ * repackaged every release (12.53: mlkit_vision_common/aa.f with a models/g5 account,
+ * 12.54.3: mlkit_vision_text_common/gj.d, 12.54.4: mlkit_vision_text_common/hj.d, both with
+ * models/f5). In all three it is the only (model, Modifier, Composer, I) method that builds
+ * the "@handle" text under a Column aligned with Alignment.CenterHorizontally (ui/b.n).
+ */
+private object AboutAccountHeaderFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(
+        "Lcom/x/models/",
+        "Landroidx/compose/ui/Modifier;",
+        "Landroidx/compose/runtime/Composer;",
+        "I",
+    ),
+    filters = listOf(
+        app.morphe.patcher.string("@"),
+        fieldAccess(
+            opcode = com.android.tools.smali.dexlib2.Opcode.SGET_OBJECT,
+            definingClass = "Landroidx/compose/ui/b;",
+            name = "n"
+        )
+    ),
+)
+
+/**
+ * Temporary hidden fix for a stock X bug; remove once X centers the name itself.
+ *
+ * The header's Column is CenterHorizontally, so the avatar and the "@handle" text center,
+ * but the display name is drawn by the shared post-header component (12.54:
+ * ui/common/ports/c.d, which forwards its Modifier unchanged to
+ * ui/common/media/attribution/k.K; 12.53: ui/common/user/e0.f) and the header passes it no
+ * Modifier at all: the argument register holds null and the defaults mask (0x1cfe) has the
+ * Modifier bit set, so the component substitutes Modifier.Companion and the name stays
+ * pinned to the start edge, clipped, instead of centering with the rest of the header.
+ *
+ * The fix passes Modifier.align(CenterHorizontally) at that one call site. There is no
+ * ColumnScope receiver register in scope (the Column content is inlined), so the align
+ * modifier is built through the ColumnScopeInstance singleton
+ * (foundation/layout/g0.a, interface foundation/layout/f0.b, stable in 12.53-12.54.4),
+ * starting from Modifier.Companion, whose class moves (12.53: ui/q.a, 12.54: ui/r.a) and is
+ * read back from the spacer's own sget-object in the same method. The defaults-mask bit for
+ * the Modifier parameter is cleared too, or the component would ignore the passed modifier
+ * and substitute the companion again.
+ *
+ * Not a listed patch: it rides in xExtensionPatch's finalize, which every patch here
+ * depends on, so it applies whenever any of them is selected and never shows in Morphe.
+ * Optional throughout: if the shape is not found, it prints and leaves the app untouched
+ * instead of failing the rest of the build.
+ */
+private fun app.morphe.patcher.patch.BytecodePatchContext.fixAboutThisAccountNameAlignment() {
+    runCatching {
+        val method = AboutAccountHeaderFingerprint.methodOrNull
+            ?: return println("About this account: header not found, name alignment left as stock")
+        val instructions = method.implementation?.instructions?.toList()
+            ?: return println("About this account: header has no code, name alignment left as stock")
+
+        // The name call: 17 parameters, the Modifier second and the Composer fourteenth,
+        // invoked as a register range (19 slots with the two longs). The avatar call above
+        // it has 11 parameters, so this shape is unique in the method.
+        val index = instructions.indexOfFirst { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            val parameters = reference?.parameterTypes?.map { it.toString() }
+            instruction is RegisterRangeInstruction && reference?.returnType == "V" &&
+                parameters?.size == 17 &&
+                parameters[1] == "Landroidx/compose/ui/Modifier;" &&
+                parameters[13] == "Landroidx/compose/runtime/Composer;"
+        }
+        if (index < 0) {
+            return println("About this account: name call not found, name alignment left as stock")
+        }
+        val start = (instructions[index] as RegisterRangeInstruction).startRegister
+        val modifier = start + 1
+        val defaults = start + 18
+        // Two registers past the argument range. In 12.53-12.54.4 the call is v0..v18 of
+        // 30 registers with the parameters in v26..v29, so v19/v20 are dead here (the
+        // handle text below rewrites both before reading them).
+        val scope = start + 19
+        val alignment = start + 20
+        if (alignment >= method.implementation!!.registerCount - 4) {
+            return println("About this account: no scratch registers, name alignment left as stock")
+        }
+
+        // Modifier.Companion, as the spacer in this same method loads it: the only
+        // ui/* self-typed static field named "a" the header reads.
+        val companion = instructions.firstNotNullOfOrNull { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            reference?.definingClass?.takeIf {
+                reference.name == "a" && reference.type == it &&
+                    it.startsWith("Landroidx/compose/ui/")
+            }
+        } ?: return println(
+            "About this account: Modifier companion not found, name alignment left as stock"
+        )
+
+        method.addInstructions(
+            index,
+            """
+                sget-object v$modifier, $companion->a:$companion
+                sget-object v$scope, Landroidx/compose/foundation/layout/g0;->a:Landroidx/compose/foundation/layout/g0;
+                sget-object v$alignment, Landroidx/compose/ui/b;->n:Landroidx/compose/ui/g;
+                invoke-interface {v$scope, v$modifier, v$alignment}, Landroidx/compose/foundation/layout/f0;->b(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/g;)Landroidx/compose/ui/Modifier;
+                move-result-object v$modifier
+                const v$scope, -0x3
+                and-int v$defaults, v$defaults, v$scope
+            """
+        )
+    }.onFailure {
+        println("About this account: name alignment fix skipped (${it.message})")
+    }
 }
 
 
