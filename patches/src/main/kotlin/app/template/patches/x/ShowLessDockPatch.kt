@@ -9,7 +9,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 private const val SHOW_LESS_CLASS = "Lcom/x/urt/items/post/showless/k;"
 
 @Suppress("unused")
-val showLessAboveSpacesPatch = bytecodePatch(
+private val showLessAboveSpacesPatch = bytecodePatch(
     name = "Show less above Spaces bar",
     description = "Keeps the Show less button above the floating navigation bar while a Space is playing",
     default = true
