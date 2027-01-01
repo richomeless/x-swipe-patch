@@ -152,14 +152,21 @@ private object AboutAccountHeaderFingerprint : Fingerprint(
  * Modifier bit set, so the component substitutes Modifier.Companion and the name stays
  * pinned to the start edge, clipped, instead of centering with the rest of the header.
  *
- * The fix passes Modifier.align(CenterHorizontally) at that one call site. There is no
- * ColumnScope receiver register in scope (the Column content is inlined), so the align
- * modifier is built through the ColumnScopeInstance singleton
- * (foundation/layout/g0.a, interface foundation/layout/f0.b, stable in 12.53-12.54.4),
- * starting from Modifier.Companion, whose class moves (12.53: ui/q.a, 12.54: ui/r.a) and is
- * read back from the spacer's own sget-object in the same method. The defaults-mask bit for
- * the Modifier parameter is cleared too, or the component would ignore the passed modifier
- * and substitute the companion again.
+ * A first attempt passed Modifier.align(CenterHorizontally) at that call site and changed
+ * nothing on device: align is parent data, it only positions the component's root node, and
+ * that root is measured at the full header width (its custom measure policy reports the
+ * sum of its children, coerced up to the incoming minimum width, and places the name at
+ * x=0 inside), so centering a full-width node moves nothing. The fix therefore passes
+ * Modifier.fillMaxWidth().wrapContentWidth(CenterHorizontally): fill takes the header
+ * width, wrap then measures the component at its own width inside it and places it
+ * centered, which centers the name regardless of the width the root would have measured.
+ * Both are foundation/layout size modifiers (fillMaxWidth is g(Modifier, F),
+ * wrapContentWidth is C(Modifier, Alignment.Horizontal, Z) in the same holder: s3 in
+ * 12.54.3/12.54.4, v3 in 12.53, probed by shape below), starting from Modifier.Companion,
+ * whose class moves (12.53: ui/q.a, 12.54: ui/r.a) and is read back from the spacer's own
+ * sget-object in the same method. The defaults-mask bit for the Modifier parameter is
+ * cleared too, or the component would ignore the passed modifier and substitute the
+ * companion again.
  *
  * Not a listed patch: it rides in xExtensionPatch's finalize, which every patch here
  * depends on, so it applies whenever any of them is selected and never shows in Morphe.
@@ -211,13 +218,44 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.fixAboutThisAccountNam
             "About this account: Modifier companion not found, name alignment left as stock"
         )
 
+        // The foundation/layout size-modifier holder: s3 in 12.54.3/12.54.4, v3 in 12.53,
+        // same method names and shapes in all three (g is fillMaxWidth, C is
+        // wrapContentWidth). Probed by shape so a repackaged holder is skipped, not
+        // guessed.
+        val sizeHolder = listOf(
+            "Landroidx/compose/foundation/layout/s3;",
+            "Landroidx/compose/foundation/layout/v3;"
+        ).firstOrNull { holder ->
+            runCatching {
+                val methods = mutableClassDefBy(holder).methods
+                methods.any {
+                    it.name == "g" && it.returnType == "Landroidx/compose/ui/Modifier;" &&
+                        it.parameterTypes.map { type -> type.toString() } ==
+                        listOf("Landroidx/compose/ui/Modifier;", "F")
+                } && methods.any {
+                    it.name == "C" && it.returnType == "Landroidx/compose/ui/Modifier;" &&
+                        it.parameterTypes.map { type -> type.toString() } ==
+                        listOf(
+                            "Landroidx/compose/ui/Modifier;",
+                            "Landroidx/compose/ui/g;",
+                            "Z"
+                        )
+                }
+            }.getOrDefault(false)
+        } ?: return println(
+            "About this account: size modifier holder not found, name alignment left as stock"
+        )
+
         method.addInstructions(
             index,
             """
                 sget-object v$modifier, $companion->a:$companion
-                sget-object v$scope, Landroidx/compose/foundation/layout/g0;->a:Landroidx/compose/foundation/layout/g0;
+                const v$scope, 0x3f800000
+                invoke-static {v$modifier, v$scope}, $sizeHolder->g(Landroidx/compose/ui/Modifier;F)Landroidx/compose/ui/Modifier;
+                move-result-object v$modifier
                 sget-object v$alignment, Landroidx/compose/ui/b;->n:Landroidx/compose/ui/g;
-                invoke-interface {v$scope, v$modifier, v$alignment}, Landroidx/compose/foundation/layout/f0;->b(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/g;)Landroidx/compose/ui/Modifier;
+                const/4 v$scope, 0x0
+                invoke-static {v$modifier, v$alignment, v$scope}, $sizeHolder->C(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/g;Z)Landroidx/compose/ui/Modifier;
                 move-result-object v$modifier
                 const v$scope, -0x3
                 and-int v$defaults, v$defaults, v$scope
