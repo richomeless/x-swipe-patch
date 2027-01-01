@@ -2,23 +2,20 @@ package app.template.patches.x
 
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 private const val SHOW_MORE_CLASS = "Lapp/template/extension/xswipe/ShowMore;"
 
 // X's "Show more" size animation, names as in X 12.54.3-prod.01: e.b(distance) builds the
-// spring, f.E1 draws the fade of the new text over 160 px.
+// spring, f.M0 draws the post body while it runs.
 private const val SPEC_CLASS = "Lcom/x/urt/items/post/expand/e;"
 private const val NODE_CLASS = "Lcom/x/urt/items/post/expand/f;"
 // The post body composable, and the flag it checks before applying e.a (off by default in X).
 private const val POST_CLASS = "Lcom/x/urt/items/post/j7;"
 private const val FLAG_FIELD = "$POST_CLASS->a:Z"
-private val X_FADE_PX = 160f.toRawBits()
 
 @Suppress("unused")
 val smoothShowMorePatch = bytecodePatch(
@@ -64,13 +61,18 @@ val smoothShowMorePatch = bytecodePatch(
             """
         )
 
-        val draw = mutableClassDefBy(NODE_CLASS).methods.first { it.name == "E1" }
-        val fade = draw.implementation!!.instructions.indexOfFirst {
-            (it as? NarrowLiteralInstruction)?.narrowLiteral == X_FADE_PX
+        val draw = mutableClassDefBy(NODE_CLASS).methods.first { it.name == "M0" }
+        val returns = draw.implementation!!.instructions.withIndex()
+            .filter { it.value.opcode == Opcode.RETURN_VOID }
+            .map { it.index }
+        check(returns.isNotEmpty()) { "Smooth show more: draw exit not found" }
+        // Last first, so earlier indexes stay valid.
+        returns.asReversed().forEach {
+            draw.addInstructions(it, "invoke-static {}, $SHOW_MORE_CLASS->end()V")
         }
-        check(fade >= 0) { "Smooth show more: fade distance not found" }
-        val register = (draw.implementation!!.instructions.elementAt(fade) as OneRegisterInstruction).registerA
-        draw.replaceInstruction(fade, "invoke-static {}, $SHOW_MORE_CLASS->fade()F")
-        draw.addInstructions(fade + 1, "move-result v$register")
+        draw.addInstructions(
+            0,
+            "invoke-static {p0, p1}, $SHOW_MORE_CLASS->begin(Ljava/lang/Object;Ljava/lang/Object;)V"
+        )
     }
 }
