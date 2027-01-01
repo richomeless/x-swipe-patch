@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T19:04:59",
-  "description": "## [1.17.0-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.13...v1.17.0-dev.14) (2027-01-01)\n\n### ✨ New Features\n\n* reveal expanded lines one after another ([03183bb](https://github.com/richomeless/x-swipe-patch/commit/03183bbd3553aebbac59d9068b5a9cc88df8f731))\n\n### 🐛 Bug Fixes\n\n* actually center the name in About this account ([06bacc7](https://github.com/richomeless/x-swipe-patch/commit/06bacc7ee054aa20aec089428cd39777e95ca69a))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.14/patches-1.17.0-dev.14.mpp",
+  "created_at": "2027-01-01T19:27:45",
+  "description": "## [1.17.0-dev.15](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.14...v1.17.0-dev.15) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* make the line cascade clearly visible and keep the first line in sequence ([8335aa9](https://github.com/richomeless/x-swipe-patch/commit/8335aa9343ef6f5a46f4208becd2cd369b1d73cc))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.15/patches-1.17.0-dev.15.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.14"
+  "version": "1.17.0-dev.15"
 }
