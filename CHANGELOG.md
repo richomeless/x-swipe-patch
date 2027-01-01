@@ -1,3 +1,11 @@
+## [1.17.0-dev.11](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.10...v1.17.0-dev.11) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* Divider lines visible on dark theme ([520f591](https://github.com/richomeless/x-swipe-patch/commit/520f591badd93e0288aebb46dac3814fa28f0560))
+* Restart X button aligns with header and follows theme colour ([3840354](https://github.com/richomeless/x-swipe-patch/commit/3840354a80720aa60ebf4d95db178578d1b14668))
+* Sub-options indented with smaller inset controls ([1f36125](https://github.com/richomeless/x-swipe-patch/commit/1f36125c34d5a71de48f39048f8f02113624e6f9))
+
 ## [1.17.0-dev.10](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.9...v1.17.0-dev.10) (2027-01-01)
 
 ### ✨ New Features
