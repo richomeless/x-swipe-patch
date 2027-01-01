@@ -47,6 +47,7 @@ internal val COMPATIBILITY_X = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x000000,
     targets = listOf(
+        AppTarget(version = "12.54.4-prod.01"),
         AppTarget(version = "12.54.3-prod.01"),
         AppTarget(version = "12.53.0-prod.01")
     )
@@ -1028,9 +1029,17 @@ val smoothSpacesPatch = patch(
     execute {
         val oldRoom = mutableClassDefBy("Lcom/x/spaces/ui/room/b;")
         val is1253 = oldRoom.methods.any { it.isSmoothSpacesRowMethod() }
-        val room = if (is1253) oldRoom else mutableClassDefBy(
+        // 12.54.4 repackaged the room composables again: o6 -> p6, same shape.
+        val room1254 = mutableClassDefBy(
             "Lcom/google/android/gms/internal/mlkit_vision_common/o6;"
         )
+        val room = when {
+            is1253 -> oldRoom
+            room1254.methods.any { it.isSmoothSpacesRowMethod() } -> room1254
+            else -> mutableClassDefBy(
+                "Lcom/google/android/gms/internal/mlkit_vision_common/p6;"
+            )
+        }
         val method = room.methods.first { it.isSmoothSpacesRowMethod() }
         val instructions = method.implementation!!.instructions.toList()
         // The call that draws one cell: its first parameter is the participant, its seventh
@@ -1074,12 +1083,19 @@ val speakerOrderPatch = patch(
         // 12.53: both calls in room/b. 12.54.3: o6 (sheet grid) and e6 (room).
         val oldRoom = mutableClassDefBy("Lcom/x/spaces/ui/room/b;")
         val is1253 = oldRoom.methods.any { it.isSmoothSpacesRowMethod() }
-        val gridClasses = if (is1253) {
-            listOf(oldRoom)
-        } else {
-            listOf(
-                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/o6;"),
+        val room1254 = mutableClassDefBy(
+            "Lcom/google/android/gms/internal/mlkit_vision_common/o6;"
+        )
+        // 12.54.4: o6/e6 -> p6/f6, same shapes and chunked() calls.
+        val gridClasses = when {
+            is1253 -> listOf(oldRoom)
+            room1254.methods.any { it.isSmoothSpacesRowMethod() } -> listOf(
+                room1254,
                 mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/e6;"),
+            )
+            else -> listOf(
+                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/p6;"),
+                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/f6;"),
             )
         }
         for (gridClass in gridClasses) for (method in gridClass.methods) {
