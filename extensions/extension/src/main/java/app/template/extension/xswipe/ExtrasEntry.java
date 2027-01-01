@@ -713,7 +713,7 @@ public final class ExtrasEntry {
      * states are kept and come back with it). Best effort: any surprise leaves the rows as
      * Piko drew them; the timeline master still gates its features in VideoExactTime.
      */
-    private static void subSwitches(Activity activity, PreferenceGroup screen,
+    private static void subSwitches(final Activity activity, PreferenceGroup screen,
                                     String masterKey, String masterTitle, String[][] subs) {
         try {
             Preference master = findRow(screen, masterKey, masterTitle);
@@ -724,28 +724,44 @@ public final class ExtrasEntry {
                 Preference row = findRow(screen, sub[0], sub[1]);
                 if (row != null) row.setDependency(master.getKey());
             }
-            final ViewGroup list = findList(activity);
-            if (list == null) return;
-            // Piko's screens are RecyclerView-backed, so android.R.id.list alone finds
-            // nothing and the indent never landed. Re-apply on every layout (rows are
-            // recycled while scrolling); indentSubRows only writes when a row changes.
-            final Runnable indent = new Runnable() {
-                @Override public void run() { indentSubRows(list, subTitles); }
-            };
-            list.post(indent);
-            list.getViewTreeObserver().addOnGlobalLayoutListener(
-                    new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
-                        @Override public void onGlobalLayout() { indent.run(); }
-                    });
-            if (list instanceof AbsListView) {
-                ((AbsListView) list).setOnScrollListener(new AbsListView.OnScrollListener() {
-                    @Override public void onScrollStateChanged(AbsListView view, int state) { }
-                    @Override public void onScroll(AbsListView view, int first, int visible,
-                                                    int total) {
-                        indent.run();
-                    }
-                });
+            // One listener per activity, on the decor view, re-finding the list on
+            // every layout. The old code captured the list once at fragment-started
+            // (when the previous screen's list can still be the one findViewById
+            // returns, or none exists yet) and stacked a new listener with its own
+            // title set on every visit, so an older screen's listener kept resetting
+            // the current screen's rows. Here the title set is simply replaced.
+            boolean first = SUB_TITLES.put(activity, subTitles) == null
+                    && !INDENT_INSTALLED.containsKey(activity);
+            INDENT_INSTALLED.put(activity, Boolean.TRUE);
+            final View decor = activity.getWindow().getDecorView();
+            if (first) {
+                decor.getViewTreeObserver().addOnGlobalLayoutListener(
+                        new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                            @Override public void onGlobalLayout() {
+                                indentCurrent(activity);
+                            }
+                        });
             }
+            decor.post(new Runnable() {
+                @Override public void run() { indentCurrent(activity); }
+            });
+        } catch (Throwable t) {
+            log(t);
+        }
+    }
+
+    private static final java.util.Map<Activity, java.util.Set<String>> SUB_TITLES =
+            java.util.Collections.synchronizedMap(
+                    new java.util.WeakHashMap<Activity, java.util.Set<String>>());
+    private static final java.util.Map<Activity, Boolean> INDENT_INSTALLED =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<Activity, Boolean>());
+
+    private static void indentCurrent(Activity activity) {
+        try {
+            java.util.Set<String> subTitles = SUB_TITLES.get(activity);
+            if (subTitles == null || subTitles.isEmpty()) return;
+            ViewGroup list = findList(activity);
+            if (list != null) indentSubRows(list, subTitles);
         } catch (Throwable t) {
             log(t);
         }
@@ -761,11 +777,16 @@ public final class ExtrasEntry {
         return null;
     }
 
-    private static final java.util.Map<View, Integer> ROW_BASE_PADDING =
+    private static final java.util.Map<View, Integer> TEXTS_BASE_PADDING =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<View, Integer>());
-    private static final java.util.Set<TextView> SHRUNK_TITLES =
+    private static final java.util.Map<TextView, Float> BASE_TEXT_SIZE =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<TextView, Float>());
+    private static final java.util.Set<View> MODIFIED_TEXTS =
             java.util.Collections.synchronizedSet(
-                    java.util.Collections.newSetFromMap(new java.util.WeakHashMap<TextView, Boolean>()));
+                    java.util.Collections.newSetFromMap(new java.util.WeakHashMap<View, Boolean>()));
+    private static final java.util.Set<View> MODIFIED_CONTROLS =
+            java.util.Collections.synchronizedSet(
+                    java.util.Collections.newSetFromMap(new java.util.WeakHashMap<View, Boolean>()));
 
     /** The preference list: framework ListView or AndroidX RecyclerView, whichever hosts it. */
     private static ViewGroup findList(Activity activity) {
@@ -798,9 +819,17 @@ public final class ExtrasEntry {
     /**
      * Indents the sub-switch rows 48dp from the start edge and shrinks their titles a
      * little, so they clearly read as belonging to the master above. The shift goes on
-     * the title/summary container, not the row: Piko's row layout can swallow row
-     * padding, and shifting both would double the indent where it does not.
-     * Idempotent per row view; writes only on change.
+     * the title/summary container's start padding, so the text reflows instead of
+     * sliding under the switch. Idempotent per row view; writes only on change, and
+     * only ever restores views this code itself modified (rows are recycled).
+     *
+     * Rows are matched by their title TEXT, never by view id: Piko's rows are built
+     * in code (PikoPreferenceStyle), so their title view carries no
+     * android.R.id.title. The previous version looked the title up by that id,
+     * found nothing in every row, and skipped the indent, the shrink and the inset
+     * alike -- which is why none of them ever showed on device, however the numbers
+     * were tuned. Every other lookup in this file (header title, switch, footer)
+     * already matches by text, class or type for the same reason.
      */
     private static void indentSubRows(ViewGroup list, java.util.Set<String> subTitles) {
         try {
@@ -808,98 +837,183 @@ public final class ExtrasEntry {
             int indent = (int) (48 * density);
             for (int i = 0; i < list.getChildCount(); i++) {
                 View row = list.getChildAt(i);
-                TextView title = row.findViewById(android.R.id.title);
-                if (title == null) continue;
-                CharSequence text = title.getText();
-                boolean sub = text != null && subTitles.contains(text.toString());
-                Integer known = ROW_BASE_PADDING.get(row);
-                int base = known != null ? known : row.getPaddingStart();
-                if (known == null) ROW_BASE_PADDING.put(row, base);
-                int start = base;
-                if (row.getPaddingStart() != start) {
-                    row.setPaddingRelative(start, row.getPaddingTop(),
-                            row.getPaddingEnd(), row.getPaddingBottom());
+                TextView title = findText(row, subTitles);
+                boolean sub = title != null;
+                if (!sub) {
+                    // Only needed to restore a recycled row; firstText may land on a
+                    // value text, but the MODIFIED checks below keep that harmless.
+                    title = firstText(row);
+                    if (title == null) continue;
                 }
                 View texts = title.getParent() instanceof View
                         ? (View) title.getParent() : title;
-                Integer knownTexts = ROW_BASE_PADDING.get(texts);
-                int textsBase = knownTexts != null ? knownTexts : texts.getPaddingStart();
-                if (knownTexts == null) ROW_BASE_PADDING.put(texts, textsBase);
-                int textsStart = textsBase + (sub ? indent : 0);
-                if (texts.getPaddingStart() != textsStart) {
-                    texts.setPaddingRelative(textsStart, texts.getPaddingTop(),
-                            texts.getPaddingEnd(), texts.getPaddingBottom());
+                if (sub || MODIFIED_TEXTS.contains(texts)) {
+                    Integer known = TEXTS_BASE_PADDING.get(texts);
+                    int base = known != null ? known : texts.getPaddingStart();
+                    if (known == null) TEXTS_BASE_PADDING.put(texts, base);
+                    int start = base + (sub ? indent : 0);
+                    if (texts.getPaddingStart() != start) {
+                        texts.setPaddingRelative(start, texts.getPaddingTop(),
+                                texts.getPaddingEnd(), texts.getPaddingBottom());
+                    }
+                    if (sub) MODIFIED_TEXTS.add(texts);
                 }
-                if (sub && SHRUNK_TITLES.add(title)) {
-                    title.setTextSize(TypedValue.COMPLEX_UNIT_PX, title.getTextSize() * 0.92f);
-                }
+                shrinkText(title, sub);
                 // The control itself reads as subordinate too: switch widgets (and, on
                 // value rows like Ambient reach/blur, the value text and three-dot menu)
                 // shrink to 85% and inset 16dp from the end edge, away from the master
                 // switch flush at the edge. Restored when a row view is recycled.
-                shrinkControl(row, sub, density);
+                shrinkControl(row, title, sub, density);
             }
         } catch (Throwable t) {
             log(t);
         }
     }
 
-    private static void shrinkControl(View row, boolean sub, float density) {
+    /** A descendant TextView whose text is exactly one of {@code texts}, or null. */
+    private static TextView findText(View view, java.util.Set<String> texts) {
+        if (view instanceof TextView
+                && !view.getClass().getName().contains("Switch")) {
+            CharSequence text = ((TextView) view).getText();
+            if (text != null && texts.contains(text.toString())) return (TextView) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findText(group.getChildAt(i), texts);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /** The first descendant TextView with text (never a switch, which is a TextView). */
+    private static TextView firstText(View view) {
+        if (view instanceof TextView
+                && !view.getClass().getName().contains("Switch")) {
+            CharSequence text = ((TextView) view).getText();
+            if (text != null && text.length() > 0) return (TextView) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = firstText(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /** Sub-row text at 92% of its own size; restored exactly on recycle. */
+    private static void shrinkText(TextView text, boolean sub) {
+        Float known = BASE_TEXT_SIZE.get(text);
+        if (known == null && !sub) return;
+        float base = known != null ? known : text.getTextSize();
+        if (known == null) BASE_TEXT_SIZE.put(text, base);
+        float target = sub ? base * 0.92f : base;
+        if (Math.abs(text.getTextSize() - target) > 0.01f) {
+            text.setTextSize(TypedValue.COMPLEX_UNIT_PX, target);
+        }
+    }
+
+    private static void shrinkControl(View row, TextView title, boolean sub, float density) {
         float scale = sub ? 0.85f : 1f;
         int inset = sub ? (int) (16 * density) : 0;
         java.util.List<View> controls = new java.util.ArrayList<>();
-        collectControls(row, row, controls);
+        collectControls(row, row, title, density, controls);
         for (View control : controls) {
+            if (!sub && !MODIFIED_CONTROLS.contains(control)) {
+                if (control instanceof TextView) shrinkText((TextView) control, false);
+                continue;
+            }
+            if (sub) MODIFIED_CONTROLS.add(control);
+            boolean rtl = control.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            if (sub && control.getWidth() > 0) {
+                // Pivot on the end edge, so shrinking pulls the control away from
+                // that edge instead of centring the gap on both sides.
+                control.setPivotX(rtl ? 0 : control.getWidth());
+                control.setPivotY(control.getHeight() / 2f);
+            }
             if (control.getScaleX() != scale) {
                 control.setScaleX(scale);
                 control.setScaleY(scale);
             }
-            if (control.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
-                ViewGroup.MarginLayoutParams params =
-                        (ViewGroup.MarginLayoutParams) control.getLayoutParams();
-                Integer known = ROW_BASE_PADDING.get(control);
-                int base = known != null ? known : params.getMarginEnd();
-                if (known == null) ROW_BASE_PADDING.put(control, base);
-                if (params.getMarginEnd() != base + inset) {
-                    params.setMarginEnd(base + inset);
-                    control.setLayoutParams(params);
-                }
-            } else {
-                boolean rtl = control.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-                float shift = rtl ? inset : -inset;
-                if (control.getTranslationX() != shift) control.setTranslationX(shift);
-            }
-            if (sub && control instanceof TextView
-                    && SHRUNK_TITLES.add((TextView) control)) {
-                TextView value = (TextView) control;
-                value.setTextSize(TypedValue.COMPLEX_UNIT_PX, value.getTextSize() * 0.92f);
-            }
+            // Inset by translation, not marginEnd: a margin is only honoured by
+            // some parent layouts (and was recorded in the same map as row/texts
+            // padding, so a recycled control could inherit another view's base),
+            // while translation moves the drawn control in every layout.
+            float shift = rtl ? inset : -inset;
+            if (control.getTranslationX() != shift) control.setTranslationX(shift);
+            if (control instanceof TextView) shrinkText((TextView) control, sub);
         }
     }
 
-    /** Switch widgets, three-dot menus, and value texts (not title/summary) in a row. */
-    private static void collectControls(View row, View view, java.util.List<View> out) {
+    /**
+     * Switch widgets, three-dot menus, and value texts in a row. Title and summary
+     * are excluded by identity and by start alignment with the title, not by view
+     * id (Piko's programmatic rows have no android.R.id.title/summary, so the old
+     * id check excluded nothing and would have shrunk the title itself).
+     */
+    private static void collectControls(View row, View view, TextView title,
+                                        float density, java.util.List<View> out) {
+        if (view == title) return;
         String name = view.getClass().getName();
-        int id = view.getId();
-        // ImageViews only on the end half (the three-dot menu), never a start icon.
-        boolean endImage = view instanceof android.widget.ImageView
-                && (row.getWidth() == 0 || view.getLeft() > row.getWidth() / 2
-                        || view.getParent() == row);
-        if (name.contains("Switch")
-                || endImage
-                || (view instanceof TextView && id != android.R.id.title
-                        && id != android.R.id.summary
-                        && ((TextView) view).getText() != null
-                        && ((TextView) view).getText().length() > 0)) {
+        if (name.contains("Switch")) {
             out.add(view);
+            return;
+        }
+        if (view instanceof android.widget.ImageView) {
+            // Only an end-half image is the three-dot menu, never a start icon.
+            // Positions are window-relative: getLeft() alone is parent-relative
+            // and reads small for a menu nested in an end container.
+            if (row.getWidth() > 0 && view.getWidth() > 0) {
+                int[] rowAt = new int[2];
+                int[] at = new int[2];
+                row.getLocationInWindow(rowAt);
+                view.getLocationInWindow(at);
+                int centre = at[0] - rowAt[0] + view.getWidth() / 2;
+                boolean rtl = row.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                if (rtl ? centre < row.getWidth() / 2 : centre > row.getWidth() / 2) {
+                    out.add(view);
+                }
+            }
+            return;
+        }
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            if (text != null && text.length() > 0 && !isSummary(view, title, density)) {
+                out.add(view);
+            }
             return;
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                collectControls(row, group.getChildAt(i), out);
+                collectControls(row, group.getChildAt(i), title, density, out);
             }
         }
+    }
+
+    /**
+     * The summary sits under the title at the same start edge. A value text beside
+     * the title (flat row layouts put title, summary and value in one parent) is
+     * neither, so it still shrinks. Before first layout there are no positions;
+     * same-parent then counts as summary, the safe direction, and the next layout
+     * re-collects with real positions.
+     */
+    private static boolean isSummary(View view, TextView title, float density) {
+        if (view.getWidth() == 0 || title.getWidth() == 0) {
+            return view.getParent() != null && view.getParent() == title.getParent();
+        }
+        int[] at = new int[2];
+        int[] titleAt = new int[2];
+        view.getLocationInWindow(at);
+        title.getLocationInWindow(titleAt);
+        boolean rtl = view.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        int edge = rtl ? at[0] + view.getWidth() : at[0];
+        int titleEdge = rtl ? titleAt[0] + title.getWidth() : titleAt[0];
+        return Math.abs(edge - titleEdge) < 4 * density
+                && at[1] >= titleAt[1] + title.getHeight() / 2;
     }
 
     /**
