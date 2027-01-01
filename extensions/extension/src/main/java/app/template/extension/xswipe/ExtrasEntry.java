@@ -209,6 +209,7 @@ public final class ExtrasEntry {
         if (SwipeSettings.CATEGORY.equals(groupId)) {
             appIconRow(screen);
         } else if ((SwipeSettings.CATEGORY + ".timeline").equals(groupId)) {
+            divider(screen, "xs_divider_timeline", 250);
             subSwitches(activity, screen, SwipeSettings.EXACT_TIME, "Exact post time",
                     new String[][]{
                             {SwipeSettings.PIN_TIME, "Time at the right edge"},
@@ -217,6 +218,7 @@ public final class ExtrasEntry {
         } else if ((SwipeSettings.CATEGORY + ".video").equals(groupId)) {
             // Ambient reach/blur are sub-options of Ambient mode. The
             // Disable swipe to profile row in this screen stays full-size.
+            divider(screen, "xs_divider_video", 350);
             subSwitches(activity, screen, SwipeSettings.AMBIENT, "Ambient mode",
                     new String[][]{
                             {SwipeSettings.AMBIENT_REACH, "Ambient reach"},
@@ -333,6 +335,57 @@ public final class ExtrasEntry {
             }
         } catch (Throwable t) {
             log(t);
+        }
+    }
+
+    /**
+     * A thin line between patch groups: under the Exact post time options in Timeline
+     * (before Smooth show more) and under the Ambient options in Video viewer (before
+     * Disable swipe to profile), so each patch's options read as one group.
+     */
+    private static void divider(PreferenceGroup screen, String key, int order) {
+        try {
+            if (screen.findPreference(key) != null) return;
+            Preference row = new DividerPreference(screen.getContext());
+            row.setKey(key);
+            row.setOrder(order);
+            row.setPersistent(false);
+            row.setSelectable(false);
+            screen.addPreference(row);
+        } catch (Throwable t) {
+            log(t);
+        }
+    }
+
+    /** One hairline, inset like X's own settings separators, coloured by the theme divider. */
+    private static final class DividerPreference extends Preference {
+        DividerPreference(Context context) {
+            super(context);
+        }
+
+        @Override
+        public View getView(View convertView, ViewGroup parent) {
+            Context context = getContext();
+            float density = context.getResources().getDisplayMetrics().density;
+            LinearLayout box = convertView instanceof LinearLayout
+                    ? (LinearLayout) convertView : new LinearLayout(context);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPaddingRelative((int) (16 * density), (int) (8 * density),
+                    (int) (16 * density), (int) (8 * density));
+            View line = box.getChildCount() > 0 ? box.getChildAt(0) : new View(context);
+            int color = 0x1F000000;
+            TypedValue value = new TypedValue();
+            if (context.getTheme().resolveAttribute(android.R.attr.listDivider, value, true)
+                    && value.type >= TypedValue.TYPE_FIRST_COLOR_INT
+                    && value.type <= TypedValue.TYPE_LAST_COLOR_INT) {
+                color = value.data;
+            }
+            line.setBackgroundColor(color);
+            if (line.getParent() == null) {
+                box.addView(line, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) density)));
+            }
+            return box;
         }
     }
 
