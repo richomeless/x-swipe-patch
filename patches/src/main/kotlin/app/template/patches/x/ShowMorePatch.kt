@@ -23,7 +23,7 @@ private val POST_CLASSES = listOf(
 @Suppress("unused")
 val smoothShowMorePatch = bytecodePatch(
     name = "Smooth show more",
-    description = "iPhone-like animation when expanding and collapsing posts",
+    description = "Animation when expanding and collapsing posts",
     default = true
 ) {
     category("Interface")
