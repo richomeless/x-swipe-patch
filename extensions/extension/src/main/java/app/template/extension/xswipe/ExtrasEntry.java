@@ -305,12 +305,12 @@ public final class ExtrasEntry {
                 (int) (12 * density), (int) (8 * density));
         button.setClickable(true);
         button.setFocusable(true);
-        TypedValue accent = new TypedValue();
-        if (activity.getTheme().resolveAttribute(android.R.attr.colorAccent, accent, true)
-                && accent.type >= TypedValue.TYPE_FIRST_COLOR_INT
-                && accent.type <= TypedValue.TYPE_LAST_COLOR_INT) {
-            button.setTextColor(accent.data);
-        }
+        // Colour follows the app theme (the pink of the switches), not the platform
+        // accent: sampled from a real switch when one is on screen, else the app's
+        // own primary/accent attributes. Re-applied on every placement, once the
+        // list (and its switches) exists.
+        int themed = themeAccent(activity, activity.getWindow().getDecorView());
+        if (themed != 0) button.setTextColor(themed);
         TypedValue ripple = new TypedValue();
         if (activity.getTheme().resolveAttribute(
                 android.R.attr.selectableItemBackgroundBorderless, ripple, true)
@@ -327,11 +327,16 @@ public final class ExtrasEntry {
         return button;
     }
 
-    /** Aligns the button's centre with the header title's centre, inset from the end edge. */
+    /**
+     * Aligns the button's centre with the header title's centre, inset from the end edge.
+     * The decor view is padded by the status bar, and layout margins live inside that
+     * padding, while window locations include it: without subtracting the padding the
+     * button landed a status bar too low, over the first row's switch.
+     */
     private static void placeRestartButton(Activity activity, ViewGroup decor,
                                            View button, CharSequence title) {
         float density = activity.getResources().getDisplayMetrics().density;
-        int top = (int) (40 * density);
+        int top = (int) (8 * density);
         TextView header = title == null ? null : findTitle(decor, title.toString());
         if (header != null && header.getHeight() > 0) {
             int[] at = new int[2];
@@ -340,7 +345,12 @@ public final class ExtrasEntry {
             decor.getLocationInWindow(decorAt);
             button.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-            top = at[1] - decorAt[1] + (header.getHeight() - button.getMeasuredHeight()) / 2;
+            top = at[1] - decorAt[1] - decor.getPaddingTop()
+                    + (header.getHeight() - button.getMeasuredHeight()) / 2;
+        }
+        if (button instanceof TextView) {
+            int themed = themeAccent(activity, decor);
+            if (themed != 0) ((TextView) button).setTextColor(themed);
         }
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) button.getLayoutParams();
         params.gravity = Gravity.TOP | Gravity.END;
@@ -349,18 +359,96 @@ public final class ExtrasEntry {
         button.setLayoutParams(params);
     }
 
-    /** The visible header title view with exactly this text, if it is on screen. */
+    /**
+     * The header title view with exactly this text: the topmost visible match outside
+     * the preference list, so a row carrying the same words can never pull the button
+     * down onto the list.
+     */
     private static TextView findTitle(View view, String title) {
-        if (view instanceof TextView && view.getVisibility() == View.VISIBLE
+        TextView[] best = new TextView[1];
+        int[] bestTop = {Integer.MAX_VALUE};
+        findTitle(view, title, best, bestTop);
+        return best[0];
+    }
+
+    private static void findTitle(View view, String title, TextView[] best, int[] bestTop) {
+        if (view.getVisibility() != View.VISIBLE) return;
+        if (view instanceof TextView
                 && title.contentEquals(String.valueOf(((TextView) view).getText()))) {
-            return (TextView) view;
+            int[] at = new int[2];
+            view.getLocationInWindow(at);
+            if (at[1] < bestTop[0]) {
+                bestTop[0] = at[1];
+                best[0] = (TextView) view;
+            }
         }
-        if (view instanceof ViewGroup) {
+        if (view instanceof ViewGroup && !(view instanceof AbsListView)
+                && !view.getClass().getName().contains("RecyclerView")) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
                 View child = group.getChildAt(i);
                 if (RESTART_TAG.equals(child.getTag())) continue;
-                TextView found = findTitle(child, title);
+                findTitle(child, title, best, bestTop);
+            }
+        }
+    }
+
+    /**
+     * The app theme's accent colour, as the switches draw it. First choice is the
+     * checked tint of a real switch on screen (that pink follows the whole app theme,
+     * including Piko's), then the app package's own primary/accent attributes by name,
+     * then the platform accent. 0 when nothing resolves.
+     */
+    private static int themeAccent(Activity activity, View root) {
+        try {
+            View switchView = findSwitch(root);
+            if (switchView != null) {
+                for (String getter : new String[]{"getTrackTintList", "getThumbTintList"}) {
+                    try {
+                        Object tint = switchView.getClass().getMethod(getter).invoke(switchView);
+                        if (tint instanceof android.content.res.ColorStateList) {
+                            int color = ((android.content.res.ColorStateList) tint)
+                                    .getColorForState(
+                                            new int[]{android.R.attr.state_checked}, 0);
+                            if (color != 0) return color;
+                        }
+                    } catch (Throwable ignored) { }
+                }
+            }
+            String pkg = activity.getPackageName();
+            for (String name : new String[]{"colorPrimary", "colorAccent",
+                    "colorSecondary", "accentColor"}) {
+                int attr = activity.getResources().getIdentifier(name, "attr", pkg);
+                if (attr == 0) continue;
+                TypedValue value = new TypedValue();
+                if (activity.getTheme().resolveAttribute(attr, value, true)
+                        && value.type >= TypedValue.TYPE_FIRST_COLOR_INT
+                        && value.type <= TypedValue.TYPE_LAST_COLOR_INT
+                        && value.data != 0) {
+                    return value.data;
+                }
+            }
+            TypedValue accent = new TypedValue();
+            if (activity.getTheme().resolveAttribute(android.R.attr.colorAccent, accent, true)
+                    && accent.type >= TypedValue.TYPE_FIRST_COLOR_INT
+                    && accent.type <= TypedValue.TYPE_LAST_COLOR_INT) {
+                return accent.data;
+            }
+        } catch (Throwable t) {
+            log(t);
+        }
+        return 0;
+    }
+
+    private static View findSwitch(View view) {
+        if (view.getVisibility() == View.VISIBLE
+                && view.getClass().getName().contains("Switch")) {
+            return view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findSwitch(group.getChildAt(i));
                 if (found != null) return found;
             }
         }
