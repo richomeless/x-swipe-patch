@@ -39,9 +39,11 @@ private const val SETTINGS_CLASS = "Lapp/template/extension/xswipe/SwipeSettings
  * Marks a patch as present in this build: rewrites its SwipeSettings marker
  * (false as shipped) to return true, so Patch settings only registers that
  * patch's Extras rows when the patch was selected in Morphe. Same mechanism
- * as writeExtrasVersion(). Call from the patch's finalize block.
+ * as writeExtrasVersion(). Call from the patch's finalize block. No receiver:
+ * generic patch blocks run on PatchContext, bytecodePatch blocks on
+ * BytecodePatchContext, and mutableClassDefBy is a global function.
  */
-internal fun app.morphe.patcher.patch.BytecodePatchContext.markSettingsPresent(marker: String) {
+internal fun markSettingsPresent(marker: String) {
     mutableClassDefBy(SETTINGS_CLASS).methods.first { it.name == marker }.addInstructions(
         0,
         """
