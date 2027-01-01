@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.17.0-dev.7** (`dev`) · **23 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.17.0-dev.8** (`dev`) · **22 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -23,7 +23,6 @@
 | **Open mics first** | In a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts. |
 | **Patch settings** | Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the app icon row and the login token export/import rows. Needs the Piko NewX settings patch in the same build. |
 | **Quiet Space, video unmuted** | While you listen to a Space, a video opens unmuted and the Space lowers to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume. |
-| **Show less above Spaces bar** | Keeps the Show less button above the floating navigation bar while a Space is playing |
 | **Smooth Spaces movement** | Avatars in a Space slide to their new place instead of jumping. |
 | **Smooth scrolling** | Stops timeline scrolls from being swallowed while the list is still settling from the previous fling, and makes For You / Following tab transitions settle faster. |
 | **Smooth show more** | iPhone-like animation when expanding and collapsing posts |

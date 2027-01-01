@@ -1,3 +1,9 @@
+## [1.17.0-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.7...v1.17.0-dev.8) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Hide Show less above Spaces bar patch ([dc19902](https://github.com/richomeless/x-swipe-patch/commit/dc19902d1d539237b7c977d738eca7e028934cfb))
+
 ## [1.17.0-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.6...v1.17.0-dev.7) (2027-01-01)
 
 ### 🐛 Bug Fixes
