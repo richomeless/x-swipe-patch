@@ -18,6 +18,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AbsListView;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -144,6 +145,7 @@ public final class ExtrasEntry {
                         @Override
                         public void onFragmentResumed(FragmentManager manager, Fragment fragment) {
                             footer(activity, fragment);
+                            restartButton(activity, fragment);
                         }
                     }, false);
         }
@@ -194,7 +196,7 @@ public final class ExtrasEntry {
         return (Fragment) forGroup.invoke(null, group);
     }
 
-    private static final String RESTART_KEY = "xs_restart";
+    private static final String RESTART_TAG = "xs_restart_button";
     private static final String FOOTER_TAG = "xs_footer";
     private static final String GITHUB = "https://github.com/richomeless";
     /** The settings container id of Piko's activity. */
@@ -214,7 +216,6 @@ public final class ExtrasEntry {
                     new String[][]{
                             {SwipeSettings.PIN_TIME, "Time at the right edge"},
                             {SwipeSettings.SECOND_UNIT, "Minutes and hours"}});
-            restartRow(activity, screen);
         } else if ((SwipeSettings.CATEGORY + ".video").equals(groupId)) {
             // Ambient reach/blur are sub-options of Ambient mode. The
             // Disable swipe to profile row in this screen stays full-size.
@@ -246,23 +247,124 @@ public final class ExtrasEntry {
         }
     }
 
-    private static void restartRow(final Activity activity, PreferenceGroup screen) {
-        if (screen.findPreference(RESTART_KEY) != null) return;
-        Preference row = pikoRow(screen.getContext(), "Action");
-        if (row == null) row = new Preference(screen.getContext());
-        row.setKey(RESTART_KEY);
-        row.setOrder(1000);
-        row.setPersistent(false);
-        row.setTitle("Restart X");
-        row.setSummary("Close X and open it again");
-        row.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+    /**
+     * Restart X as a button at the top right of our settings screens, opposite the back
+     * arrow. Piko hosts these screens in its own activity and gives no toolbar to add an
+     * action to, so the button is an overlay on the decor view, vertically centred on the
+     * screen title. Shown on every Extras screen (root, Timeline, Video viewer, ...),
+     * hidden on Piko's own screens. Best effort: any surprise leaves no button rather
+     * than breaking the screen.
+     */
+    private static void restartButton(final Activity activity, Fragment fragment) {
+        try {
+            Bundle args = fragment.getArguments();
+            String groupId = args == null ? null : args.getString("group_id");
+            final boolean ours = groupId != null
+                    && (SwipeSettings.CATEGORY.equals(groupId)
+                            || groupId.startsWith(SwipeSettings.CATEGORY + "."));
+            final ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+            final CharSequence title = fragment instanceof PreferenceFragment
+                    && ((PreferenceFragment) fragment).getPreferenceScreen() != null
+                    ? ((PreferenceFragment) fragment).getPreferenceScreen().getTitle() : null;
+            decor.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        View button = decor.findViewWithTag(RESTART_TAG);
+                        if (!ours) {
+                            if (button != null) button.setVisibility(View.GONE);
+                            return;
+                        }
+                        if (button == null) {
+                            button = makeRestartButton(activity);
+                            decor.addView(button, new FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                                    Gravity.TOP | Gravity.END));
+                        }
+                        button.setVisibility(View.VISIBLE);
+                        placeRestartButton(activity, decor, button, title);
+                    } catch (Throwable t) {
+                        log(t);
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            log(t);
+        }
+    }
+
+    private static TextView makeRestartButton(final Activity activity) {
+        float density = activity.getResources().getDisplayMetrics().density;
+        TextView button = new TextView(activity);
+        button.setTag(RESTART_TAG);
+        button.setText("Restart X");
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        button.setTypeface(button.getTypeface(), android.graphics.Typeface.BOLD);
+        button.setPaddingRelative((int) (12 * density), (int) (8 * density),
+                (int) (12 * density), (int) (8 * density));
+        button.setClickable(true);
+        button.setFocusable(true);
+        TypedValue accent = new TypedValue();
+        if (activity.getTheme().resolveAttribute(android.R.attr.colorAccent, accent, true)
+                && accent.type >= TypedValue.TYPE_FIRST_COLOR_INT
+                && accent.type <= TypedValue.TYPE_LAST_COLOR_INT) {
+            button.setTextColor(accent.data);
+        }
+        TypedValue ripple = new TypedValue();
+        if (activity.getTheme().resolveAttribute(
+                android.R.attr.selectableItemBackgroundBorderless, ripple, true)
+                && ripple.resourceId != 0) {
+            button.setBackgroundResource(ripple.resourceId);
+        }
+        button.setContentDescription("Restart X. Close X and open it again");
+        button.setOnClickListener(new View.OnClickListener() {
             @Override
-            public boolean onPreferenceClick(Preference preference) {
+            public void onClick(View view) {
                 restart(activity);
-                return true;
             }
         });
-        screen.addPreference(row);
+        return button;
+    }
+
+    /** Aligns the button's centre with the header title's centre, inset from the end edge. */
+    private static void placeRestartButton(Activity activity, ViewGroup decor,
+                                           View button, CharSequence title) {
+        float density = activity.getResources().getDisplayMetrics().density;
+        int top = (int) (40 * density);
+        TextView header = title == null ? null : findTitle(decor, title.toString());
+        if (header != null && header.getHeight() > 0) {
+            int[] at = new int[2];
+            header.getLocationInWindow(at);
+            int[] decorAt = new int[2];
+            decor.getLocationInWindow(decorAt);
+            button.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            top = at[1] - decorAt[1] + (header.getHeight() - button.getMeasuredHeight()) / 2;
+        }
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) button.getLayoutParams();
+        params.gravity = Gravity.TOP | Gravity.END;
+        params.topMargin = Math.max(0, top);
+        params.setMarginEnd((int) (8 * density));
+        button.setLayoutParams(params);
+    }
+
+    /** The visible header title view with exactly this text, if it is on screen. */
+    private static TextView findTitle(View view, String title) {
+        if (view instanceof TextView && view.getVisibility() == View.VISIBLE
+                && title.contentEquals(String.valueOf(((TextView) view).getText()))) {
+            return (TextView) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (RESTART_TAG.equals(child.getTag())) continue;
+                TextView found = findTitle(child, title);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     /**
