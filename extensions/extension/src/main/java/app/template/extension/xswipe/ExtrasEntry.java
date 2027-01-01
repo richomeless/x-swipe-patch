@@ -214,6 +214,13 @@ public final class ExtrasEntry {
                             {SwipeSettings.PIN_TIME, "Time at the right edge"},
                             {SwipeSettings.SECOND_UNIT, "Minutes and hours"}});
             restartRow(activity, screen);
+        } else if ((SwipeSettings.CATEGORY + ".video").equals(groupId)) {
+            // Ambient reach/blur are sub-options of Ambient mode. The
+            // Disable swipe to profile row in this screen stays full-size.
+            subSwitches(activity, screen, SwipeSettings.AMBIENT, "Ambient mode",
+                    new String[][]{
+                            {SwipeSettings.AMBIENT_REACH, "Ambient reach"},
+                            {SwipeSettings.AMBIENT_BLUR, "Ambient blur"}});
         }
     }
 
