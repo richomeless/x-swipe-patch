@@ -1,3 +1,9 @@
+## [1.17.0-dev.6](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.5...v1.17.0-dev.6) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Crossfade into Show more ([a2ad41a](https://github.com/richomeless/x-swipe-patch/commit/a2ad41afad4d3dbcbbe085218fe4aa3b8fbed8bc))
+
 ## [1.17.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.4...v1.17.0-dev.5) (2027-01-01)
 
 ### 🐛 Bug Fixes
