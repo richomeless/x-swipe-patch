@@ -21,17 +21,18 @@ public final class ShowMore {
     // text is an opaque Compose child), so exact per-line alpha is not reachable at draw
     // time. The mask is therefore cut into bands one typical line high, snapped so the
     // collapsed height divides evenly, and each band fades in after the one above it.
-    // The first band is the last collapsed line itself (the one carrying "Show more"):
-    // it sits above the collapsed-height boundary, so a mask starting at the boundary
-    // never touched it and it transformed on the swap crossfade's own slow schedule,
-    // alone after its neighbours. It now sequences with the lines below it, fading
-    // from a floor instead of zero so the words both states share do not blink out.
+    // The mask starts exactly at the collapsed-height boundary, so the last collapsed
+    // line (the one carrying "Show more") is never masked or shaded in either
+    // direction: those words were already on screen and stay fully clear. Its
+    // transform back to "Show more" on collapse is timed by the swap crossfade over
+    // the cascade's last fade (see open()), which is the topmost new line's fade, so
+    // it changes in sequence with the lines below it instead of lingering alone on
+    // the height spring's slow tail.
     // Only the first SEQ_BANDS bands take sequential slots (about a screenful); bands
     // below share the last slot, so a long post neither drags nor squeezes the stagger
     // of the bands actually on screen.
     private static final float LINE_DP = 20.5f;
     private static final int SEQ_BANDS = 18;
-    private static final float BOUNDARY_FLOOR = 0.35f;
     private static final float STAGGER_MS = 50f;
     private static final float BAND_FADE_MS = 350f;
     private static final float CASCADE_CAP_MS = 1200f;
@@ -128,9 +129,9 @@ public final class ShowMore {
         for (int i = 0; i < f.bands; i++) {
             float bandTop = f.top + i * f.band;
             if (bandTop >= f.height) break;
-            // Expand sequences top-down from the boundary line; collapse sequences
-            // back up to it, so it goes right after the lines below it instead of
-            // lingering. Bands past the sequence window share its end slots.
+            // Expand sequences top-down from the first new line; collapse sequences
+            // back up to it, and the boundary line above the mask transforms over
+            // that same last fade. Bands past the sequence window share end slots.
             int order = f.cascadeDown
                     ? Math.min(i, f.seq - 1)
                     : (i < f.seq ? f.seq - 1 - i : 0);
@@ -138,9 +139,6 @@ public final class ShowMore {
             t = Math.max(0f, Math.min(1f, t));
             float bandAlpha = t * t * (3f - 2f * t);
             if (!f.cascadeDown) bandAlpha = 1f - bandAlpha;
-            if (i == 0) {
-                bandAlpha = BOUNDARY_FLOOR + (1f - BOUNDARY_FLOOR) * bandAlpha;
-            }
             for (int q = 0; q < 4; q++) {
                 float y0 = bandTop + f.band * q / 4f;
                 float y1 = Math.min(f.height, bandTop + f.band * (q + 1) / 4f);
@@ -193,7 +191,7 @@ public final class ShowMore {
         }
         boolean collapsing = !expanded && get(node, "y") != null;
         // An expand starts exactly at the boundary; open the frame there so the
-        // boundary line starts at its floor instead of popping in full for a frame.
+        // cascade clock and the first new line start together.
         if (!collapsing && (height < boundary || (height <= boundary && !expanded))) {
             return NONE;
         }
@@ -218,10 +216,10 @@ public final class ShowMore {
         float snapped = collapsedLines >= 2f
                 ? boundary / Math.round(collapsedLines) : nominal;
         f.band = Math.abs(snapped - nominal) <= nominal * 0.15f ? snapped : nominal;
-        // Start one band above the boundary: that band is the last collapsed line,
-        // the first line that changes, and it sequences with the lines below it.
-        f.top = Math.max(0f, boundary - f.band);
-        f.bands = Math.max(1, (int) Math.ceil((region + boundary - f.top) / f.band));
+        // Start at the boundary: everything above it, including the last collapsed
+        // line, is outside the mask and stays fully clear.
+        f.top = boundary;
+        f.bands = Math.max(1, (int) Math.ceil(region / f.band));
         f.seq = Math.min(f.bands, SEQ_BANDS);
         f.cascadeDown = expanded;
         float stagger = expanded ? STAGGER_MS : COLLAPSE_STAGGER_MS;
@@ -260,7 +258,10 @@ public final class ShowMore {
             // The height spring's tail is slow, so a swap keyed to height alone left
             // the boundary line solid and alone long after the cascade finished.
             // Run the swap over the cascade's last fade instead, whichever is ahead:
-            // the line transforms as its own band fades, in sequence.
+            // the line transforms while the topmost new line below it fades, in
+            // sequence, without the mask ever shading it. The crossfade itself adds
+            // the collapsed text over the old, so words both states share stay at
+            // full strength throughout.
             float byClock = (f.clock - (f.total - f.fade)) / f.fade;
             t = Math.max(t, Math.max(0f, Math.min(1f, byClock)));
             f.swap = t * t * (3f - 2f * t);
