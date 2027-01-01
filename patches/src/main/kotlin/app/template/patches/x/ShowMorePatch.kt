@@ -14,8 +14,11 @@ private const val SHOW_MORE_CLASS = "Lapp/template/extension/xswipe/ShowMore;"
 private const val SPEC_CLASS = "Lcom/x/urt/items/post/expand/e;"
 private const val NODE_CLASS = "Lcom/x/urt/items/post/expand/f;"
 // The post body composable, and the flag it checks before applying e.a (off by default in X).
-private const val POST_CLASS = "Lcom/x/urt/items/post/j7;"
-private const val FLAG_FIELD = "$POST_CLASS->a:Z"
+// j7 in 12.54.3, i7 in 12.54.4; the flag field is a:Z in both.
+private val POST_CLASSES = listOf(
+    "Lcom/x/urt/items/post/j7;",
+    "Lcom/x/urt/items/post/i7;",
+)
 
 @Suppress("unused")
 val smoothShowMorePatch = bytecodePatch(
@@ -29,13 +32,22 @@ val smoothShowMorePatch = bytecodePatch(
     dependsOn(xExtensionPatch)
 
     execute {
-        val body = mutableClassDefBy(POST_CLASS).methods.first { method ->
+        val postClass = POST_CLASSES.first { type ->
+            mutableClassDefBy(type).methods.any { method ->
+                method.implementation?.instructions?.any {
+                    (it as? ReferenceInstruction)?.reference?.toString()
+                        ?.startsWith("$SPEC_CLASS->a(") == true
+                } == true
+            }
+        }
+        val body = mutableClassDefBy(postClass).methods.first { method ->
             method.implementation?.instructions?.any {
                 (it as? ReferenceInstruction)?.reference?.toString()?.startsWith("$SPEC_CLASS->a(") == true
             } == true
         }
         val read = body.implementation!!.instructions.indexOfFirst {
-            it.opcode == Opcode.IGET_BOOLEAN && (it as ReferenceInstruction).reference.toString() == FLAG_FIELD
+            it.opcode == Opcode.IGET_BOOLEAN &&
+                (it as ReferenceInstruction).reference.toString() == "$postClass->a:Z"
         }
         check(read >= 0) { "Smooth show more: animation flag not found" }
         val flag = (body.implementation!!.instructions.elementAt(read) as OneRegisterInstruction).registerA
