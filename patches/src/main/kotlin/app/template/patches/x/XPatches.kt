@@ -507,6 +507,8 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_swipe_summary" to "Swipe up on a video for fullscreen landscape, swipe down to go back",
     "swipepatches_haptic_title" to "Haptic feedback",
     "swipepatches_haptic_summary" to "Vibrate while swiping",
+    "swipepatches_profile_swipe_title" to "Disable swipe to profile",
+    "swipepatches_profile_swipe_summary" to "Swipe left in the video player does not open the profile",
     "swipepatches_ambient_title" to "Ambient mode",
     "swipepatches_ambient_summary" to "Soft glow around the video, using its own colours",
     "swipepatches_ambient_reach_title" to "Ambient reach",
