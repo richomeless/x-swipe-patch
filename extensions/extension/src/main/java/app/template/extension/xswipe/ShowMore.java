@@ -21,14 +21,24 @@ public final class ShowMore {
     // text is an opaque Compose child), so exact per-line alpha is not reachable at draw
     // time. The mask is therefore cut into bands one typical line high, snapped so the
     // collapsed height divides evenly, and each band fades in after the one above it.
+    // The first band is the last collapsed line itself (the one carrying "Show more"):
+    // it sits above the collapsed-height boundary, so a mask starting at the boundary
+    // never touched it and it transformed on the swap crossfade's own slow schedule,
+    // alone after its neighbours. It now sequences with the lines below it, fading
+    // from a floor instead of zero so the words both states share do not blink out.
+    // Only the first SEQ_BANDS bands take sequential slots (about a screenful); bands
+    // below share the last slot, so a long post neither drags nor squeezes the stagger
+    // of the bands actually on screen.
     private static final float LINE_DP = 20.5f;
-    private static final float STAGGER_MS = 25f;
-    private static final float BAND_FADE_MS = 220f;
-    private static final float CASCADE_CAP_MS = 650f;
+    private static final int SEQ_BANDS = 18;
+    private static final float BOUNDARY_FLOOR = 0.35f;
+    private static final float STAGGER_MS = 50f;
+    private static final float BAND_FADE_MS = 350f;
+    private static final float CASCADE_CAP_MS = 1200f;
     // Collapse runs the cascade backwards and faster.
-    private static final float COLLAPSE_STAGGER_MS = 12f;
-    private static final float COLLAPSE_FADE_MS = 150f;
-    private static final float COLLAPSE_CAP_MS = 380f;
+    private static final float COLLAPSE_STAGGER_MS = 30f;
+    private static final float COLLAPSE_FADE_MS = 240f;
+    private static final float COLLAPSE_CAP_MS = 750f;
     // Last part of the collapse, over which the old line turns into "Show more".
     private static final float SWAP_DP = 56f;
 
@@ -50,8 +60,8 @@ public final class ShowMore {
         float bottom;
         // Cascade state for this draw: band height, count, per-band delay and fade, and
         // the cascade clock (ms), floored by height progress so it ends with the spring.
-        float band, stagger, fade, clock;
-        int bands;
+        float band, stagger, fade, clock, total;
+        int bands, seq;
         boolean cascadeDown;
         Object scope;
         float swap = -1f;
@@ -118,11 +128,19 @@ public final class ShowMore {
         for (int i = 0; i < f.bands; i++) {
             float bandTop = f.top + i * f.band;
             if (bandTop >= f.height) break;
-            int order = f.cascadeDown ? i : f.bands - 1 - i;
+            // Expand sequences top-down from the boundary line; collapse sequences
+            // back up to it, so it goes right after the lines below it instead of
+            // lingering. Bands past the sequence window share its end slots.
+            int order = f.cascadeDown
+                    ? Math.min(i, f.seq - 1)
+                    : (i < f.seq ? f.seq - 1 - i : 0);
             float t = (f.clock - order * f.stagger) / f.fade;
             t = Math.max(0f, Math.min(1f, t));
             float bandAlpha = t * t * (3f - 2f * t);
             if (!f.cascadeDown) bandAlpha = 1f - bandAlpha;
+            if (i == 0) {
+                bandAlpha = BOUNDARY_FLOOR + (1f - BOUNDARY_FLOOR) * bandAlpha;
+            }
             for (int q = 0; q < 4; q++) {
                 float y0 = bandTop + f.band * q / 4f;
                 float y1 = Math.min(f.height, bandTop + f.band * (q + 1) / 4f);
@@ -174,7 +192,11 @@ public final class ShowMore {
             boundary = Math.min(height, target);
         }
         boolean collapsing = !expanded && get(node, "y") != null;
-        if (height <= boundary && !collapsing) return NONE;
+        // An expand starts exactly at the boundary; open the frame there so the
+        // boundary line starts at its floor instead of popping in full for a frame.
+        if (!collapsing && (height < boundary || (height <= boundary && !expanded))) {
+            return NONE;
+        }
 
         Object drawScope = get(get(scope, "a"), "b");
         Method canvasGetter = drawScope.getClass().getMethod("E");
@@ -184,7 +206,6 @@ public final class ShowMore {
         f.canvas = canvas;
         f.width = canvas.getWidth();
         f.height = height;
-        f.top = boundary;
         float density = Resources.getSystem().getDisplayMetrics().density;
         f.edge = Math.max(0f, Math.min(EDGE_DP * density, height - boundary));
         float elapsed = SystemClock.uptimeMillis() - start;
@@ -197,15 +218,21 @@ public final class ShowMore {
         float snapped = collapsedLines >= 2f
                 ? boundary / Math.round(collapsedLines) : nominal;
         f.band = Math.abs(snapped - nominal) <= nominal * 0.15f ? snapped : nominal;
-        f.bands = Math.max(1, (int) Math.ceil(region / f.band));
+        // Start one band above the boundary: that band is the last collapsed line,
+        // the first line that changes, and it sequences with the lines below it.
+        f.top = Math.max(0f, boundary - f.band);
+        f.bands = Math.max(1, (int) Math.ceil((region + boundary - f.top) / f.band));
+        f.seq = Math.min(f.bands, SEQ_BANDS);
         f.cascadeDown = expanded;
         float stagger = expanded ? STAGGER_MS : COLLAPSE_STAGGER_MS;
         f.fade = expanded ? BAND_FADE_MS : COLLAPSE_FADE_MS;
         float cap = expanded ? CASCADE_CAP_MS : COLLAPSE_CAP_MS;
-        // Cap the whole cascade: on a long post the stagger shrinks instead of dragging.
-        f.stagger = f.bands > 1
-                ? Math.min(stagger, Math.max(0f, cap - f.fade) / (f.bands - 1)) : 0f;
-        float total = f.fade + f.stagger * (f.bands - 1);
+        // Cap the sequence window, not the post: bands past the window share its
+        // last slot, so the on-screen stagger stays full on a long post.
+        f.stagger = f.seq > 1
+                ? Math.min(stagger, Math.max(0f, cap - f.fade) / (f.seq - 1)) : 0f;
+        float total = f.fade + f.stagger * (f.seq - 1);
+        f.total = total;
         if (expanded) {
             // The cascade must also be finished when the height is, even if the spring
             // settles first: floor its clock by the height's own progress.
@@ -230,6 +257,12 @@ public final class ShowMore {
         if (collapsing) {
             float span = Math.max(1f, Math.min(SWAP_DP * density, startHeight - target));
             float t = 1f - Math.max(0f, Math.min(1f, (height - target) / span));
+            // The height spring's tail is slow, so a swap keyed to height alone left
+            // the boundary line solid and alone long after the cascade finished.
+            // Run the swap over the cascade's last fade instead, whichever is ahead:
+            // the line transforms as its own band fades, in sequence.
+            float byClock = (f.clock - (f.total - f.fade)) / f.fade;
+            t = Math.max(t, Math.max(0f, Math.min(1f, byClock)));
             f.swap = t * t * (3f - 2f * t);
             f.scope = scope;
             canvas.saveLayerAlpha(0, 0, f.width, height, Math.round((1f - f.swap) * 255f));
