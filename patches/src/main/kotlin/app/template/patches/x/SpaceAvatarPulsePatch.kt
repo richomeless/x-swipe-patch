@@ -61,6 +61,16 @@ private val PULSE_1254 = PulseAnchors(
     scaleMethod = "k",
 )
 
+// 12.54.4 repackaged the room composables again: o6 -> p6. The size,
+// composer and scale anchors are unchanged from 12.54.3.
+private val PULSE_12544 = PulseAnchors(
+    roomClass = "Lcom/google/android/gms/internal/mlkit_vision_common/p6;",
+    sizeClass = "Landroidx/compose/foundation/layout/s3;",
+    composerMethod = "K",
+    scaleClass = "Landroidx/compose/ui/draw/k;",
+    scaleMethod = "k",
+)
+
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference?.toString().orEmpty()
 
 @Suppress("unused")
@@ -90,7 +100,13 @@ val spaceAvatarPulsePatch = patch(
 
         val oldRoom = mutableClassDefBy(PULSE_1253.roomClass)
         val is1253 = oldRoom.methods.any { isCell(it.parameterTypes.map { type -> type.toString() }) }
-        val anchors = if (is1253) PULSE_1253 else PULSE_1254
+        val room1254 = mutableClassDefBy(PULSE_1254.roomClass)
+        val anchors = when {
+            is1253 -> PULSE_1253
+            room1254.methods.any { isCell(it.parameterTypes.map { type -> type.toString() }) } ->
+                PULSE_1254
+            else -> PULSE_12544
+        }
         val room = if (is1253) oldRoom else mutableClassDefBy(anchors.roomClass)
 
         val cell = room.methods.first { method ->
