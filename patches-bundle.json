@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T01:46:35",
-  "description": "## [1.17.0-dev.7](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.6...v1.17.0-dev.7) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Show less above Spaces bar ([9adcb2d](https://github.com/richomeless/x-swipe-patch/commit/9adcb2d2fc2ad3232b516302c308fdfe718594fa))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.7/patches-1.17.0-dev.7.mpp",
+  "created_at": "2027-01-01T02:12:03",
+  "description": "## [1.17.0-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.7...v1.17.0-dev.8) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Hide Show less above Spaces bar patch ([dc19902](https://github.com/richomeless/x-swipe-patch/commit/dc19902d1d539237b7c977d738eca7e028934cfb))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.8/patches-1.17.0-dev.8.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.7"
+  "version": "1.17.0-dev.8"
 }
