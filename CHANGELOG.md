@@ -1,3 +1,13 @@
+## [1.17.0-dev.14](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.13...v1.17.0-dev.14) (2027-01-01)
+
+### ✨ New Features
+
+* reveal expanded lines one after another ([03183bb](https://github.com/richomeless/x-swipe-patch/commit/03183bbd3553aebbac59d9068b5a9cc88df8f731))
+
+### 🐛 Bug Fixes
+
+* actually center the name in About this account ([06bacc7](https://github.com/richomeless/x-swipe-patch/commit/06bacc7ee054aa20aec089428cd39777e95ca69a))
+
 ## [1.17.0-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.12...v1.17.0-dev.13) (2027-01-01)
 
 ### ✨ New Features
