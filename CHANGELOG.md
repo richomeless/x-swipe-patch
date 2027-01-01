@@ -1,3 +1,9 @@
+## [1.17.0-dev.9](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.8...v1.17.0-dev.9) (2027-01-01)
+
+### ✨ New Features
+
+* Support X 12.54.4-prod.01 ([ab158ab](https://github.com/richomeless/x-swipe-patch/commit/ab158ab2c91ed5417ef1cf7eac87bdb163d39e02))
+
 ## [1.17.0-dev.8](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.7...v1.17.0-dev.8) (2027-01-01)
 
 ### 🐛 Bug Fixes
