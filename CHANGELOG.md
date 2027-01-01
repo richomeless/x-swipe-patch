@@ -1,3 +1,15 @@
+## [1.17.0-dev.13](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.12...v1.17.0-dev.13) (2027-01-01)
+
+### ✨ New Features
+
+* animate Restart X button through colours ([a46ef2a](https://github.com/richomeless/x-swipe-patch/commit/a46ef2a0b22721659d0181073d061a3c41512910))
+
+### 🐛 Bug Fixes
+
+* center the name in About this account ([bf53d6c](https://github.com/richomeless/x-swipe-patch/commit/bf53d6cf6d400c49333274d3c93c437060aa37a2))
+* lift the show-more edge shade with the expanding height so it does not pop at the end ([7664056](https://github.com/richomeless/x-swipe-patch/commit/7664056c6e3489af242e8c791a234ff55bfb031c))
+* Sub-options visibly indented with smaller switches ([2ca1cd6](https://github.com/richomeless/x-swipe-patch/commit/2ca1cd68910c4921fa34e828f37185b7474a88d8))
+
 ## [1.17.0-dev.12](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.11...v1.17.0-dev.12) (2027-01-01)
 
 ### 🐛 Bug Fixes
