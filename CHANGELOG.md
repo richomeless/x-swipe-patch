@@ -1,3 +1,9 @@
+## [1.17.0-dev.18](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.17...v1.17.0-dev.18) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* Return pill sits at the same height as Show less ([476d28e](https://github.com/richomeless/x-swipe-patch/commit/476d28efd50a15fd111dcd3187972f1324a80cd5))
+
 ## [1.17.0-dev.17](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.16...v1.17.0-dev.17) (2027-01-02)
 
 ### ✨ New Features
