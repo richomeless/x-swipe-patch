@@ -10,7 +10,7 @@ with confidence. ☄️**
 
 <a href="https://morphe.software/add-source?github=richomeless/x-swipe-patch">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
-</a>
+ </a>
 
 </div>
 
