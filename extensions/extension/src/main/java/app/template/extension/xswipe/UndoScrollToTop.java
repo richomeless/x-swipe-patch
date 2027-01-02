@@ -232,7 +232,7 @@ public final class UndoScrollToTop {
     // the same vertical RenderEffect goes on the activity content view for
     // the duration of the return flight only.
     //
-    // The flight itself is driven frame by frame with requestScrollToItem
+    // The flight itself is driven frame by frame with raw scroll deltas
     // on our own clock (animateScrollToItem needs a coroutine continuation
     // we cannot fabricate from the extension). Item heights are unknown, so
     // distance is estimated from the average visible item height and each
@@ -241,6 +241,7 @@ public final class UndoScrollToTop {
     // distance (450..1100ms), ease-out cubic so it decelerates and settles.
     private static int flightToken;
     private static volatile boolean flying;
+    private static long lastBlurAt;
 
     private static void restore() {
         Object state = savedState.get();
@@ -276,7 +277,7 @@ public final class UndoScrollToTop {
                 return;
             }
             final float density = activity.getResources().getDisplayMetrics().density;
-            final float avgItem = Math.max(1f, (float) content.getHeight() / size[1]);
+            final float avgItem = Math.max(1f, (float) content.getHeight() / Math.max(1, size[1] - 1));
             final float startPx = pos[0] * avgItem + pos[1];
             final float distancePx = targetIndex * avgItem + offset - startPx;
             if (Math.abs(distancePx) < avgItem * 0.5f) {
@@ -285,6 +286,29 @@ public final class UndoScrollToTop {
                 if (onLand != null) onLand.run();
                 return;
             }
+            // Raw delta scrolling (LazyListState.b(F)F = dispatchRawDelta,
+            // delegating to the scrollable state; same letter in 12.53 o0
+            // and 12.54 q0, verified in dex) moves the real layout each
+            // frame instead of snapping to an estimated index+offset,
+            // which cut visibly whenever item heights varied. Sign is
+            // self-calibrated with a 2px probe so a convention flip in a
+            // future Compose version cannot send the flight backwards.
+            final Method rawDelta = state.getClass().getMethod("b", float.class);
+            final float[] deltaSign = {1f};
+            try {
+                int[] before = readPosition(state);
+                rawDelta.invoke(state, Math.signum(distancePx) * 2f);
+                int[] after = readPosition(state);
+                if (before != null && after != null) {
+                    int moved = after[0] != before[0]
+                            ? Integer.compare(after[0], before[0])
+                            : Integer.compare(after[1], before[1]);
+                    if (moved != 0 && moved != (int) Math.signum(distancePx)) {
+                        deltaSign[0] = -1f;
+                        rawDelta.invoke(state, Math.signum(distancePx) * 4f);
+                    }
+                }
+            } catch (Throwable ignored) { }
             final long durationMs = Math.max(450,
                     Math.min(1100, (long) (Math.abs(distancePx) / density * 0.55f)));
             final int token = ++flightToken;
@@ -292,10 +316,11 @@ public final class UndoScrollToTop {
             final long start = SystemClock.elapsedRealtime();
             final float[] velocity = {0f};
             final float[] lastPx = {startPx};
+            final float[] prevPx = {startPx};
             final long[] lastAt = {start};
             final float[] lastRadius = {-1f};
-            Runnable step = new Runnable() {
-                @Override public void run() {
+            Choreographer.FrameCallback step = new Choreographer.FrameCallback() {
+                @Override public void doFrame(long frameTimeNanos) {
                     if (token != flightToken) { flying = false; clearBlur(content); return; }
                     try {
                         long now = SystemClock.elapsedRealtime();
@@ -317,10 +342,12 @@ public final class UndoScrollToTop {
                             if (onLand != null) onLand.run();
                             return;
                         }
-                        int idx = Math.max(0, (int) (px / avgItem));
-                        int off = (int) (px - idx * avgItem);
-                        request.invoke(state, idx, off);
-                        main.postDelayed(this, 16);
+                        float delta = px - prevPx[0];
+                        prevPx[0] = px;
+                        if (delta != 0f) {
+                            rawDelta.invoke(state, delta * deltaSign[0]);
+                        }
+                        Choreographer.getInstance().postFrameCallback(this);
                     } catch (Throwable ignored) {
                         flying = false;
                         clearBlur(content);
@@ -331,8 +358,9 @@ public final class UndoScrollToTop {
                     }
                 }
             };
-            main.post(step);
+            Choreographer.getInstance().postFrameCallback(step);
         } catch (Throwable ignored) {
+            flying = false;
         }
     }
 
@@ -342,13 +370,16 @@ public final class UndoScrollToTop {
         float strength = 0.5f;
         float threshold = 260f * density;
         float shutter = 1f / 200f + (1f / 45f - 1f / 200f) * strength;
-        float maxRadius = 6f * density; // capped below AndroidHarness 8dp for frame rate
+        float maxRadius = 5f * density; // capped below AndroidHarness 8dp for frame rate
         float radius = Math.max(0f, Math.min(maxRadius,
                 (velocityPxPerSec - threshold) * shutter * 0.5f));
-        // Coarse 2px steps: RenderEffect rebuilds only on material change,
-        // which is what was costing frames at 0.5px quantisation.
-        radius = (float) Math.floor(radius / 2f) * 2f;
-        if (Math.abs(radius - lastRadius[0]) < 2f) return;
+        // Coarse 3px steps and at most one rebuild per 50ms:
+        // RenderEffect rebuilds were costing frames.
+        radius = (float) Math.floor(radius / 3f) * 3f;
+        long nowMs = SystemClock.elapsedRealtime();
+        if (Math.abs(radius - lastRadius[0]) < 3f) return;
+        if (lastRadius[0] >= 0f && nowMs - lastBlurAt < 50) return;
+        lastBlurAt = nowMs;
         lastRadius[0] = radius;
         content.setRenderEffect(radius <= 0f ? null
                 : RenderEffect.createBlurEffect(0f, radius, Shader.TileMode.CLAMP));
