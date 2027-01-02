@@ -694,6 +694,8 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_haptic_summary" to "Vibrate while swiping",
     "swipepatches_profile_swipe_title" to "Disable swipe to profile",
     "swipepatches_profile_swipe_summary" to "Swipe left in the video player does not open the profile",
+    "swipepatches_video_advance_title" to "Disable video advance",
+    "swipepatches_video_advance_summary" to "Swipe up or down does not move to the next or previous video",
     "swipepatches_ambient_title" to "Ambient mode",
     "swipepatches_ambient_summary" to "Soft glow around the video, using its own colours",
     "swipepatches_ambient_reach_title" to "Ambient reach",
