@@ -59,12 +59,19 @@ val hostRowPatch = patch(
         // Classes holding the two chunked() calls that split participants
         // into rows: both in room/b on 12.53; o6 (sheet grid) and e6 (room)
         // on 12.54.3. No other chunked() exists in any of these classes.
-        val gridClasses = if (is1253) {
-            listOf(oldRoom)
-        } else {
-            listOf(
-                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/o6;"),
+        val room1254 = mutableClassDefBy(
+            "Lcom/google/android/gms/internal/mlkit_vision_common/o6;"
+        )
+        // 12.54.4: o6/e6 -> p6/f6, same shapes and chunked() calls.
+        val gridClasses = when {
+            is1253 -> listOf(oldRoom)
+            room1254.methods.any { it.isHostRowSpacesRow() } -> listOf(
+                room1254,
                 mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/e6;"),
+            )
+            else -> listOf(
+                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/p6;"),
+                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/f6;"),
             )
         }
 

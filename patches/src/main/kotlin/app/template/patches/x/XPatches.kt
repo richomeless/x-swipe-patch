@@ -34,6 +34,24 @@ private const val AUDIO_DUCK_CLASS = "Lapp/template/extension/xswipe/AudioDuck;"
 private const val DUCK_SPACES_CLASS = "Lapp/template/extension/xswipe/DuckSpaces;"
 private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 private const val SETTINGS_CLASS = "Lapp/template/extension/xswipe/SwipeSettings;"
+
+/**
+ * Marks a patch as present in this build: rewrites its SwipeSettings marker
+ * (false as shipped) to return true, so Patch settings only registers that
+ * patch's Extras rows when the patch was selected in Morphe. Same mechanism
+ * as writeExtrasVersion(). Call from the patch's finalize block. No receiver:
+ * generic patch blocks run on PatchContext, bytecodePatch blocks on
+ * BytecodePatchContext, and mutableClassDefBy is a global function.
+ */
+internal fun markSettingsPresent(marker: String) {
+    mutableClassDefBy(SETTINGS_CLASS).methods.first { it.name == marker }.addInstructions(
+        0,
+        """
+            const/4 v0, 0x1
+            return v0
+        """
+    )
+}
 private const val PIKO_SETTINGS_REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsRegistry;"
 
 // Named "Twitter", not "X": Piko declares the same package as "Twitter", and Morphe Manager
@@ -47,6 +65,7 @@ internal val COMPATIBILITY_X = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x000000,
     targets = listOf(
+        AppTarget(version = "12.54.4-prod.01"),
         AppTarget(version = "12.54.3-prod.01"),
         AppTarget(version = "12.53.0-prod.01")
     )
@@ -91,7 +110,6 @@ private object ApplicationOnCreateFingerprint : Fingerprint(
 internal val xExtensionPatch = bytecodePatch {
     extendWith("extensions/extension.mpe")
 }
-
 
 /**
  * Compose VerticalPager implementation (merged into a repackaged holder whose name moves
@@ -226,6 +244,10 @@ val ambientModePatch = patch(
             0,
             "invoke-static/range {p0 .. p0}, $AMBIENT_CLASS;->install(Landroid/app/Application;)V"
         )
+    }
+
+    finalize {
+        markSettingsPresent("ambientPresent")
     }
 }
 
@@ -368,6 +390,8 @@ val unlockAppIconsPatch = patch(
     category("Interface")
     compatibleWith(COMPATIBILITY_X)
 
+    dependsOn(xExtensionPatch)
+
     execute {
         // The monitor that resets the icon for non-subscribers: return Unit at once.
         AppIconMonitorFingerprint.method.addInstructions(
@@ -394,6 +418,10 @@ val unlockAppIconsPatch = patch(
             }
         }
         check(silenced > 0) { "Unlock app icons: analytics call not found in this X version" }
+    }
+
+    finalize {
+        markSettingsPresent("appIconPresent")
     }
 }
 
@@ -491,19 +519,27 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_category_title" to "Extras",
     "swipepatches_group_timeline_title" to "Timeline",
     "swipepatches_group_timeline_summary" to "How the post time looks",
+    "swipepatches_exact_time_title" to "Exact post time",
+    "swipepatches_exact_time_summary" to "Full time on posts and videos",
     "swipepatches_pin_time_title" to "Time at the right edge",
-    "swipepatches_pin_time_summary" to "Keep the post time at the top right of the post",
+    "swipepatches_pin_time_summary" to "Pin the time to the top right",
     "swipepatches_second_unit_title" to "Minutes and hours",
-    "swipepatches_second_unit_summary" to "Show 13h 32m and 1d 23h instead of 13h and 1d",
-    "swipepatches_category_summary" to "Timeline, ambient mode, app icon, login token",
+    "swipepatches_second_unit_summary" to "13h 32m instead of 13h",
+    "swipepatches_show_more_title" to "Smooth show more",
+    "swipepatches_show_more_summary" to "Animation when expanding and collapsing posts",
+    "swipepatches_undo_scroll_title" to "Undo scroll to top",
+    "swipepatches_undo_scroll_summary" to "Return pill after scrolling back to the top",
+    "swipepatches_category_summary" to "Timeline, video viewer, app icon, login token",
     "swipepatches_group_video_title" to "Video viewer",
-    "swipepatches_group_video_summary" to "Ambient glow around the video",
+    "swipepatches_group_video_summary" to "Video player options",
     "swipepatches_group_audio_title" to "Audio",
     "swipepatches_group_audio_summary" to "How X video sound behaves with other apps",
     "swipepatches_swipe_title" to "Swipe to fullscreen",
     "swipepatches_swipe_summary" to "Swipe up on a video for fullscreen landscape, swipe down to go back",
     "swipepatches_haptic_title" to "Haptic feedback",
     "swipepatches_haptic_summary" to "Vibrate while swiping",
+    "swipepatches_profile_swipe_title" to "Disable swipe to profile",
+    "swipepatches_profile_swipe_summary" to "Swipe left in the video player does not open the profile",
     "swipepatches_ambient_title" to "Ambient mode",
     "swipepatches_ambient_summary" to "Soft glow around the video, using its own colours",
     "swipepatches_ambient_reach_title" to "Ambient reach",
@@ -989,6 +1025,10 @@ val loginTokenPatch = patch(
             "invoke-static/range {p0 .. p0}, Lapp/template/extension/xswipe/LoginTokenHooks;->install(Landroid/app/Application;)V"
         )
     }
+
+    finalize {
+        markSettingsPresent("loginTokenPresent")
+    }
 }
 
 /**
@@ -1026,9 +1066,17 @@ val smoothSpacesPatch = patch(
     execute {
         val oldRoom = mutableClassDefBy("Lcom/x/spaces/ui/room/b;")
         val is1253 = oldRoom.methods.any { it.isSmoothSpacesRowMethod() }
-        val room = if (is1253) oldRoom else mutableClassDefBy(
+        // 12.54.4 repackaged the room composables again: o6 -> p6, same shape.
+        val room1254 = mutableClassDefBy(
             "Lcom/google/android/gms/internal/mlkit_vision_common/o6;"
         )
+        val room = when {
+            is1253 -> oldRoom
+            room1254.methods.any { it.isSmoothSpacesRowMethod() } -> room1254
+            else -> mutableClassDefBy(
+                "Lcom/google/android/gms/internal/mlkit_vision_common/p6;"
+            )
+        }
         val method = room.methods.first { it.isSmoothSpacesRowMethod() }
         val instructions = method.implementation!!.instructions.toList()
         // The call that draws one cell: its first parameter is the participant, its seventh
@@ -1072,12 +1120,19 @@ val speakerOrderPatch = patch(
         // 12.53: both calls in room/b. 12.54.3: o6 (sheet grid) and e6 (room).
         val oldRoom = mutableClassDefBy("Lcom/x/spaces/ui/room/b;")
         val is1253 = oldRoom.methods.any { it.isSmoothSpacesRowMethod() }
-        val gridClasses = if (is1253) {
-            listOf(oldRoom)
-        } else {
-            listOf(
-                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/o6;"),
+        val room1254 = mutableClassDefBy(
+            "Lcom/google/android/gms/internal/mlkit_vision_common/o6;"
+        )
+        // 12.54.4: o6/e6 -> p6/f6, same shapes and chunked() calls.
+        val gridClasses = when {
+            is1253 -> listOf(oldRoom)
+            room1254.methods.any { it.isSmoothSpacesRowMethod() } -> listOf(
+                room1254,
                 mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/e6;"),
+            )
+            else -> listOf(
+                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/p6;"),
+                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/f6;"),
             )
         }
         for (gridClass in gridClasses) for (method in gridClass.methods) {
