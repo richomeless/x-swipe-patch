@@ -37,6 +37,8 @@ public final class SwipeSettings {
     /** On = swipe left in the video player does not open the author's profile. */
     public static final String PROFILE_SWIPE_OFF = "swipepatches.profile_swipe_off";
     public static final String PIN_TIME = "swipepatches.pin_time";
+    /** On = Return pill after a scroll back to the top. */
+    public static final String UNDO_SCROLL = "swipepatches.undo_scroll";
     public static final String SECOND_UNIT = "swipepatches.second_unit";
 
     static final String CATEGORY = "swipepatches";
@@ -151,6 +153,7 @@ public final class SwipeSettings {
     public static boolean exactTimePresent() { return false; }
     public static boolean showMorePresent() { return false; }
     public static boolean profileSwipePresent() { return false; }
+    public static boolean undoScrollPresent() { return false; }
     public static boolean appIconPresent() { return false; }
     public static boolean loginTokenPresent() { return false; }
 
@@ -172,7 +175,7 @@ public final class SwipeSettings {
             // toggle(reg, GROUP_VIDEO, SWIPE, "swipepatches_swipe_title", "swipepatches_swipe_summary", 100, true);
             // toggle(reg, GROUP_VIDEO, HAPTIC, "swipepatches_haptic_title", "swipepatches_haptic_summary", 200, true);
             // toggle(reg, GROUP_VIDEO, ROTATION, "swipepatches_rotation_title", "swipepatches_rotation_summary", 400, true);
-            if (exactTimePresent() || showMorePresent()) {
+            if (exactTimePresent() || showMorePresent() || undoScrollPresent()) {
                 group(reg, GROUP_TIMELINE, "swipepatches_group_timeline_title", "swipepatches_group_timeline_summary",
                         "xs_ic_clock", 50);
                 if (exactTimePresent()) {
@@ -185,6 +188,10 @@ public final class SwipeSettings {
                 if (showMorePresent()) {
                     toggle(reg, GROUP_TIMELINE, SHOW_MORE, "swipepatches_show_more_title",
                             "swipepatches_show_more_summary", 300);
+                }
+                if (undoScrollPresent()) {
+                    toggle(reg, GROUP_TIMELINE, UNDO_SCROLL, "swipepatches_undo_scroll_title",
+                            "swipepatches_undo_scroll_summary", 350);
                 }
             }
 
@@ -305,6 +312,7 @@ public final class SwipeSettings {
 
     private static final String[] STRINGS = {
             "swipepatches_show_more_title", "swipepatches_show_more_summary",
+            "swipepatches_undo_scroll_title", "swipepatches_undo_scroll_summary",
             "swipepatches_exact_time_title", "swipepatches_exact_time_summary",
             "swipepatches_profile_swipe_title", "swipepatches_profile_swipe_summary",
             "swipepatches_group_timeline_title", "swipepatches_group_timeline_summary",
