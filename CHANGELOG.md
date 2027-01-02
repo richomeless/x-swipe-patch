@@ -1,8 +1,25 @@
-## [1.17.0-dev.25](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.24...v1.17.0-dev.25) (2027-01-02)
+## [1.18.0] (2027-01-02)
+
+### ✨ New Features
+
+* Smooth show more: posts expand and collapse with animation, lines reveal one after another, last collapsed line stays clear (v1.17.0-dev.2 to v1.17.0-dev.16)
+* Support X 12.54.4-prod.01 (v1.17.0-dev.9)
+* Disable swipe to profile in video player (v1.17.0-dev.10)
+* Master switch for timeline time options, with smaller indented sub-options (v1.17.0-dev.10)
+* Ambient options as sub-options under Ambient mode (v1.17.0-dev.10)
+* Divider lines between patch groups in Extras settings (v1.17.0-dev.10 to v1.17.0-dev.11)
+* Restart X button at top right of Extras settings, animated through colours (v1.17.0-dev.10 to v1.17.0-dev.13)
+* Undo scroll to top: Return pill above the bottom bar takes you back to where you were, at the same height as Show less (v1.17.0-dev.17 to v1.17.0-dev.18)
+* Return and Home glide with motion blur, longer glide, stronger blur, rise-and-click haptic (v1.17.0-dev.19 to v1.17.0-dev.24)
 
 ### 🐛 Bug Fixes
 
-* Remove hidden About this account name centering ([60ead54](https://github.com/richomeless/x-swipe-patch/commit/60ead54a2163b547ab9cd139c5cbc289c83056af))
+* Exact post time no longer recompiles patterns for every post (v1.17.0-dev.1)
+* Show less pill sits above the Spaces bar, hidden when it would overlap (v1.17.0-dev.7 to v1.17.0-dev.8)
+* Extras settings only show for patches selected in Morphe (v1.17.0-dev.12)
+* Sub-options visibly indented with smaller switches (v1.17.0-dev.11 to v1.17.0-dev.13)
+* Show-more edge shade lifts with the expanding height, no pop at the end (v1.17.0-dev.13)
+* Return and Home glide lands exactly, no cuts (v1.17.0-dev.20 to v1.17.0-dev.22)
 
 ## [1.17.0-dev.24](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.23...v1.17.0-dev.24) (2027-01-02)
 
