@@ -1,3 +1,9 @@
+## [1.17.0-dev.25](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.24...v1.17.0-dev.25) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* Remove hidden About this account name centering ([60ead54](https://github.com/richomeless/x-swipe-patch/commit/60ead54a2163b547ab9cd139c5cbc289c83056af))
+
 ## [1.17.0-dev.24](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.23...v1.17.0-dev.24) (2027-01-02)
 
 ### ✨ New Features
