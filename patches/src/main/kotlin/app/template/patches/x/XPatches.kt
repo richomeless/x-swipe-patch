@@ -683,6 +683,8 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_second_unit_summary" to "13h 32m instead of 13h",
     "swipepatches_show_more_title" to "Smooth show more",
     "swipepatches_show_more_summary" to "Animation when expanding and collapsing posts",
+    "swipepatches_undo_scroll_title" to "Undo scroll to top",
+    "swipepatches_undo_scroll_summary" to "Return pill after scrolling back to the top",
     "swipepatches_category_summary" to "Timeline, video viewer, app icon, login token",
     "swipepatches_group_video_title" to "Video viewer",
     "swipepatches_group_video_summary" to "Video player options",
