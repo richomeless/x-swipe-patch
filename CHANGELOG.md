@@ -1,3 +1,13 @@
+## [1.17.0-dev.20](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.19...v1.17.0-dev.20) (2027-01-02)
+
+### ✨ New Features
+
+* Home tap flies to top with motion blur ([c85f2fe](https://github.com/richomeless/x-swipe-patch/commit/c85f2fe88cc90c65e530a9110f4903f083d352a7))
+
+### 🐛 Bug Fixes
+
+* Smoother return flight frame rate ([adae23c](https://github.com/richomeless/x-swipe-patch/commit/adae23c1e4b5c69ec6cf15477c085298bd817ed7))
+
 ## [1.17.0-dev.19](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.18...v1.17.0-dev.19) (2027-01-02)
 
 ### ✨ New Features
