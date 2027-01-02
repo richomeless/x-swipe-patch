@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -100,10 +101,20 @@ public final class UndoScrollToTop {
             savedState = new WeakReference<>(state);
             savedIndex = pos[0];
             savedOffset = pos[1];
-            // Drive the upward flight ourselves with the same motion blur;
-            // per-frame requestScrollToItem positions override X's own
-            // scroll-to-top animation running underneath. Pill after landing.
-            main.post(() -> fly(state, 0, 0, UndoScrollToTop::showPill));
+            // X's Home tap is an instant scrollToItem(0,0) (urt/ui/p2 ->
+            // s.I wrapper -> LazyListState.k, verified in 12.54.4 dex): it
+            // snaps to the top in the same main-thread task, right after
+            // this entry hook returns. Claim the flight synchronously so
+            // X's internal calls cannot re-enter, capture the position
+            // here (re-reading it later sees index 0 and no flight ever
+            // starts -- the dev.20 bug), and start on the next frame's
+            // animation phase, before traversal draws the snapped top.
+            flying = true;
+            dismiss();
+            final int fromIndex = pos[0], fromOffset = pos[1];
+            main.post(() -> Choreographer.getInstance().postFrameCallback(
+                    frameTime -> fly(state, fromIndex, fromOffset, 0, 0,
+                            UndoScrollToTop::showPill)));
         } catch (Throwable ignored) {
         }
     }
@@ -235,24 +246,32 @@ public final class UndoScrollToTop {
         Object state = savedState.get();
         int index = savedIndex, offset = savedOffset;
         dismiss();
-        if (state != null) fly(state, index, offset, null);
+        if (state != null) {
+            int[] pos = readPosition(state);
+            fly(state, pos == null ? 0 : pos[0], pos == null ? 0 : pos[1],
+                    index, offset, null);
+        }
     }
 
     /** Frame flight to target index+offset, either direction, with blur. */
-    private static void fly(final Object state, int index, final int offset,
-                            final Runnable onLand) {
+    private static void fly(final Object state, int fromIndex, int fromOffset,
+                            int index, final int offset, final Runnable onLand) {
         try {
             Activity activity = resumed.get();
-            if (state == null) { if (onLand != null) onLand.run(); return; }
+            if (state == null) { flying = false; if (onLand != null) onLand.run(); return; }
             int[] size = readSize(state);
             if (size != null && size[0] > 0) index = Math.min(index, size[0] - 1);
             final int targetIndex = index;
             final Method request = state.getClass().getMethod("j", int.class, int.class);
-            int[] pos = readPosition(state);
+            int[] pos = new int[]{fromIndex, fromOffset};
+            // Undo X's instant snap before the first flight frame draws.
+            try { request.invoke(state, fromIndex, fromOffset); }
+            catch (Throwable ignored) { }
             View content = activity == null ? null
                     : activity.findViewById(android.R.id.content);
             if (pos == null || content == null || size == null || size[1] == 0) {
                 request.invoke(state, targetIndex, offset);
+                flying = false;
                 if (onLand != null) onLand.run();
                 return;
             }
@@ -262,6 +281,7 @@ public final class UndoScrollToTop {
             final float distancePx = targetIndex * avgItem + offset - startPx;
             if (Math.abs(distancePx) < avgItem * 0.5f) {
                 request.invoke(state, targetIndex, offset);
+                flying = false;
                 if (onLand != null) onLand.run();
                 return;
             }
