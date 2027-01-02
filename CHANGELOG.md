@@ -1,3 +1,9 @@
+## [1.17.0-dev.19](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.18...v1.17.0-dev.19) (2027-01-02)
+
+### ✨ New Features
+
+* Return flies back with motion blur ([d9359ec](https://github.com/richomeless/x-swipe-patch/commit/d9359ecfa31ae87b6a76b37f80f28111fa5a2417))
+
 ## [1.17.0-dev.18](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.17...v1.17.0-dev.18) (2027-01-02)
 
 ### 🐛 Bug Fixes
