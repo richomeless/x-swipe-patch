@@ -1,3 +1,9 @@
+## [1.17.0-dev.22](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.21...v1.17.0-dev.22) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Return and Home glide lands exactly, no blur ([e550b6f](https://github.com/richomeless/x-swipe-patch/commit/e550b6f9b2a6a17bdb6ded17d51a8023ab27283f))
+
 ## [1.17.0-dev.21](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.20...v1.17.0-dev.21) (2027-01-02)
 
 ### 🐛 Bug Fixes
