@@ -1,3 +1,9 @@
+## [1.17.0-dev.24](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.23...v1.17.0-dev.24) (2027-01-02)
+
+### ✨ New Features
+
+* **Twitter:** longer glide, stronger blur, rise-and-click haptic ([d02b0c9](https://github.com/richomeless/x-swipe-patch/commit/d02b0c94b58348ab5d185321594dd3de95ce5630))
+
 ## [1.17.0-dev.23](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.22...v1.17.0-dev.23) (2027-01-02)
 
 ### ✨ New Features
