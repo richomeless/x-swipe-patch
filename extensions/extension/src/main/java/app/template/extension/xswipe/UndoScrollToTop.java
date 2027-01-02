@@ -2,6 +2,7 @@ package app.template.extension.xswipe;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
@@ -12,6 +13,9 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.os.VibrationAttributes;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.View;
@@ -236,6 +240,7 @@ public final class UndoScrollToTop {
             private View content;
             private RenderEffect[] blurs; // none, light, medium, strong
             private int level;
+            private boolean ticked;
 
             private void blur(int next) {
                 if (blurs == null || next == level) return;
@@ -259,23 +264,29 @@ public final class UndoScrollToTop {
                         float back = (down ? -1.5f : 1.5f) * screen;
                         total = -(Float) rawDelta.invoke(state, back);
                         start = now;
+                        haptic(activity, false);
                         content = activity == null ? null
                                 : activity.findViewById(android.R.id.content);
                         if (content != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             float d = content.getResources().getDisplayMetrics().density;
                             blurs = new RenderEffect[]{null,
-                                    verticalBlur(1.5f * d), verticalBlur(3f * d),
-                                    verticalBlur(5f * d)};
+                                    verticalBlur(3f * d), verticalBlur(5.5f * d),
+                                    verticalBlur(8f * d)};
                         }
                     } else {
-                        float t = Math.min(1f, (now - start) / 420_000_000f);
+                        float t = Math.min(1f, (now - start) / 650_000_000f);
                         float rest = 1f - t;
                         float target = total * (1f - rest * rest * rest);
                         rawDelta.invoke(state, target - done);
                         done = target;
+                        // By t=0.85 the ease-out has visually settled.
+                        if (!ticked && t >= 0.85f) {
+                            ticked = true;
+                            haptic(resumed.get(), true);
+                        }
                         // Speed of the cubic ease-out is proportional to rest^2.
                         float speed = rest * rest;
-                        blur(speed > 0.5f ? 3 : speed > 0.2f ? 2 : speed > 0.04f ? 1 : 0);
+                        blur(speed > 0.35f ? 3 : speed > 0.12f ? 2 : speed > 0.025f ? 1 : 0);
                         if (t >= 1f) {
                             flying = false;
                             if (onLand != null) onLand.run();
@@ -294,6 +305,35 @@ public final class UndoScrollToTop {
                 }
             }
         });
+    }
+
+    /** Soft rise as the glide starts, a click as it settles. */
+    private static void haptic(Context context, boolean landing) {
+        if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
+        try {
+            Vibrator vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+            if (vibrator == null || !vibrator.hasVibrator()) return;
+            int primitive = landing ? VibrationEffect.Composition.PRIMITIVE_CLICK
+                    : VibrationEffect.Composition.PRIMITIVE_QUICK_RISE;
+            VibrationEffect effect;
+            if (vibrator.areAllPrimitivesSupported(primitive)) {
+                effect = VibrationEffect.startComposition()
+                        .addPrimitive(primitive, landing ? 1f : 0.5f).compose();
+            } else if (landing) {
+                effect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK);
+            } else {
+                effect = VibrationEffect.createWaveform(
+                        new long[]{35, 35, 35, 35}, new int[]{20, 45, 75, 110}, -1);
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                // Touch usage, so the system's touch-vibration setting applies.
+                vibrator.vibrate(effect, VibrationAttributes.createForUsage(
+                        VibrationAttributes.USAGE_TOUCH));
+            } else {
+                vibrator.vibrate(effect);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     /** Only called on Android 12+. */
