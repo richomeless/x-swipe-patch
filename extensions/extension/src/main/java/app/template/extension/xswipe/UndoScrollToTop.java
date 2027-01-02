@@ -3,11 +3,8 @@ package app.template.extension.xswipe;
 import android.app.Activity;
 import android.app.Application;
 import android.graphics.Color;
-import android.graphics.RenderEffect;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -28,8 +25,7 @@ import java.util.List;
  * Undo scroll to top: when a large visible list is programmatically scrolled
  * to item 0 from deeper than item 3 (the Home-tab tap), remember where it was
  * and offer a floating "↓ Return" pill, styled like X's own Show less pill,
- * that flies back to the saved index and pixel offset with a
- * velocity-based vertical motion blur (see animated return below).
+ * that glides back to the saved index and pixel offset.
  *
  * The patch hooks the entry of LazyListState's three scroll-to-item entry
  * points (animate / instant / request; f, k and j in both 12.53 lazy/o0 and
@@ -40,9 +36,7 @@ import java.util.List;
  * n = visible items), field j is the scrollable state (a() =
  * isScrollInProgress). Same field letters SmoothScroll already relies on.
  *
- * Restore uses the synchronous requestScrollToItem(index, offset) (j(II)V),
- * so no coroutine is needed and the jump is exact. Our own restore passes
- * through the same hook with a non-zero target, so it cannot re-trigger.
+ * The glide snaps with l() (not hooked), so it cannot re-trigger.
  *
  * Known limit: the hook cannot prove the list is the Home timeline, only
  * that it is large, on screen and was jumped to the top from below item 3.
@@ -101,20 +95,11 @@ public final class UndoScrollToTop {
             savedState = new WeakReference<>(state);
             savedIndex = pos[0];
             savedOffset = pos[1];
-            // X's Home tap is an instant scrollToItem(0,0) (urt/ui/p2 ->
-            // s.I wrapper -> LazyListState.k, verified in 12.54.4 dex): it
-            // snaps to the top in the same main-thread task, right after
-            // this entry hook returns. Claim the flight synchronously so
-            // X's internal calls cannot re-enter, capture the position
-            // here (re-reading it later sees index 0 and no flight ever
-            // starts -- the dev.20 bug), and start on the next frame's
-            // animation phase, before traversal draws the snapped top.
+            // X's Home tap is an instant scrollToItem(0,0) right after this
+            // hook returns; the glide starts on the next frame.
             flying = true;
             dismiss();
-            final int fromIndex = pos[0], fromOffset = pos[1];
-            main.post(() -> Choreographer.getInstance().postFrameCallback(
-                    frameTime -> fly(state, fromIndex, fromOffset, 0, 0,
-                            UndoScrollToTop::showPill)));
+            main.post(() -> fly(state, 0, 0, false, UndoScrollToTop::showPill));
         } catch (Throwable ignored) {
         }
     }
@@ -222,173 +207,69 @@ public final class UndoScrollToTop {
 
     // ------------------------------------------------------- animated return
     //
-    // Motion blur modelled on AndroidHarness by Sanuu7 (MIT licence,
-    // github.com/Sanuu7/AndroidHarness, ui/theme/MotionBlur.kt): a camera
-    // shutter. Radius from real content velocity: nothing below 260dp/s,
-    // shutter 1/200s..1/45s by strength (0.5 here -> ~1/62s), radius capped
-    // at (2 + 12*strength)dp = 8dp, velocity smoothed with a fast attack
-    // (tau 22ms) and slower release (tau 85ms), radius quantised to 0.5px.
-    // Their blur is a Compose graphicsLayer RenderEffect on the list; here
-    // the same vertical RenderEffect goes on the activity content view for
-    // the duration of the return flight only.
-    //
-    // The flight itself is driven frame by frame with raw scroll deltas
-    // on our own clock (animateScrollToItem needs a coroutine continuation
-    // we cannot fabricate from the extension). Item heights are unknown, so
-    // distance is estimated from the average visible item height and each
-    // frame's pixel position is converted back to index+offset; the final
-    // frame lands on the exact saved index and offset. Duration grows with
-    // distance (450..1100ms), ease-out cubic so it decelerates and settles.
+    // No distance estimate: snap to the exact destination, step back about
+    // one and a half screens with a raw delta in the same frame (so it is
+    // never drawn), then glide forward by exactly the consumed pixels.
     private static int flightToken;
     private static volatile boolean flying;
-    private static long lastBlurAt;
 
     private static void restore() {
         Object state = savedState.get();
         int index = savedIndex, offset = savedOffset;
         dismiss();
-        if (state != null) {
-            int[] pos = readPosition(state);
-            fly(state, pos == null ? 0 : pos[0], pos == null ? 0 : pos[1],
-                    index, offset, null);
-        }
+        if (state != null) fly(state, index, offset, true, null);
     }
 
-    /** Frame flight to target index+offset, either direction, with blur. */
-    private static void fly(final Object state, int fromIndex, int fromOffset,
-                            int index, final int offset, final Runnable onLand) {
-        try {
-            Activity activity = resumed.get();
-            if (state == null) { flying = false; if (onLand != null) onLand.run(); return; }
-            int[] size = readSize(state);
-            if (size != null && size[0] > 0) index = Math.min(index, size[0] - 1);
-            final int targetIndex = index;
-            final Method request = state.getClass().getMethod("j", int.class, int.class);
-            int[] pos = new int[]{fromIndex, fromOffset};
-            // Undo X's instant snap before the first flight frame draws.
-            try { request.invoke(state, fromIndex, fromOffset); }
-            catch (Throwable ignored) { }
-            View content = activity == null ? null
-                    : activity.findViewById(android.R.id.content);
-            if (pos == null || content == null || size == null || size[1] == 0) {
-                request.invoke(state, targetIndex, offset);
-                flying = false;
-                if (onLand != null) onLand.run();
-                return;
-            }
-            final float density = activity.getResources().getDisplayMetrics().density;
-            final float avgItem = Math.max(1f, (float) content.getHeight() / Math.max(1, size[1] - 1));
-            final float startPx = pos[0] * avgItem + pos[1];
-            final float distancePx = targetIndex * avgItem + offset - startPx;
-            if (Math.abs(distancePx) < avgItem * 0.5f) {
-                request.invoke(state, targetIndex, offset);
-                flying = false;
-                if (onLand != null) onLand.run();
-                return;
-            }
-            // Raw delta scrolling (LazyListState.b(F)F = dispatchRawDelta,
-            // delegating to the scrollable state; same letter in 12.53 o0
-            // and 12.54 q0, verified in dex) moves the real layout each
-            // frame instead of snapping to an estimated index+offset,
-            // which cut visibly whenever item heights varied. Sign is
-            // self-calibrated with a 2px probe so a convention flip in a
-            // future Compose version cannot send the flight backwards.
-            final Method rawDelta = state.getClass().getMethod("b", float.class);
-            final float[] deltaSign = {1f};
-            try {
-                int[] before = readPosition(state);
-                rawDelta.invoke(state, Math.signum(distancePx) * 2f);
-                int[] after = readPosition(state);
-                if (before != null && after != null) {
-                    int moved = after[0] != before[0]
-                            ? Integer.compare(after[0], before[0])
-                            : Integer.compare(after[1], before[1]);
-                    if (moved != 0 && moved != (int) Math.signum(distancePx)) {
-                        deltaSign[0] = -1f;
-                        rawDelta.invoke(state, Math.signum(distancePx) * 4f);
-                    }
-                }
-            } catch (Throwable ignored) { }
-            final long durationMs = Math.max(450,
-                    Math.min(1100, (long) (Math.abs(distancePx) / density * 0.55f)));
-            final int token = ++flightToken;
-            flying = true;
-            final long start = SystemClock.elapsedRealtime();
-            final float[] velocity = {0f};
-            final float[] lastPx = {startPx};
-            final float[] prevPx = {startPx};
-            final long[] lastAt = {start};
-            final float[] lastRadius = {-1f};
-            Choreographer.FrameCallback step = new Choreographer.FrameCallback() {
-                @Override public void doFrame(long frameTimeNanos) {
-                    if (token != flightToken) { flying = false; clearBlur(content); return; }
-                    try {
-                        long now = SystemClock.elapsedRealtime();
-                        float t = Math.min(1f, (now - start) / (float) durationMs);
-                        float eased = 1f - (1f - t) * (1f - t) * (1f - t);
-                        float px = startPx + distancePx * eased;
-                        float dt = Math.max(1f, now - lastAt[0]) / 1000f;
-                        float sample = Math.abs(px - lastPx[0]) / dt;
-                        float tau = sample > velocity[0] ? 0.022f : 0.085f;
-                        velocity[0] += (sample - velocity[0]) * (1f - (float) Math.exp(-dt / tau));
-                        lastPx[0] = px;
-                        lastAt[0] = now;
-                        applyBlur(content, velocity[0], density, lastRadius);
+    /** Glide into index+offset; down = the target is deeper than we are. */
+    private static void fly(final Object state, final int index, final int offset,
+                            final boolean down, final Runnable onLand) {
+        flying = true;
+        final int token = ++flightToken;
+        Choreographer.getInstance().postFrameCallback(new Choreographer.FrameCallback() {
+            private long start;
+            private float total;
+            private float done;
+            private Method rawDelta;
+
+            @Override public void doFrame(long now) {
+                if (token != flightToken) { flying = false; return; }
+                try {
+                    if (rawDelta == null) {
+                        rawDelta = state.getClass().getMethod("b", float.class);
+                        // l(index, offset, forceRemeasure): applies synchronously.
+                        Method snap = state.getClass()
+                                .getDeclaredMethod("l", int.class, int.class, boolean.class);
+                        snap.setAccessible(true);
+                        snap.invoke(state, index, offset, true);
+                        Activity activity = resumed.get();
+                        float screen = activity == null ? 2000f
+                                : activity.getResources().getDisplayMetrics().heightPixels;
+                        float back = (down ? -1.5f : 1.5f) * screen;
+                        total = -(Float) rawDelta.invoke(state, back);
+                        start = now;
+                    } else {
+                        float t = Math.min(1f, (now - start) / 420_000_000f);
+                        float rest = 1f - t;
+                        float target = total * (1f - rest * rest * rest);
+                        rawDelta.invoke(state, target - done);
+                        done = target;
                         if (t >= 1f) {
-                            request.invoke(state, targetIndex, offset);
                             flying = false;
-                            clearBlur(content);
-                           
                             if (onLand != null) onLand.run();
                             return;
                         }
-                        float delta = px - prevPx[0];
-                        prevPx[0] = px;
-                        if (delta != 0f) {
-                            rawDelta.invoke(state, delta * deltaSign[0]);
-                        }
-                        Choreographer.getInstance().postFrameCallback(this);
-                    } catch (Throwable ignored) {
-                        flying = false;
-                        clearBlur(content);
-                       
-                        try { request.invoke(state, targetIndex, offset); }
-                        catch (Throwable ignored2) { }
-                        if (onLand != null) onLand.run();
                     }
+                    Choreographer.getInstance().postFrameCallback(this);
+                } catch (Throwable ignored) {
+                    flying = false;
+                    try {
+                        state.getClass().getMethod("j", int.class, int.class)
+                                .invoke(state, index, offset);
+                    } catch (Throwable ignored2) { }
+                    if (onLand != null) onLand.run();
                 }
-            };
-            Choreographer.getInstance().postFrameCallback(step);
-        } catch (Throwable ignored) {
-            flying = false;
-        }
-    }
-
-    private static void applyBlur(View content, float velocityPxPerSec,
-                                  float density, float[] lastRadius) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        float strength = 0.5f;
-        float threshold = 260f * density;
-        float shutter = 1f / 200f + (1f / 45f - 1f / 200f) * strength;
-        float maxRadius = 5f * density; // capped below AndroidHarness 8dp for frame rate
-        float radius = Math.max(0f, Math.min(maxRadius,
-                (velocityPxPerSec - threshold) * shutter * 0.5f));
-        // Coarse 3px steps and at most one rebuild per 50ms:
-        // RenderEffect rebuilds were costing frames.
-        radius = (float) Math.floor(radius / 3f) * 3f;
-        long nowMs = SystemClock.elapsedRealtime();
-        if (Math.abs(radius - lastRadius[0]) < 3f) return;
-        if (lastRadius[0] >= 0f && nowMs - lastBlurAt < 50) return;
-        lastBlurAt = nowMs;
-        lastRadius[0] = radius;
-        content.setRenderEffect(radius <= 0f ? null
-                : RenderEffect.createBlurEffect(0f, radius, Shader.TileMode.CLAMP));
-    }
-
-    private static void clearBlur(View content) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && content != null) {
-            try { content.setRenderEffect(null); } catch (Throwable ignored) { }
-        }
+            }
+        });
     }
 
     private static void dismiss() {
