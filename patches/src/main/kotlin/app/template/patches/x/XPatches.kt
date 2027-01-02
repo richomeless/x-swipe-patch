@@ -45,13 +45,25 @@ private const val SETTINGS_CLASS = "Lapp/template/extension/xswipe/SwipeSettings
  * BytecodePatchContext, and mutableClassDefBy is a global function.
  */
 internal fun markSettingsPresent(marker: String) {
-    mutableClassDefBy(SETTINGS_CLASS).methods.first { it.name == marker }.addInstructions(
-        0,
-        """
-            const/4 v0, 0x1
-            return v0
-        """
-    )
+    // Non-throwing: a duplicate older bundle source can supply a SwipeSettings
+    // without this marker (e.g. videoAdvancePresent); the patch itself must
+    // still apply, only its Extras rows stay unregistered.
+    runCatching {
+        val method = mutableClassDefBy(SETTINGS_CLASS).methods.firstOrNull { it.name == marker }
+        if (method == null) {
+            println("SwipeSettings marker $marker not found, Extras rows for it stay hidden")
+            return
+        }
+        method.addInstructions(
+            0,
+            """
+                const/4 v0, 0x1
+                return v0
+            """
+        )
+    }.onFailure {
+        println("SwipeSettings marker $marker could not be marked: ${it.message}")
+    }
 }
 private const val PIKO_SETTINGS_REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsRegistry;"
 
