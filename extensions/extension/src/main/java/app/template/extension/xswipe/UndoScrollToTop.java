@@ -3,8 +3,11 @@ package app.template.extension.xswipe;
 import android.app.Activity;
 import android.app.Application;
 import android.graphics.Color;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,7 +27,8 @@ import java.util.List;
  * Undo scroll to top: when a large visible list is programmatically scrolled
  * to item 0 from deeper than item 3 (the Home-tab tap), remember where it was
  * and offer a floating "↓ Return" pill, styled like X's own Show less pill,
- * that jumps straight back to the saved index and pixel offset.
+ * that flies back to the saved index and pixel offset with a
+ * velocity-based vertical motion blur (see animated return below).
  *
  * The patch hooks the entry of LazyListState's three scroll-to-item entry
  * points (animate / instant / request; f, k and j in both 12.53 lazy/o0 and
@@ -202,22 +206,122 @@ public final class UndoScrollToTop {
         }
     };
 
+    // ------------------------------------------------------- animated return
+    //
+    // Motion blur modelled on AndroidHarness by Sanuu7 (MIT licence,
+    // github.com/Sanuu7/AndroidHarness, ui/theme/MotionBlur.kt): a camera
+    // shutter. Radius from real content velocity: nothing below 260dp/s,
+    // shutter 1/200s..1/45s by strength (0.5 here -> ~1/62s), radius capped
+    // at (2 + 12*strength)dp = 8dp, velocity smoothed with a fast attack
+    // (tau 22ms) and slower release (tau 85ms), radius quantised to 0.5px.
+    // Their blur is a Compose graphicsLayer RenderEffect on the list; here
+    // the same vertical RenderEffect goes on the activity content view for
+    // the duration of the return flight only.
+    //
+    // The flight itself is driven frame by frame with requestScrollToItem
+    // on our own clock (animateScrollToItem needs a coroutine continuation
+    // we cannot fabricate from the extension). Item heights are unknown, so
+    // distance is estimated from the average visible item height and each
+    // frame's pixel position is converted back to index+offset; the final
+    // frame lands on the exact saved index and offset. Duration grows with
+    // distance (450..1100ms), ease-out cubic so it decelerates and settles.
+    private static int flightToken;
+
     private static void restore() {
         try {
-            Object state = savedState.get();
+            final Object state = savedState.get();
             int index = savedIndex;
-            int offset = savedOffset;
+            final int offset = savedOffset;
+            Activity activity = resumed.get();
             dismiss();
             if (state == null) return;
             int[] size = readSize(state);
             if (size != null && size[0] > 0) index = Math.min(index, size[0] - 1);
-            // Synchronous requestScrollToItem(index, offset): exact jump, no coroutine.
-            state.getClass().getMethod("j", int.class, int.class).invoke(state, index, offset);
+            final int targetIndex = index;
+            final Method request = state.getClass().getMethod("j", int.class, int.class);
+            int[] pos = readPosition(state);
+            View content = activity == null ? null
+                    : activity.findViewById(android.R.id.content);
+            if (pos == null || content == null || size == null || size[1] == 0) {
+                request.invoke(state, targetIndex, offset);
+                return;
+            }
+            final float density = activity.getResources().getDisplayMetrics().density;
+            final float avgItem = Math.max(1f, (float) content.getHeight() / size[1]);
+            final float startPx = pos[0] * avgItem + pos[1];
+            final float distancePx = targetIndex * avgItem + offset - startPx;
+            if (distancePx < avgItem * 0.5f) {
+                request.invoke(state, targetIndex, offset);
+                return;
+            }
+            final long durationMs = Math.max(450,
+                    Math.min(1100, (long) (distancePx / density * 0.55f)));
+            final int token = ++flightToken;
+            final long start = SystemClock.elapsedRealtime();
+            final float[] velocity = {0f};
+            final float[] lastPx = {startPx};
+            final long[] lastAt = {start};
+            final float[] lastRadius = {-1f};
+            Runnable step = new Runnable() {
+                @Override public void run() {
+                    if (token != flightToken) { clearBlur(content); return; }
+                    try {
+                        long now = SystemClock.elapsedRealtime();
+                        float t = Math.min(1f, (now - start) / (float) durationMs);
+                        float eased = 1f - (1f - t) * (1f - t) * (1f - t);
+                        float px = startPx + distancePx * eased;
+                        float dt = Math.max(1f, now - lastAt[0]) / 1000f;
+                        float sample = Math.abs(px - lastPx[0]) / dt;
+                        float tau = sample > velocity[0] ? 0.022f : 0.085f;
+                        velocity[0] += (sample - velocity[0]) * (1f - (float) Math.exp(-dt / tau));
+                        lastPx[0] = px;
+                        lastAt[0] = now;
+                        applyBlur(content, velocity[0], density, lastRadius);
+                        if (t >= 1f) {
+                            request.invoke(state, targetIndex, offset);
+                            clearBlur(content);
+                            return;
+                        }
+                        int idx = Math.min(targetIndex, (int) (px / avgItem));
+                        int off = idx >= targetIndex ? offset : (int) (px - idx * avgItem);
+                        request.invoke(state, idx, off);
+                        main.postDelayed(this, 16);
+                    } catch (Throwable ignored) {
+                        clearBlur(content);
+                        try { request.invoke(state, targetIndex, offset); }
+                        catch (Throwable ignored2) { }
+                    }
+                }
+            };
+            main.post(step);
         } catch (Throwable ignored) {
         }
     }
 
+    private static void applyBlur(View content, float velocityPxPerSec,
+                                  float density, float[] lastRadius) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        float strength = 0.5f;
+        float threshold = 260f * density;
+        float shutter = 1f / 200f + (1f / 45f - 1f / 200f) * strength;
+        float maxRadius = (2f + 12f * strength) * density;
+        float radius = Math.max(0f, Math.min(maxRadius,
+                (velocityPxPerSec - threshold) * shutter * 0.5f));
+        radius = (float) Math.floor(radius / 0.5f) * 0.5f;
+        if (radius == lastRadius[0]) return;
+        lastRadius[0] = radius;
+        content.setRenderEffect(radius <= 0f ? null
+                : RenderEffect.createBlurEffect(0f, radius, Shader.TileMode.CLAMP));
+    }
+
+    private static void clearBlur(View content) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && content != null) {
+            try { content.setRenderEffect(null); } catch (Throwable ignored) { }
+        }
+    }
+
     private static void dismiss() {
+        flightToken++;
         main.removeCallbacks(poll);
         TextView view = pill;
         pill = null;
