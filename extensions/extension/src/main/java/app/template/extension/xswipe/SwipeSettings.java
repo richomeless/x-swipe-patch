@@ -36,6 +36,8 @@ public final class SwipeSettings {
     public static final String EXACT_TIME = "swipepatches.exact_time";
     /** On = swipe left in the video player does not open the author's profile. */
     public static final String PROFILE_SWIPE_OFF = "swipepatches.profile_swipe_off";
+    /** On = swipe up/down in the video player does not move to the next/previous video. */
+    public static final String VIDEO_ADVANCE_OFF = "swipepatches.video_advance_off";
     public static final String PIN_TIME = "swipepatches.pin_time";
     public static final String SECOND_UNIT = "swipepatches.second_unit";
 
@@ -151,6 +153,7 @@ public final class SwipeSettings {
     public static boolean exactTimePresent() { return false; }
     public static boolean showMorePresent() { return false; }
     public static boolean profileSwipePresent() { return false; }
+    public static boolean videoAdvancePresent() { return false; }
     public static boolean appIconPresent() { return false; }
     public static boolean loginTokenPresent() { return false; }
 
@@ -188,7 +191,7 @@ public final class SwipeSettings {
                 }
             }
 
-            if (ambientPresent() || profileSwipePresent()) {
+            if (ambientPresent() || profileSwipePresent() || videoAdvancePresent()) {
                 group(reg, GROUP_VIDEO, "swipepatches_group_video_title", "swipepatches_group_video_summary",
                         "xs_ic_video", 100);
             }
@@ -224,6 +227,11 @@ public final class SwipeSettings {
             if (profileSwipePresent()) {
                 toggle(reg, GROUP_VIDEO, PROFILE_SWIPE_OFF, "swipepatches_profile_swipe_title",
                         "swipepatches_profile_swipe_summary", 400);
+            }
+
+            if (videoAdvancePresent()) {
+                toggle(reg, GROUP_VIDEO, VIDEO_ADVANCE_OFF, "swipepatches_video_advance_title",
+                        "swipepatches_video_advance_summary", 410);
             }
 
             if (appIconPresent()) {
@@ -307,6 +315,7 @@ public final class SwipeSettings {
             "swipepatches_show_more_title", "swipepatches_show_more_summary",
             "swipepatches_exact_time_title", "swipepatches_exact_time_summary",
             "swipepatches_profile_swipe_title", "swipepatches_profile_swipe_summary",
+            "swipepatches_video_advance_title", "swipepatches_video_advance_summary",
             "swipepatches_group_timeline_title", "swipepatches_group_timeline_summary",
             "swipepatches_pin_time_title", "swipepatches_pin_time_summary",
             "swipepatches_second_unit_title", "swipepatches_second_unit_summary",
