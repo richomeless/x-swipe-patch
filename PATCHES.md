@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.17.0-dev.16** (`dev`) · **23 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.17.0-dev.17** (`dev`) · **24 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -32,6 +32,7 @@
 | **Swipe video to dismiss** | Enables the any-direction swipe-to-dismiss video gesture (lean flights: grab the video, throw it any way, it follows your finger) on accounts where X has not enabled it yet. It forces X's shared-element transition feature switches on; every other feature switch is left untouched. |
 | **Sync Spaces mic with audio** | When listening to a Space, mic on/off changes appear when the matching audio is heard. |
 | **Translate in text selection** | Adds a Translate button to the text-selection menu of posts (next to Copy and Ask Grok). It opens the selected text in Google Translate. |
+| **Undo scroll to top** | After tapping Home to scroll back to the top, a Return pill appears above the bottom bar and takes you back to where you were. Turn it off in Extras &gt; Timeline &gt; Undo scroll to top. |
 | **Unlock app icons** | Use the X Premium custom app icons without a subscription. The chosen icon is no longer reset to default for non-subscribers, and no analytics event is sent when you change it. Pick the icon in Piko settings &gt; Swipe Patches &gt; Video viewer &gt; App icon (needs the Patch settings patch). |
 
 ---

@@ -1,3 +1,10 @@
+## [1.17.0-dev.17](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.16...v1.17.0-dev.17) (2027-01-02)
+
+### ✨ New Features
+
+* Undo scroll to top ([91cb570](https://github.com/richomeless/x-swipe-patch/commit/91cb570f2d98108d3b898ec8880e9c777926c3f5))
+* Undo scroll to top ([1124376](https://github.com/richomeless/x-swipe-patch/commit/112437660891fe1ca0ff1ef0390219c58ce9ede9))
+
 ## [1.17.0-dev.16](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.15...v1.17.0-dev.16) (2027-01-01)
 
 ### 🐛 Bug Fixes
