@@ -2,37 +2,37 @@
 
 ### ✨ New Features
 
-* Smooth show more: posts expand and collapse with animation, lines reveal one after another, last collapsed line stays clear (v1.17.0-dev.2 to v1.17.0-dev.16)
+* **Twitter:** Smooth show more: posts expand and collapse with animation, lines reveal one after another, last collapsed line stays clear (v1.17.0-dev.2 to v1.17.0-dev.16)
 
-* Support X 12.54.4-prod.01 (v1.17.0-dev.9)
+* **Twitter:** Support X 12.54.4-prod.01 (v1.17.0-dev.9)
 
-* Disable swipe to profile in video player (v1.17.0-dev.10)
+* **Twitter:** Disable swipe to profile in video player (v1.17.0-dev.10)
 
-* Master switch for timeline time options, with smaller indented sub-options (v1.17.0-dev.10)
+* **Twitter:** Master switch for timeline time options, with smaller indented sub-options (v1.17.0-dev.10)
 
-* Ambient options as sub-options under Ambient mode (v1.17.0-dev.10)
+* **Twitter:** Ambient options as sub-options under Ambient mode (v1.17.0-dev.10)
 
-* Divider lines between patch groups in Extras settings (v1.17.0-dev.10 to v1.17.0-dev.11)
+* **Twitter:** Divider lines between patch groups in Extras settings (v1.17.0-dev.10 to v1.17.0-dev.11)
 
-* Restart X button at top right of Extras settings, animated through colours (v1.17.0-dev.10 to v1.17.0-dev.13)
+* **Twitter:** Restart X button at top right of Extras settings, animated through colours (v1.17.0-dev.10 to v1.17.0-dev.13)
 
-* Undo scroll to top: Return pill above the bottom bar takes you back to where you were, at the same height as Show less (v1.17.0-dev.17 to v1.17.0-dev.18)
+* **Twitter:** Undo scroll to top: Return pill above the bottom bar takes you back to where you were, at the same height as Show less (v1.17.0-dev.17 to v1.17.0-dev.18)
 
-* Return and Home glide with motion blur, longer glide, stronger blur, rise-and-click haptic (v1.17.0-dev.19 to v1.17.0-dev.24)
+* **Twitter:** Return and Home glide with motion blur, longer glide, stronger blur, rise-and-click haptic (v1.17.0-dev.19 to v1.17.0-dev.24)
 
 ### 🐛 Bug Fixes
 
-* Exact post time no longer recompiles patterns for every post (v1.17.0-dev.1)
+* **Twitter:** Exact post time no longer recompiles patterns for every post (v1.17.0-dev.1)
 
-* Show less pill sits above the Spaces bar, hidden when it would overlap (v1.17.0-dev.7 to v1.17.0-dev.8)
+* **Twitter:** Show less pill sits above the Spaces bar, hidden when it would overlap (v1.17.0-dev.7 to v1.17.0-dev.8)
 
-* Extras settings only show for patches selected in Morphe (v1.17.0-dev.12)
+* **Twitter:** Extras settings only show for patches selected in Morphe (v1.17.0-dev.12)
 
-* Sub-options visibly indented with smaller switches (v1.17.0-dev.11 to v1.17.0-dev.13)
+* **Twitter:** Sub-options visibly indented with smaller switches (v1.17.0-dev.11 to v1.17.0-dev.13)
 
-* Show-more edge shade lifts with the expanding height, no pop at the end (v1.17.0-dev.13)
+* **Twitter:** Show-more edge shade lifts with the expanding height, no pop at the end (v1.17.0-dev.13)
 
-* Return and Home glide lands exactly, no cuts (v1.17.0-dev.20 to v1.17.0-dev.22)
+* **Twitter:** Return and Home glide lands exactly, no cuts (v1.17.0-dev.20 to v1.17.0-dev.22)
 
 ## [1.16.0](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0...v1.16.0) (2026-12-31)
 
