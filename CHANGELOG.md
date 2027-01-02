@@ -1,3 +1,10 @@
+## [1.17.0-dev.21](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.20...v1.17.0-dev.21) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* Home tap flight actually starts ([30f67cb](https://github.com/richomeless/x-swipe-patch/commit/30f67cb2f9e60bd599b79303d1471a4b0723106e))
+* Return flight scrolls by raw deltas, no cuts ([c7c005c](https://github.com/richomeless/x-swipe-patch/commit/c7c005cc118a377510fc6ad292b5c7381bc2544f))
+
 ## [1.17.0-dev.20](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.19...v1.17.0-dev.20) (2027-01-02)
 
 ### ✨ New Features
