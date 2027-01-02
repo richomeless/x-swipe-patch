@@ -81,7 +81,7 @@ val disableVideoAdvancePatch = bytecodePatch(
             """
                 invoke-static/range {p0 .. p3}, $VIDEO_ADVANCE_CLASS->preScroll(Ljava/lang/Object;IJ)J
                 move-result-wide v0
-                const-wide/high16 v2, -0x8000
+                const-wide v2, -0x8000000000000000L
                 cmp-long v4, v0, v2
                 if-eqz v4, :xs_advance_stock
                 return-wide v0
