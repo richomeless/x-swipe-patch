@@ -1,0 +1,273 @@
+package app.template.extension.xswipe;
+
+import android.app.Activity;
+import android.app.Application;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.List;
+
+/**
+ * Undo scroll to top: when a large visible list is programmatically scrolled
+ * to item 0 from deeper than item 3 (the Home-tab tap), remember where it was
+ * and offer a floating "↓ Return" pill, styled like X's own Show less pill,
+ * that jumps straight back to the saved index and pixel offset.
+ *
+ * The patch hooks the entry of LazyListState's three scroll-to-item entry
+ * points (animate / instant / request; f, k and j in both 12.53 lazy/o0 and
+ * 12.54 lazy/q0, verified in dex for 12.53.0, 12.54.3 and 12.54.4). Position
+ * is read reflectively: field e is the scroll-position holder (b = first
+ * visible index int state, c = first visible offset int state, read via the
+ * int-state getter j()), field f is the layout-info state (q = total items,
+ * n = visible items), field j is the scrollable state (a() =
+ * isScrollInProgress). Same field letters SmoothScroll already relies on.
+ *
+ * Restore uses the synchronous requestScrollToItem(index, offset) (j(II)V),
+ * so no coroutine is needed and the jump is exact. Our own restore passes
+ * through the same hook with a non-zero target, so it cannot re-trigger.
+ *
+ * Known limit: the hook cannot prove the list is the Home timeline, only
+ * that it is large, on screen and was jumped to the top from below item 3.
+ * A programmatic scroll-to-top in another large list (e.g. a refresh) can
+ * therefore also offer the pill; tapping it only restores that list, and it
+ * dismisses itself on manual scroll, pause or after ~6 seconds.
+ */
+public final class UndoScrollToTop {
+    private static final int MIN_INDEX = 3;
+    private static final int MIN_TOTAL = 20;
+    private static final long SHOW_MS = 6000;
+    private static final long POLL_MS = 100;
+
+    private static volatile boolean installed;
+    private static final Handler main = new Handler(Looper.getMainLooper());
+    private static WeakReference<Activity> resumed = new WeakReference<>(null);
+
+    // Saved snapshot for the currently offered pill.
+    private static WeakReference<Object> savedState = new WeakReference<>(null);
+    private static int savedIndex;
+    private static int savedOffset;
+    private static TextView pill;
+    private static boolean armed;       // scroll-to-top finished; manual scroll dismisses
+    private static int armedIndex;
+    private static long shownAt;
+
+    private UndoScrollToTop() {
+    }
+
+    public static void install(Application app) {
+        if (installed) return;
+        installed = true;
+        app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(Activity a) { resumed = new WeakReference<>(a); }
+            @Override public void onActivityPaused(Activity a) { dismiss(); }
+            @Override public void onActivityCreated(Activity a, Bundle b) { }
+            @Override public void onActivityStarted(Activity a) { }
+            @Override public void onActivityStopped(Activity a) { }
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
+            @Override public void onActivityDestroyed(Activity a) { }
+        });
+    }
+
+    /**
+     * Entry hook for LazyListState scroll-to-item calls. Runs on whatever
+     * thread X calls them from; only reads state here and posts UI work.
+     */
+    public static void onScrollRequest(Object state, int index, int offset) {
+        try {
+            if (index != 0 || state == null) return;
+            if (!SwipeSettings.enabled(SwipeSettings.UNDO_SCROLL)) return;
+            int[] pos = readPosition(state);
+            if (pos == null || pos[0] <= MIN_INDEX) return;
+            int[] size = readSize(state);
+            if (size == null || size[0] < MIN_TOTAL || size[1] == 0) return;
+            savedState = new WeakReference<>(state);
+            savedIndex = pos[0];
+            savedOffset = pos[1];
+            main.post(UndoScrollToTop::showPill);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ------------------------------------------------------------------ pill
+
+    private static void showPill() {
+        try {
+            Activity activity = resumed.get();
+            if (activity == null || activity.isFinishing()) return;
+            dismiss();
+            float density = activity.getResources().getDisplayMetrics().density;
+
+            TextView view = new TextView(activity);
+            view.setText("↓ Return");
+            view.setTextColor(Color.WHITE);
+            view.setTypeface(Typeface.DEFAULT_BOLD);
+            view.setTextSize(15);
+            int padH = (int) (18 * density);
+            int padV = (int) (10 * density);
+            view.setPadding(padH, padV, padH, padV);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xE622252A);
+            bg.setCornerRadius(999 * density);
+            bg.setStroke(Math.max(1, (int) density), 0x33FFFFFF);
+            view.setBackground(bg);
+            view.setElevation(6 * density);
+            view.setOnClickListener(v -> restore());
+
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            // Above the bottom navigation bar, like the Show less pill.
+            lp.bottomMargin = (int) (88 * density);
+            ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+            decor.addView(view, lp);
+            pill = view;
+            armed = false;
+            shownAt = SystemClock.elapsedRealtime();
+            animateIn(view, density);
+            main.postDelayed(poll, POLL_MS);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Manual fade/slide so the device animator scale cannot speed it up. */
+    private static void animateIn(View view, float density) {
+        final long start = SystemClock.elapsedRealtime();
+        final float fromY = 16 * density;
+        view.setAlpha(0f);
+        view.setTranslationY(fromY);
+        Runnable step = new Runnable() {
+            @Override public void run() {
+                if (pill != view) return;
+                float t = Math.min(1f, (SystemClock.elapsedRealtime() - start) / 220f);
+                float eased = 1f - (1f - t) * (1f - t);
+                view.setAlpha(eased);
+                view.setTranslationY(fromY * (1f - eased));
+                if (t < 1f) main.postDelayed(this, 16);
+            }
+        };
+        main.post(step);
+    }
+
+    private static final Runnable poll = new Runnable() {
+        @Override public void run() {
+            if (pill == null) return;
+            try {
+                if (SystemClock.elapsedRealtime() - shownAt > SHOW_MS) {
+                    dismiss();
+                    return;
+                }
+                Object state = savedState.get();
+                if (state == null) {
+                    dismiss();
+                    return;
+                }
+                int[] pos = readPosition(state);
+                if (pos == null) {
+                    dismiss();
+                    return;
+                }
+                if (!armed) {
+                    // Wait for the scroll-to-top itself to land before treating
+                    // movement as the user scrolling away manually.
+                    if (pos[0] <= 1 && !isScrollInProgress(state)) {
+                        armed = true;
+                        armedIndex = pos[0];
+                    }
+                } else if (pos[0] > armedIndex + 1) {
+                    dismiss();
+                    return;
+                }
+                main.postDelayed(this, POLL_MS);
+            } catch (Throwable ignored) {
+                dismiss();
+            }
+        }
+    };
+
+    private static void restore() {
+        try {
+            Object state = savedState.get();
+            int index = savedIndex;
+            int offset = savedOffset;
+            dismiss();
+            if (state == null) return;
+            int[] size = readSize(state);
+            if (size != null && size[0] > 0) index = Math.min(index, size[0] - 1);
+            // Synchronous requestScrollToItem(index, offset): exact jump, no coroutine.
+            state.getClass().getMethod("j", int.class, int.class).invoke(state, index, offset);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void dismiss() {
+        main.removeCallbacks(poll);
+        TextView view = pill;
+        pill = null;
+        armed = false;
+        if (view != null) {
+            try {
+                ViewGroup parent = (ViewGroup) view.getParent();
+                if (parent != null) parent.removeView(view);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ reflection
+
+    /** {firstVisibleIndex, firstVisibleOffset} or null. */
+    private static int[] readPosition(Object state) {
+        try {
+            Object holder = state.getClass().getField("e").get(state);
+            int index = intState(holder, "b");
+            int offset = intState(holder, "c");
+            return new int[]{index, offset};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static int intState(Object holder, String field) throws Exception {
+        Object intState = holder.getClass().getField(field).get(holder);
+        // MutableIntState getter, j()I in 12.53 (runtime/x1) and 12.54 (runtime/y1).
+        Method getter = intState.getClass().getMethod("j");
+        return (Integer) getter.invoke(intState);
+    }
+
+    /** {totalItems, visibleCount} or null. */
+    private static int[] readSize(Object state) {
+        try {
+            Object infoState = state.getClass().getField("f").get(state);
+            Object info = infoState.getClass().getMethod("getValue").invoke(infoState);
+            if (info == null) return null;
+            Field q = info.getClass().getField("q");
+            Field n = info.getClass().getField("n");
+            List<?> visible = (List<?>) n.get(info);
+            return new int[]{q.getInt(info), visible == null ? 0 : visible.size()};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static boolean isScrollInProgress(Object state) {
+        try {
+            Object scrollable = state.getClass().getField("j").get(state);
+            return Boolean.TRUE.equals(scrollable.getClass().getMethod("a").invoke(scrollable));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+}
