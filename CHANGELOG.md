@@ -1,3 +1,9 @@
+## [1.17.0](https://github.com/richomeless/x-swipe-patch/compare/v1.16.0...v1.17.0) (2027-01-02)
+
+### ✨ New Features
+
+* Undo scroll to top, Smooth show more and Disable swipe to profile ([389add9](https://github.com/richomeless/x-swipe-patch/commit/389add9f74017f3d0a31bb9a86e1ccc51b2da00f))
+
 ## [1.16.0](https://github.com/richomeless/x-swipe-patch/compare/v1.14.0...v1.16.0) (2026-12-31)
 
 ### ✨ New Features
