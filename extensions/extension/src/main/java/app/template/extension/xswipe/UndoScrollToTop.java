@@ -91,7 +91,7 @@ public final class UndoScrollToTop {
      */
     public static void onScrollRequest(Object state, int index, int offset) {
         try {
-            if (index != 0 || state == null) return;
+            if (index != 0 || state == null || flying) return;
             if (!SwipeSettings.enabled(SwipeSettings.UNDO_SCROLL)) return;
             int[] pos = readPosition(state);
             if (pos == null || pos[0] <= MIN_INDEX) return;
@@ -100,7 +100,10 @@ public final class UndoScrollToTop {
             savedState = new WeakReference<>(state);
             savedIndex = pos[0];
             savedOffset = pos[1];
-            main.post(UndoScrollToTop::showPill);
+            // Drive the upward flight ourselves with the same motion blur;
+            // per-frame requestScrollToItem positions override X's own
+            // scroll-to-top animation running underneath. Pill after landing.
+            main.post(() -> fly(state, 0, 0, UndoScrollToTop::showPill));
         } catch (Throwable ignored) {
         }
     }
@@ -226,15 +229,21 @@ public final class UndoScrollToTop {
     // frame lands on the exact saved index and offset. Duration grows with
     // distance (450..1100ms), ease-out cubic so it decelerates and settles.
     private static int flightToken;
+    private static volatile boolean flying;
 
     private static void restore() {
+        Object state = savedState.get();
+        int index = savedIndex, offset = savedOffset;
+        dismiss();
+        if (state != null) fly(state, index, offset, null);
+    }
+
+    /** Frame flight to target index+offset, either direction, with blur. */
+    private static void fly(final Object state, int index, final int offset,
+                            final Runnable onLand) {
         try {
-            final Object state = savedState.get();
-            int index = savedIndex;
-            final int offset = savedOffset;
             Activity activity = resumed.get();
-            dismiss();
-            if (state == null) return;
+            if (state == null) { if (onLand != null) onLand.run(); return; }
             int[] size = readSize(state);
             if (size != null && size[0] > 0) index = Math.min(index, size[0] - 1);
             final int targetIndex = index;
@@ -244,19 +253,22 @@ public final class UndoScrollToTop {
                     : activity.findViewById(android.R.id.content);
             if (pos == null || content == null || size == null || size[1] == 0) {
                 request.invoke(state, targetIndex, offset);
+                if (onLand != null) onLand.run();
                 return;
             }
             final float density = activity.getResources().getDisplayMetrics().density;
             final float avgItem = Math.max(1f, (float) content.getHeight() / size[1]);
             final float startPx = pos[0] * avgItem + pos[1];
             final float distancePx = targetIndex * avgItem + offset - startPx;
-            if (distancePx < avgItem * 0.5f) {
+            if (Math.abs(distancePx) < avgItem * 0.5f) {
                 request.invoke(state, targetIndex, offset);
+                if (onLand != null) onLand.run();
                 return;
             }
             final long durationMs = Math.max(450,
-                    Math.min(1100, (long) (distancePx / density * 0.55f)));
+                    Math.min(1100, (long) (Math.abs(distancePx) / density * 0.55f)));
             final int token = ++flightToken;
+            flying = true;
             final long start = SystemClock.elapsedRealtime();
             final float[] velocity = {0f};
             final float[] lastPx = {startPx};
@@ -264,7 +276,7 @@ public final class UndoScrollToTop {
             final float[] lastRadius = {-1f};
             Runnable step = new Runnable() {
                 @Override public void run() {
-                    if (token != flightToken) { clearBlur(content); return; }
+                    if (token != flightToken) { flying = false; clearBlur(content); return; }
                     try {
                         long now = SystemClock.elapsedRealtime();
                         float t = Math.min(1f, (now - start) / (float) durationMs);
@@ -279,17 +291,23 @@ public final class UndoScrollToTop {
                         applyBlur(content, velocity[0], density, lastRadius);
                         if (t >= 1f) {
                             request.invoke(state, targetIndex, offset);
+                            flying = false;
                             clearBlur(content);
+                           
+                            if (onLand != null) onLand.run();
                             return;
                         }
-                        int idx = Math.min(targetIndex, (int) (px / avgItem));
-                        int off = idx >= targetIndex ? offset : (int) (px - idx * avgItem);
+                        int idx = Math.max(0, (int) (px / avgItem));
+                        int off = (int) (px - idx * avgItem);
                         request.invoke(state, idx, off);
                         main.postDelayed(this, 16);
                     } catch (Throwable ignored) {
+                        flying = false;
                         clearBlur(content);
+                       
                         try { request.invoke(state, targetIndex, offset); }
                         catch (Throwable ignored2) { }
+                        if (onLand != null) onLand.run();
                     }
                 }
             };
