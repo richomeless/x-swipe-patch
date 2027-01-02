@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-02T16:20:54",
-  "description": "## [1.17.0-dev.18](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.17...v1.17.0-dev.18) (2027-01-02)\n\n### 🐛 Bug Fixes\n\n* Return pill sits at the same height as Show less ([476d28e](https://github.com/richomeless/x-swipe-patch/commit/476d28efd50a15fd111dcd3187972f1324a80cd5))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.18/patches-1.17.0-dev.18.mpp",
+  "created_at": "2027-01-02T16:47:22",
+  "description": "## [1.17.0-dev.19](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.18...v1.17.0-dev.19) (2027-01-02)\n\n### ✨ New Features\n\n* Return flies back with motion blur ([d9359ec](https://github.com/richomeless/x-swipe-patch/commit/d9359ecfa31ae87b6a76b37f80f28111fa5a2417))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.19/patches-1.17.0-dev.19.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.18"
+  "version": "1.17.0-dev.19"
 }
