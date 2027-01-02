@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-02T16:47:22",
-  "description": "## [1.17.0-dev.19](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.18...v1.17.0-dev.19) (2027-01-02)\n\n### ✨ New Features\n\n* Return flies back with motion blur ([d9359ec](https://github.com/richomeless/x-swipe-patch/commit/d9359ecfa31ae87b6a76b37f80f28111fa5a2417))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.19/patches-1.17.0-dev.19.mpp",
+  "created_at": "2027-01-02T17:01:09",
+  "description": "## [1.17.0-dev.20](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.19...v1.17.0-dev.20) (2027-01-02)\n\n### ✨ New Features\n\n* Home tap flies to top with motion blur ([c85f2fe](https://github.com/richomeless/x-swipe-patch/commit/c85f2fe88cc90c65e530a9110f4903f083d352a7))\n\n### 🐛 Bug Fixes\n\n* Smoother return flight frame rate ([adae23c](https://github.com/richomeless/x-swipe-patch/commit/adae23c1e4b5c69ec6cf15477c085298bd817ed7))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.20/patches-1.17.0-dev.20.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.19"
+  "version": "1.17.0-dev.20"
 }
