@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-02T17:31:07",
-  "description": "## [1.17.0-dev.22](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.21...v1.17.0-dev.22) (2027-01-02)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Return and Home glide lands exactly, no blur ([e550b6f](https://github.com/richomeless/x-swipe-patch/commit/e550b6f9b2a6a17bdb6ded17d51a8023ab27283f))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.22/patches-1.17.0-dev.22.mpp",
+  "created_at": "2027-01-02T17:42:10",
+  "description": "## [1.17.0-dev.23](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.22...v1.17.0-dev.23) (2027-01-02)\n\n### ✨ New Features\n\n* **Twitter:** light motion blur on Return and Home glide ([c6a7b98](https://github.com/richomeless/x-swipe-patch/commit/c6a7b98df1c51441c41b85b2895b9770d8acb9b6))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.17.0-dev.23/patches-1.17.0-dev.23.mpp",
   "signature_download_url": "",
-  "version": "1.17.0-dev.22"
+  "version": "1.17.0-dev.23"
 }
