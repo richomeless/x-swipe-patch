@@ -322,11 +322,13 @@ public final class UndoScrollToTop {
         float strength = 0.5f;
         float threshold = 260f * density;
         float shutter = 1f / 200f + (1f / 45f - 1f / 200f) * strength;
-        float maxRadius = (2f + 12f * strength) * density;
+        float maxRadius = 6f * density; // capped below AndroidHarness 8dp for frame rate
         float radius = Math.max(0f, Math.min(maxRadius,
                 (velocityPxPerSec - threshold) * shutter * 0.5f));
-        radius = (float) Math.floor(radius / 0.5f) * 0.5f;
-        if (radius == lastRadius[0]) return;
+        // Coarse 2px steps: RenderEffect rebuilds only on material change,
+        // which is what was costing frames at 0.5px quantisation.
+        radius = (float) Math.floor(radius / 2f) * 2f;
+        if (Math.abs(radius - lastRadius[0]) < 2f) return;
         lastRadius[0] = radius;
         content.setRenderEffect(radius <= 0f ? null
                 : RenderEffect.createBlurEffect(0f, radius, Shader.TileMode.CLAMP));
