@@ -1,3 +1,9 @@
+## [1.18.0](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0...v1.18.0) (2027-01-02)
+
+### ✨ New Features
+
+* Longer glide with motion blur and haptic ([51824f1](https://github.com/richomeless/x-swipe-patch/commit/51824f180b1763a0a9f2b9a2fde4595ca2a06cf7))
+
 ## [1.17.0](https://github.com/richomeless/x-swipe-patch/compare/v1.16.0...v1.17.0) (2027-01-02)
 
 ### ✨ New Features
