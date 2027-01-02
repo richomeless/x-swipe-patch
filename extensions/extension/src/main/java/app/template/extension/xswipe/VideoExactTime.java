@@ -112,7 +112,33 @@ public final class VideoExactTime {
         } catch (Exception e) {
             return "";
         }
-        return formatTimeline(epochMillis, System.currentTimeMillis());
+        readSettings();
+        long now = System.currentTimeMillis();
+        // Master off: stock single unit everywhere this formatter is used,
+        // not only in the header (quoted posts included).
+        return master ? formatTimeline(epochMillis, now) : formatStock(epochMillis, now);
+    }
+
+    /** Stock form: one rounded unit, date from a week. */
+    private static String formatStock(long epochMillis, long nowMillis) {
+        long elapsedSeconds = Math.max(0L, (nowMillis - epochMillis) / 1000L);
+        long days = elapsedSeconds / 86400L;
+        if (days >= 7L) return formatTimeline(epochMillis, nowMillis);
+        if (days >= 1L) return days + "d";
+        long hours = elapsedSeconds / 3600L;
+        if (hours >= 1L) return hours + "h";
+        long minutes = elapsedSeconds / 60L;
+        if (minutes >= 1L) return minutes + "m";
+        return elapsedSeconds + "s";
+    }
+
+    /**
+     * Video caption date: exact time while the master switch is on, X's own
+     * stock string (computed by the original call, kept by the patch) while off.
+     */
+    public static String formatOrStock(Object instant, String stock) {
+        readSettings();
+        return master ? format(instant) : stock;
     }
 
     private static int pendingMaxWidth;
@@ -154,6 +180,7 @@ public final class VideoExactTime {
     }
 
     private static long settingsReadAt;
+    private static boolean master = true;
     private static boolean pinTime = true;
     private static boolean secondUnit = true;
 
@@ -162,21 +189,48 @@ public final class VideoExactTime {
         long now = System.currentTimeMillis();
         if (now - settingsReadAt < 1000L) return;
         settingsReadAt = now;
-        pinTime = SwipeSettings.value(SwipeSettings.PIN_TIME, true);
-        secondUnit = SwipeSettings.value(SwipeSettings.SECOND_UNIT, true);
+        // Master switch: off turns both timeline options off whatever their own
+        // states are; the sub-switch values stay stored and return when it is back on.
+        master = SwipeSettings.value(SwipeSettings.EXACT_TIME, true);
+        pinTime = master && SwipeSettings.value(SwipeSettings.PIN_TIME, true);
+        secondUnit = master && SwipeSettings.value(SwipeSettings.SECOND_UNIT, true);
+    }
+
+    /**
+     * Index of the space before a trailing second unit ("13h 32m" -> 3,
+     * "1d 23h" -> 2), or -1. Manual scan: this runs for every post header
+     * while scrolling, and replaceFirst recompiled a regex pattern on
+     * every call, which showed up as timeline lag and GC churn.
+     */
+    private static int secondUnitSpace(String text) {
+        int len = text.length();
+        if (len < 5) return -1;
+        char last = text.charAt(len - 1);
+        if (last != 'm' && last != 'h') return -1;
+        int i = len - 2;
+        while (i >= 0 && text.charAt(i) >= '0' && text.charAt(i) <= '9') i--;
+        // Need at least one digit, then a space, then 'd' or 'h' before it.
+        if (i == len - 2 || i < 1 || text.charAt(i) != ' ') return -1;
+        char unit = text.charAt(i - 1);
+        return (unit == 'd' || unit == 'h') ? i : -1;
     }
 
     /** Applies both switches to the header text ("· 13h 32m"). */
     public static String headerText(String text) {
         readSettings();
         if (pinTime && text.startsWith("\u00b7 ")) text = text.substring(2);
-        if (!secondUnit) text = text.replaceFirst("([dh]) \\d+[hm]$", "$1");
+        if (!secondUnit) {
+            int space = secondUnitSpace(text);
+            if (space > 0) text = text.substring(0, space);
+        }
         return text;
     }
 
     /** "13h 32m" / "1d 23h" with a thin gap before the small second unit. */
     public static String thinGap(String text) {
-        return text.replaceFirst("([dh]) (?=\\d+[hm]$)", "$1\u2009");
+        int space = secondUnitSpace(text);
+        if (space < 0) return text;
+        return text.substring(0, space) + '\u2009' + text.substring(space + 1);
     }
 
     /** Index where the small second unit starts (the thin gap), or -1. */
