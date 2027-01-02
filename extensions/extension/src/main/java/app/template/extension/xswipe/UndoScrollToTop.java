@@ -129,8 +129,13 @@ public final class UndoScrollToTop {
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-            // Above the bottom navigation bar, like the Show less pill.
-            lp.bottomMargin = (int) (88 * density);
+            // Same height above the navigation bar as X's Show less pill:
+            // its placement (showless f.b) centres the pill 44dp above the
+            // bottom-bar top (56/2 + 16), i.e. its bottom edge sits ~24dp
+            // above the bar. On the floating glass nav (bar top ~85dp from
+            // the screen bottom) that is a 109dp bottom margin; verified
+            // against device screenshots of both pills.
+            lp.bottomMargin = (int) (109 * density);
             ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
             decor.addView(view, lp);
             pill = view;
