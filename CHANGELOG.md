@@ -1,3 +1,9 @@
+## [1.17.0-dev.23](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.22...v1.17.0-dev.23) (2027-01-02)
+
+### ✨ New Features
+
+* **Twitter:** light motion blur on Return and Home glide ([c6a7b98](https://github.com/richomeless/x-swipe-patch/commit/c6a7b98df1c51441c41b85b2895b9770d8acb9b6))
+
 ## [1.17.0-dev.22](https://github.com/richomeless/x-swipe-patch/compare/v1.17.0-dev.21...v1.17.0-dev.22) (2027-01-02)
 
 ### 🐛 Bug Fixes
