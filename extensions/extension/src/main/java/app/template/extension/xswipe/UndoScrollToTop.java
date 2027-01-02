@@ -3,8 +3,11 @@ package app.template.extension.xswipe;
 import android.app.Activity;
 import android.app.Application;
 import android.graphics.Color;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -230,9 +233,18 @@ public final class UndoScrollToTop {
             private float total;
             private float done;
             private Method rawDelta;
+            private View content;
+            private RenderEffect[] blurs; // none, light, medium, strong
+            private int level;
+
+            private void blur(int next) {
+                if (blurs == null || next == level) return;
+                level = next;
+                content.setRenderEffect(blurs[next]);
+            }
 
             @Override public void doFrame(long now) {
-                if (token != flightToken) { flying = false; return; }
+                if (token != flightToken) { flying = false; blur(0); return; }
                 try {
                     if (rawDelta == null) {
                         rawDelta = state.getClass().getMethod("b", float.class);
@@ -247,12 +259,23 @@ public final class UndoScrollToTop {
                         float back = (down ? -1.5f : 1.5f) * screen;
                         total = -(Float) rawDelta.invoke(state, back);
                         start = now;
+                        content = activity == null ? null
+                                : activity.findViewById(android.R.id.content);
+                        if (content != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            float d = content.getResources().getDisplayMetrics().density;
+                            blurs = new RenderEffect[]{null,
+                                    verticalBlur(1.5f * d), verticalBlur(3f * d),
+                                    verticalBlur(5f * d)};
+                        }
                     } else {
                         float t = Math.min(1f, (now - start) / 420_000_000f);
                         float rest = 1f - t;
                         float target = total * (1f - rest * rest * rest);
                         rawDelta.invoke(state, target - done);
                         done = target;
+                        // Speed of the cubic ease-out is proportional to rest^2.
+                        float speed = rest * rest;
+                        blur(speed > 0.5f ? 3 : speed > 0.2f ? 2 : speed > 0.04f ? 1 : 0);
                         if (t >= 1f) {
                             flying = false;
                             if (onLand != null) onLand.run();
@@ -262,6 +285,7 @@ public final class UndoScrollToTop {
                     Choreographer.getInstance().postFrameCallback(this);
                 } catch (Throwable ignored) {
                     flying = false;
+                    blur(0);
                     try {
                         state.getClass().getMethod("j", int.class, int.class)
                                 .invoke(state, index, offset);
@@ -270,6 +294,11 @@ public final class UndoScrollToTop {
                 }
             }
         });
+    }
+
+    /** Only called on Android 12+. */
+    private static RenderEffect verticalBlur(float radius) {
+        return RenderEffect.createBlurEffect(0f, radius, Shader.TileMode.CLAMP);
     }
 
     private static void dismiss() {
